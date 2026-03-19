@@ -1,13 +1,13 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-
+import cookieParser from "cookie-parser";
+import compression from "compression";
 import authRoutes from "./routes/auth.routes";
 import notesRoutes from "./routes/notes.routes";
 import tagsRoutes from "./routes/tags.routes";
 
 dotenv.config();
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -19,6 +19,9 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/notes", notesRoutes);
 app.use("/api/tags", tagsRoutes);
+app.use(compression());
+app.use(cookieParser());
+app.use(express.json());
 
 // Health check
 app.get("/health", (_req, res) => {
