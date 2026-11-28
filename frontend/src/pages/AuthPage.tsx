@@ -70,9 +70,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const isSignUp = mode === "signup";
   const { state } = useLocation();
   const [email, setEmail] = useState<string>(state?.email ?? "");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [searchParams] = useSearchParams();
+  const [formError, setFormError] = useState<string | null>(() =>
+    searchParams.get("error") ? "Try Google again or enter your email for a passcode." : null,
+  );
+  const [isLoading, setIsLoading] = useState(false);
   const { setCredentials, logoutNotice } = useAuth();
   const navigate = useNavigate();
 
@@ -103,11 +105,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
       setCredentials(result);
       navigate("/home", { replace: true });
-    } catch (error: any) {
-      setFormError(
-        error?.response?.data?.message ??
-          "Google sign-in failed. Please try again or use email.",
-      );
+    } catch (error) {
+      const { message } = emailCodeError(error, "Try Google again or enter your email for a passcode.");
+      setFormError(message === "Invalid Google credentials." || message === "Validation error"
+        ? "We couldn't verify this Google sign-in. Try again or enter your email for a passcode."
+        : message);
     } finally {
       setIsLoading(false);
     }
@@ -122,10 +124,13 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
         <p className="mb-4 text-center text-sm text-[var(--app-muted)]" role="status">{logoutNotice}</p>
       )}
 
-      {searchParams.get("error") && (
-        <div className="mb-5 flex items-center gap-2 rounded-[var(--app-radius-control)] border border-[var(--app-negative)] bg-[var(--app-danger-soft)] p-3 text-sm text-[var(--app-negative)]">
-          <AlertCircle className="shrink-0" size={16} />
-          Google sign-in failed. Please try again or use email.
+      {formError && (
+        <div className="auth-error-banner" role="alert">
+          <AlertCircle aria-hidden="true" size={18} />
+          <div>
+            <strong>{isSignUp ? "Couldn't continue sign-up" : "Couldn't sign in"}</strong>
+            <p>{formError}</p>
+          </div>
         </div>
       )}
 
@@ -145,16 +150,6 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       )}
 
       <div className="auth-divider">or continue with email</div>
-
-      {formError && (
-        <div
-          aria-live="polite"
-          className="mb-4 flex w-full items-start gap-2 rounded-[var(--app-radius-control)] border border-[var(--app-negative)] bg-[var(--app-danger-soft)] p-3 text-sm text-[var(--app-negative)]"
-        >
-          <AlertCircle className="mt-0.5 shrink-0" size={16} />
-          <span>{formError}</span>
-        </div>
-      )}
 
       <Form className="flex w-full flex-col gap-4" onSubmit={handleSubmit}>
         <label className="sr-only" htmlFor="email">Email address</label>

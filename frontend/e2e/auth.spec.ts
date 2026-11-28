@@ -2,6 +2,15 @@ import { expect, test } from "./fixtures";
 
 const email = "writer@example.test";
 
+test("shows one recoverable alert after a Google sign-in error", async ({ page }) => {
+  const response = await page.goto("/auth/login?error=google");
+  expect(await response?.headerValue("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("enter your email for a passcode");
+  await page.getByRole("textbox", { name: /email address/i }).fill(email);
+  await expect(alert).toHaveCount(0);
+});
+
 test("requires sign-in before showing notes and redirects direct passcode visits", async ({ page }) => {
   await page.goto("/notes");
   await expect(page).toHaveURL(/\/auth\/login$/);

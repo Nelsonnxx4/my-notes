@@ -40,14 +40,17 @@ async function fetchGoogle<T>(url: string, headers?: HeadersInit): Promise<T> {
 }
 
 export async function googleSignIn(accessToken: string) {
-	const googleClientId = process.env.GOOGLE_CLIENT_ID;
+	const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 	if (!googleClientId) throw new HttpError(503, "Google sign-in is not configured.");
 
 	const tokenInfo = await fetchGoogle<GoogleTokenInfo>(
 		"https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(accessToken),
 	);
-	if (tokenInfo?.aud !== googleClientId || !(Number(tokenInfo.expires_in) > 0)) {
-		throw new HttpError(400, "Invalid Google credentials.");
+	if (tokenInfo?.aud !== googleClientId) {
+		throw new HttpError(400, "This Google sign-in was issued for a different app. Continue with an email code.");
+	}
+	if (!(Number(tokenInfo.expires_in) > 0)) {
+		throw new HttpError(400, "Your Google sign-in has expired. Choose Continue with Google to try again.");
 	}
 
 	const profile = await fetchGoogle<GoogleUserInfo>(
