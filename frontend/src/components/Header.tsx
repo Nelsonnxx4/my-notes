@@ -14,6 +14,7 @@ const routeLabels: Record<string, string> = {
   "/favorites": "Favourites",
   "/archive": "Archive",
   "/folders": "Folders",
+  "/tags": "Tags",
   "/create": "New note",
   "/settings": "Settings",
 };
@@ -56,7 +57,7 @@ export default function Header() {
         trigger: `h-8 min-h-8 rounded-[var(--app-radius-control)] border px-2 shadow-none ${
           hasActiveFilters
             ? "border-[var(--app-text)] bg-[var(--app-active)]"
-            : "border-[var(--app-control)] bg-white"
+            : "border-[var(--app-control)] bg-[var(--app-surface)]"
         }`,
         value: "text-xs text-[var(--app-muted)]",
         popoverContent: "rounded-[var(--app-radius-card)] border border-[var(--app-border)] shadow-sm",
@@ -74,10 +75,10 @@ export default function Header() {
   );
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] bg-[var(--app-ground)] min-[1101px]:left-60">
+    <header className="workspace-chrome fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] pt-[env(safe-area-inset-top)] min-[1101px]:left-60">
       <div className="hidden h-14 items-center gap-3 px-6 min-[1101px]:flex">
         <span className="w-24 text-sm font-medium text-[var(--app-text)]">{pageLabel}</span>
-        <div className="flex h-8 max-w-md flex-1 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-white px-2.5 focus-within:border-[var(--app-text)]">
+        <div className="flex h-8 max-w-md flex-1 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] px-2.5 focus-within:border-[var(--app-text)]">
           <SearchIcon className="shrink-0 text-[var(--app-muted)]" size={15} strokeWidth={1.6} />
           <input
             aria-label="Search notes"
@@ -94,7 +95,7 @@ export default function Header() {
           )}
         </div>
         {filter}
-        <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-white p-0.5">
+        <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] p-0.5">
           <button
             aria-label="Comfortable grid"
             aria-pressed={gridLayout === "comfortable"}
@@ -131,7 +132,7 @@ export default function Header() {
         <SyncStatus />
         <button
           aria-label="Open command palette"
-          className="grid h-9 w-9 place-items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-white text-[var(--app-muted)]"
+          className="grid h-9 w-9 place-items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] text-[var(--app-muted)]"
           type="button"
           onClick={openCommandPalette}
         >

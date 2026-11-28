@@ -32,13 +32,13 @@ const NotesPage = () => {
     <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-32">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">All Notes</h1>
-          <p className="text-sm text-gray-400 mt-0.5">
+          <h1 className="text-2xl font-bold text-[var(--app-text)]">All Notes</h1>
+          <p className="text-sm text-[var(--app-muted)] mt-0.5">
             {notes.length} note{notes.length !== 1 ? "s" : ""}
           </p>
         </div>
         <button
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-600/85 transition shadow-sm cursor-pointer"
+          className="primary-button flex items-center gap-1.5 px-4 py-2 text-sm cursor-pointer"
           type="button"
           onClick={() => navigate("/create")}
         >
@@ -50,7 +50,7 @@ const NotesPage = () => {
       {isLoading && (
         <div className="flex justify-center py-24">
           <Loader2
-            className="animate-spin text-green-400"
+            className="animate-spin text-[var(--app-positive)]"
             size={28}
             strokeWidth={1.5}
           />
@@ -60,11 +60,11 @@ const NotesPage = () => {
       {!isLoading && notes.length === 0 && (
         <div className="flex flex-col items-center py-24 text-center">
           <NotebookText
-            className="text-gray-200 mb-4"
+            className="text-[var(--app-faint)] mb-4"
             size={48}
             strokeWidth={1}
           />
-          <p className="text-gray-500 font-medium">
+          <p className="text-[var(--app-muted)] font-medium">
             {search
               ? `No notes match "${search}"`
               : filters.pinned
@@ -73,7 +73,7 @@ const NotesPage = () => {
           </p>
           {!search && !filters.pinned && (
             <button
-              className="mt-4 text-green-600 text-sm font-medium hover:underline"
+              className="mt-4 text-[var(--app-positive)] text-sm font-medium hover:underline"
               type="button"
               onClick={() => navigate("/create")}
             >
@@ -92,8 +92,8 @@ const NotesPage = () => {
               key={note.id}
               animate={{ opacity: 1, scale: 1 }}
               initial={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.3, delay: i * 0.04 }}
-              onClick={() => navigate(`/notes/${note.id}`)}
+              transition={{ duration: 0.3, delay: Math.min(i, 3) * 0.04 }}
+
             >
               <NoteCard
                 color={hashColor(note.title)}
@@ -104,7 +104,7 @@ const NotesPage = () => {
                 tags={note.tags}
                 title={note.title}
                 updatedAt={note.updatedAt}
-                onEdit={() => navigate(`/notes/${note.id}`)}
+
               />
             </motion.div>
           ))}

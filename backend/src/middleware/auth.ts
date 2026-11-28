@@ -1,8 +1,7 @@
-import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
-import redisClient from "../config/redis";
+import type { Request, Response, NextFunction } from "express";
+import { isSessionRevoked, readSession } from "../services/session.service";
 
-interface JwtPayload {
+interface AuthenticatedUser {
 	id: string;
 	email: string;
 }
@@ -10,39 +9,26 @@ interface JwtPayload {
 declare global {
 	namespace Express {
 		interface Request {
-			user?: JwtPayload;
+			user?: AuthenticatedUser;
+			authSession?: { token: string; expiresAt: number };
 		}
 	}
 }
 
-export const protect = async (
-	req: Request,
-	res: Response,
-	next: NextFunction,
-): Promise<void> => {
-	const authHeader = req.headers.authorization;
-
-	if (!authHeader || !authHeader.startsWith("Bearer ")) {
+export async function protect(req: Request, res: Response, next: NextFunction) {
+	const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "")?.[1];
+	if (!token) {
 		res.status(401).json({ message: "No token provided" });
 		return;
 	}
 
-	const token = authHeader.split(" ")[1];
-
-	if (redisClient.isOpen) {
-		const isBlacklisted = await redisClient.get(`blacklist:${token}`);
-		if (isBlacklisted) {
-			res.status(401).json({ message: "Token has been revoked" });
-			return;
-		}
+	const session = readSession(token);
+	if (!session || (await isSessionRevoked(token))) {
+		res.status(401).json({ message: "Invalid, expired, or revoked session" });
+		return;
 	}
 
-	try {
-		const decoded = jwt.verify(token, process.env.JWT_SECRET!) as JwtPayload;
-
-		req.user = decoded;
-		next();
-	} catch {
-		res.status(401).json({ message: "Invalid or expired token" });
-	}
-};
+	req.user = { id: session.id, email: session.email };
+	req.authSession = { token, expiresAt: session.exp };
+	next();
+}

@@ -7,6 +7,7 @@ import { FOLDER_COLORS } from "@/pages/FolderPage";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useFolders } from "@/hooks/useFolder";
 import { useAuth } from "@/contexts/AuthContext";
+import { displayNameKey } from "@/lib/authSession";
 import { hashColor, hashIndex } from "@/utils/noteColors";
 import { useAppearance } from "@/contexts/AppearanceContext";
 
@@ -53,7 +54,7 @@ const HomePage: React.FC = () => {
       ? "grid-cols-1 md:grid-cols-3 lg:grid-cols-4"
       : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
   const emailPrefix = user?.email?.split("@")[0] ?? "there";
-  const displayName = localStorage.getItem("app:displayName") ?? emailPrefix;
+  const displayName = (user ? localStorage.getItem(displayNameKey(user.id)) : null) ?? emailPrefix;
   const latestNote = recentNotes[0];
   const notePreview = latestNote?.content
     ?.replace(/<[^>]*>/g, " ")
@@ -117,7 +118,7 @@ const HomePage: React.FC = () => {
               Start with the thought you do not want to lose.
             </h2>
             <button
-              className="mt-7 flex h-9 w-fit items-center gap-2 rounded-[var(--app-radius-control)] bg-[var(--app-primary)] px-4 text-sm font-medium text-[var(--app-ground)]"
+              className="primary-button mt-7 flex h-9 w-fit items-center gap-2 px-4 text-sm"
               type="button"
               onClick={() => navigate("/create")}
             >
@@ -153,7 +154,7 @@ const HomePage: React.FC = () => {
             </dl>
           </div>
           <button
-            className="mt-6 flex h-9 w-full items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-[var(--app-control)] text-sm font-medium text-[var(--app-text)] hover:bg-[var(--app-raised)]"
+            className="secondary-button mt-6 flex h-9 w-full items-center justify-center gap-2 text-sm"
             type="button"
             onClick={() => navigate("/create")}
           >
@@ -203,7 +204,7 @@ const HomePage: React.FC = () => {
             are online.
           </p>
           <button
-            className="mt-5 h-9 rounded-[var(--app-radius-control)] bg-[var(--app-primary)] px-4 text-sm font-medium text-white hover:opacity-90"
+            className="primary-button mt-5 h-9 px-4 text-sm"
             type="button"
             onClick={() => navigate("/create")}
           >
@@ -215,18 +216,7 @@ const HomePage: React.FC = () => {
           className={`grid ${gridCols} ${compactMode ? "gap-1.5" : "gap-3"}`}
         >
           {recentNotes.slice(latestNote ? 1 : 0).map((note) => (
-            <div
-              key={note.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => navigate(`/notes/${note.id}`)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  navigate(`/notes/${note.id}`);
-                }
-              }}
-            >
+            <div key={note.id}>
               <NoteCard
                 color={note.color}
                 content={note.content ?? ""}
@@ -236,7 +226,7 @@ const HomePage: React.FC = () => {
                 tags={note.tags}
                 title={note.title}
                 updatedAt={note.updatedAt}
-                onEdit={() => navigate(`/notes/${note.id}`)}
+
               />
             </div>
           ))}

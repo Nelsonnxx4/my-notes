@@ -6,13 +6,17 @@ import {
   ListFilter,
   Settings,
   Wifi,
+  X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import WorkspaceDialog from "@/components/WorkspaceDialog";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useSyncStatus } from "@/contexts/SyncStatusContext";
 import { listenForCommandPaletteOpen } from "@/lib/appEvents";
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
+
+const RESULT_BUTTON_CLASS = "flex min-h-11 w-full items-center gap-3 rounded-[var(--app-radius-control)] px-3 py-2 text-left";
 
 interface PaletteItem {
   id: string;
@@ -38,6 +42,7 @@ export default function CommandPalette() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeResultRef = useRef<HTMLButtonElement>(null);
 
   const commands = useMemo<PaletteItem[]>(
     () => [
@@ -107,6 +112,7 @@ export default function CommandPalette() {
   const close = () => {
     setIsOpen(false);
     setQuery("");
+    setActiveIndex(0);
   };
 
   useEffect(() => {
@@ -114,6 +120,8 @@ export default function CommandPalette() {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setQuery("");
+        setActiveIndex(0);
         setIsOpen((open) => !open);
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "n") {
@@ -131,111 +139,117 @@ export default function CommandPalette() {
   }, [navigate]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setActiveIndex(0);
-    const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    if (isOpen) activeResultRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, isOpen]);
 
-    return () => window.cancelAnimationFrame(frame);
-  }, [isOpen]);
-
-  if (!isOpen) return null;
+  const activeItem = items[activeIndex];
+  const listboxId = "command-palette-results";
 
   const select = (item: PaletteItem) => {
-    item.run();
     close();
+    item.run();
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]">
-      <button
-        aria-label="Close command palette"
-        className="no-press absolute inset-0 h-full w-full cursor-default bg-black/30"
-        type="button"
-        onClick={close}
-      />
-      <div
-        aria-label="Command palette"
-        aria-modal="true"
-        className="ui-enter relative w-full max-w-xl overflow-hidden rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)]"
-        role="dialog"
-      >
+    <WorkspaceDialog
+      initialFocusRef={inputRef}
+      isOpen={isOpen}
+      onClose={close}
+      title="Command palette"
+    >
+      <div className="flex items-center gap-2 border-b border-[var(--app-border)] px-3">
         <label className="sr-only" htmlFor="command-search">
           Search commands and notes
         </label>
         <input
           ref={inputRef}
-          className="h-12 w-full border-b border-[var(--app-border)] bg-transparent px-4 text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-faint)]"
+          aria-activedescendant={activeItem ? listboxId + "-" + activeItem.id : undefined}
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-expanded={isOpen}
+          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-[var(--app-text)] placeholder:text-[var(--app-faint)]"
           id="command-search"
           placeholder="Search notes or run a command"
+          role="combobox"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveIndex(0);
+          }}
           onKeyDown={(event) => {
-            if (event.key === "Escape") close();
             if (event.key === "ArrowDown") {
               event.preventDefault();
-              setActiveIndex((index) =>
-                Math.min(index + 1, Math.max(items.length - 1, 0)),
-              );
+              setActiveIndex((index) => Math.min(index + 1, Math.max(items.length - 1, 0)));
             }
             if (event.key === "ArrowUp") {
               event.preventDefault();
               setActiveIndex((index) => Math.max(index - 1, 0));
             }
-            if (event.key === "Enter" && items[activeIndex]) {
+            if (event.key === "Enter" && activeItem) {
               event.preventDefault();
-              select(items[activeIndex]);
+              select(activeItem);
             }
           }}
         />
-        <div className="max-h-[52vh] overflow-y-auto p-2" role="listbox">
-          {items.length ? (
-            items.map((item, index) => {
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.id}
-                  aria-selected={activeIndex === index}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-[var(--app-radius-control)] px-3 py-2 text-left ${
-                    activeIndex === index
-                      ? "bg-[var(--app-active)]"
-                      : "hover:bg-[var(--app-raised)]"
-                  }`}
-                  role="option"
-                  type="button"
-                  onClick={() => select(item)}
-                  onMouseEnter={() => setActiveIndex(index)}
-                >
-                  <Icon
-                    className="shrink-0 text-[var(--app-muted)]"
-                    size={16}
-                    strokeWidth={1.6}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-[var(--app-text)]">
-                      {item.label}
-                    </span>
-                    {item.hint && (
-                      <span className="block truncate text-xs text-[var(--app-muted)]">
-                        {item.hint}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })
-          ) : (
-            <p className="px-3 py-6 text-sm text-[var(--app-muted)]">
-              No matching notes or commands.
-            </p>
-          )}
-        </div>
-        <div className="flex h-9 items-center gap-4 border-t border-[var(--app-rule)] px-4 text-xs text-[var(--app-faint)]">
-          <span>↑ ↓ to move</span>
-          <span>Enter to open</span>
-          <span>Esc to close</span>
-        </div>
+        <button
+          aria-label="Close command palette"
+          className="grid size-10 shrink-0 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
+          type="button"
+          onClick={close}
+        >
+          <X aria-hidden="true" size={17} />
+        </button>
       </div>
-    </div>
+      <div
+        aria-label="Commands and notes"
+        className="max-h-[52vh] overflow-y-auto p-2"
+        id={listboxId}
+        role="listbox"
+      >
+        {items.map((item, index) => {
+          const Icon = item.icon;
+          const isActive = index === activeIndex;
+
+          return (
+            <button
+              key={item.id}
+              ref={isActive ? activeResultRef : undefined}
+              aria-selected={isActive}
+              className={RESULT_BUTTON_CLASS + (isActive ? " bg-[var(--app-active)]" : "")}
+              id={listboxId + "-" + item.id}
+              role="option"
+              tabIndex={-1}
+              type="button"
+              onClick={() => select(item)}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveIndex(index)}
+            >
+              <Icon
+                aria-hidden="true"
+                className="shrink-0 text-[var(--app-muted)]"
+                size={16}
+                strokeWidth={1.6}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{item.label}</span>
+                {item.hint && (
+                  <span className="block truncate text-xs text-[var(--app-muted)]">{item.hint}</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {items.length === 0 && (
+        <p className="px-5 pb-5 text-sm text-[var(--app-muted)]" role="status">
+          No matching notes or commands.
+        </p>
+      )}
+      <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--app-rule)] px-4 py-2.5 text-xs text-[var(--app-muted)]">
+        <span>? ? to move</span>
+        <span>Enter to open</span>
+        <span>Esc to close</span>
+      </div>
+    </WorkspaceDialog>
   );
 }

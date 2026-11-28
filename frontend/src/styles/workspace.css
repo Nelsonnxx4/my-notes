@@ -1,0 +1,74 @@
+#workspace-content {
+  min-width: 0;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+
+.workspace-skip-link {
+  position: fixed;
+  z-index: 60;
+  top: calc(0.5rem + env(safe-area-inset-top));
+  left: 0.5rem;
+  clip-path: inset(50%);
+  border-radius: var(--app-radius-control);
+  background: var(--app-surface);
+  color: var(--app-text);
+  padding: 0.625rem 0.875rem;
+}
+
+.workspace-skip-link:focus {
+  clip-path: none;
+}
+
+.workspace-chrome,
+.workspace-editor-toolbar {
+  background: var(--app-surface);
+}
+
+@supports (backdrop-filter: blur(16px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .workspace-chrome,
+    .workspace-editor-toolbar {
+      background: color-mix(in srgb, var(--app-surface) 90%, transparent);
+      backdrop-filter: blur(16px);
+    }
+  }
+}
+
+.workspace-dialog {
+  inset: min(10vh, 5rem) 0 auto;
+  width: min(calc(100% - 2rem), 36rem);
+  max-height: calc(100dvh - min(10vh, 5rem) - env(safe-area-inset-bottom) - 1rem);
+  margin-inline: auto;
+  border: 1px solid var(--app-border);
+  border-radius: calc(var(--app-radius-card) + 4px);
+  background: var(--app-surface);
+  color: var(--app-text);
+  box-shadow: 0 14px 44px rgb(0 0 0 / 18%);
+}
+
+.workspace-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.workspace-more-dialog {
+  inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
+  max-width: 30rem;
+}
+
+.workspace-editor-toolbar {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 31rem) {
+  .workspace-editor-toolbar {
+    max-width: calc(100% - 1rem);
+    overflow-x: auto;
+  }
+}
+
+@media (min-width: 1101px) {
+  .workspace-editor-toolbar {
+    bottom: 1.5rem;
+    left: calc(50% + 7.5rem);
+  }
+}

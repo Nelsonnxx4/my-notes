@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { clearSession } from "@/lib/authSession";
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:5000/api",
   withCredentials: true,
@@ -9,7 +11,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
 
-  if (token) {
+  if (token && !config.headers.has("Authorization")) {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
@@ -20,11 +22,9 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-
-      if (!window.location.pathname.startsWith("/auth")) {
-        window.location.href = "/auth/login";
+      const authorization = error.config?.headers?.get("Authorization");
+      if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+        clearSession(authorization.slice(7));
       }
     }
 

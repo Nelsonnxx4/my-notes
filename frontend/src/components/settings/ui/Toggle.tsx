@@ -1,15 +1,20 @@
 const Toggle: React.FC<{
   enabled: boolean;
+  label: string;
   onChange: (v: boolean) => void;
-}> = ({ enabled, onChange }) => (
+}> = ({ enabled, label, onChange }) => (
   <button
-    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none
-      ${enabled ? "bg-green-400" : "bg-gray-200"}`}
+    aria-checked={enabled}
+    aria-label={label}
+    role="switch"
+    type="button"
+    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200
+      ${enabled ? "bg-[var(--app-positive)]" : "bg-[var(--app-control)]"}`}
     onClick={() => onChange(!enabled)}
   >
     <span
-      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200
-        ${enabled ? "translate-x-4" : "translate-x-0.5"}`}
+      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200
+        ${enabled ? "translate-x-5" : "translate-x-0.5"}`}
     />
   </button>
 );

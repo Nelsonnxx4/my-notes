@@ -1,9 +1,11 @@
 import { Router, Request, Response } from "express";
 import { protect } from "../middleware/auth";
+import { revokeSession } from "../services/session.service";
 import { validate } from "../middleware/validate";
-import { signupUser, loginUser, getUserById } from "../services/auth.service";
+import { loginUser, getUserById, signInWithVerifiedEmail } from "../services/auth.service";
 import { googleSignIn } from "../services/google.service";
-import { registerSchema, loginSchema, googleAuthSchema } from "../schemas";
+import { sendEmailCode, verifyEmailCode } from "../services/emailCode.service";
+import { loginSchema, googleAuthSchema, emailCodeRequestSchema, emailCodeVerifySchema } from "../schemas";
 
 const router = Router();
 
@@ -16,14 +18,9 @@ router.post(
 	},
 );
 
-router.post(
-	"/signup",
-	validate(registerSchema),
-	async (req: Request, res: Response) => {
-		const result = await signupUser(req.body);
-		res.status(201).json(result);
-	},
-);
+router.post("/signup", (_req, res) => {
+	res.status(410).json({ message: "Create your account by verifying an email passcode." });
+});
 
 router.post(
 	"/login",
@@ -33,6 +30,42 @@ router.post(
 		res.status(200).json(result);
 	},
 );
+
+router.post("/email-code", validate(emailCodeRequestSchema), async (req, res) => {
+	const result = await sendEmailCode(req.body.email.trim().toLowerCase());
+	if (result.status === "unavailable") {
+		res.status(503).json({ message: "Unable to send a passcode right now. Please try again later." });
+		return;
+	}
+	if (result.status === "limited") {
+		res.set("Retry-After", String(result.retryAfter));
+		res.status(429).json({ message: "Please wait before requesting another passcode.", retryAfter: result.retryAfter });
+		return;
+	}
+	res.status(202).json({ retryAfter: result.retryAfter });
+});
+
+router.post("/email-code/verify", validate(emailCodeVerifySchema), async (req, res) => {
+	const { code } = req.body;
+	const email = req.body.email.trim().toLowerCase();
+	const verified = await verifyEmailCode(email, code);
+	if (verified === null) {
+		res.status(503).json({ message: "Passcode verification is temporarily unavailable." });
+		return;
+	}
+	if (!verified) {
+		res.status(400).json({ message: "That passcode is invalid or has expired. Check it or request a new one." });
+		return;
+	}
+	res.set("Cache-Control", "no-store");
+	res.json(await signInWithVerifiedEmail(email));
+});
+
+router.post("/logout", protect, async (req, res) => {
+	const { token, expiresAt } = req.authSession!;
+	await revokeSession(token, expiresAt);
+	res.status(204).end();
+});
 
 router.get("/me", protect, async (req: Request, res: Response) => {
 	const user = await getUserById(req.user!.id);

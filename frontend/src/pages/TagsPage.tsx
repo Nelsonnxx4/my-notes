@@ -138,7 +138,7 @@ const TagsPage: React.FC = () => {
           />
         </div>
         <button
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-600/85 text-white text-sm font-medium transition hover:shadow-sm cursor-pointer"
+          className="primary-button flex items-center gap-1.5 px-4 py-2 text-sm cursor-pointer"
           onClick={() => {
             setShowInput((v) => !v);
             setTimeout(() => inputRef.current?.focus(), 50);
@@ -173,7 +173,7 @@ const TagsPage: React.FC = () => {
           </div>
           <div className="flex gap-2">
             <button
-              className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-500 disabled:opacity-40 text-white text-sm font-medium transition flex items-center gap-1.5"
+              className="primary-button flex items-center gap-1.5 px-4 py-2 text-sm"
               disabled={!newTagName.trim() || isCreating}
               onClick={addTag}
             >
@@ -181,7 +181,7 @@ const TagsPage: React.FC = () => {
               Add
             </button>
             <button
-              className="px-3 py-2 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 text-sm transition"
+              className="secondary-button px-3 py-2 text-sm"
               onClick={() => {
                 setShowInput(false);
                 setNewTagName("");

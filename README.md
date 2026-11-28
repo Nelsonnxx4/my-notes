@@ -1,118 +1,62 @@
-# Not-lify (my-notes)
+# Not-lify
 
-A full-stack notes app: create, organize, tag, favorite, and archive notes, with folders, search, and Google or email/password sign-in.
+Not-lify is a private notes workspace for collecting ideas, finding them again, and editing them across desktop and mobile. An edit made in an open editor is stored locally first, so a brief disconnect does not interrupt writing.
 
-## Stack
+## Portfolio demo
 
-**Backend** (`backend/`) — Express 5 · TypeScript · Prisma 7 (`@prisma/adapter-pg`) · PostgreSQL (Neon) · Redis · JWT auth · Zod validation
+[Watch the workspace demo](docs/not-lify-demo.webm). The recording uses sample notes and a test API to show keyboard navigation, local draft storage, reconnect sync, and the mobile layout.
 
-**Frontend** (`frontend/`) — React 18 · TypeScript · Vite · HeroUI · Tailwind CSS 4 · TanStack Query · React Router · Axios
+## What the app does
 
-## Features
+- Sign in with an emailed six-digit passcode or Google. New email accounts are created after verification.
+- Create, edit, search, pin, favorite, archive, and organize notes with folders and tags.
+- Edit an existing note offline while the app is open. The status shows when the draft is saved to the device, when it is uploading, and when the server has confirmed it.
+- Use keyboard-accessible note links, a command palette, mobile navigation, and Light, Dark, or System appearance.
 
-- Email/password auth (JWT) and Google OAuth sign-in
-- Notes with title, content, pin, archive, and favorite states, with autosave in the editor
-- Folders and tags for organizing notes, with search and tag filtering
-- Favorites and Archive views
-- Responsive layout: sidebar + header on desktop, bottom nav on mobile
-- Account/appearance/sync/data settings
+## Architecture
 
-## Project layout
+| Layer | Implementation |
+| --- | --- |
+| Browser | React, TypeScript, Vite, Tiptap, HeroUI, and TanStack Query |
+| HTTP API | Express, Zod request validation, Prisma, and PostgreSQL |
+| Authentication | Redis-backed one-time codes, Resend, Google OAuth, and revocable JWT sessions |
+| Draft recovery | Account-scoped IndexedDB transactions, revision-aware acknowledgment, and a serialized replay loop |
 
-```
-backend/
-  src/
-    routes/       Express routers (auth, notes, tags, folders, favorites)
-    services/     Business logic + Prisma queries
-    middleware/   JWT auth guard, Zod validation, error handler
-    config/       Prisma client, Redis client
-    schemas/      Zod request schemas
-  prisma/schema.prisma
+The editor commits a draft to IndexedDB before it starts the network debounce. Reconnect sends the latest queued revision. A response acknowledges only the revision it sent, so an edit made during the request remains queued. If IndexedDB is unavailable, a visible notice distinguishes the temporary in-memory draft from a durable local save. Legacy drafts with no recorded account stay in their previous store for manual recovery.
 
-frontend/
-  src/
-    pages/        Route-level screens (Home, Notes, Folder, Tags, Archive, Favorites, Auth, Settings, ...)
-    components/   Reusable UI (note editor, cards, navigation, settings panels)
-    api/          Axios calls per resource
-    hooks/        TanStack Query hooks (queries/mutations) per resource
-    contexts/      Auth context (token/user state)
-```
+## Run locally
 
-## Prerequisites
+Use Node 24, a PostgreSQL database, and Redis. Copy `backend/.env.example` to `backend/.env` and fill in the database, Redis, and JWT settings. Email delivery also requires `RESEND_API_KEY` and a verified `AUTH_EMAIL_FROM`. Set matching Google client IDs on the frontend and backend if you use Google sign-in.
 
-- Node.js
-- A PostgreSQL database (project is set up for [Neon](https://neon.tech))
-- A Redis instance reachable locally or remotely (used for JWT blacklisting on logout and by the auth guard on every protected route)
-
-## Setup
-
-### 1. Backend
-
-```bash
+```sh
 cd backend
-npm install
-```
-
-Create `backend/.env` (see `backend/.env.example`):
-
-```
-DATABASE_URL="postgresql://..."
-REDIS_URL="redis://localhost:6379"
-JWT_SECRET="a-long-random-secret"
-JWT_EXPIRES_IN="1d"
-GOOGLE_CLIENT_ID="your-google-oauth-client-id"
-CORS_ORIGIN="https://not-lify.vercel.app"
-PORT=5000
-```
-
-Generate the Prisma client and push the schema to your database:
-
-```bash
+npm ci
 npm run db:generate
-npm run db:push       # or: npm run db:migrate
+npm run db:push
+npm run dev
 ```
 
-For deployments where the platform sets `NODE_ENV=production` before building,
-install dev dependencies during the build step so TypeScript can find Node types:
+In a separate terminal, run the frontend. The default API URL is `http://localhost:5000/api`, and Vite serves the app on port 5176.
 
-```bash
-npm install --include=dev && npx prisma generate && npm run build
-```
-
-Start the API:
-
-```bash
-npm run dev            # http://localhost:5000
-```
-
-### 2. Frontend
-
-```bash
+```sh
 cd frontend
-npm install
+npm ci
+npm run dev
 ```
 
-Create `frontend/.env`:
+The backend exposes `/healthz` for process liveness and `/readyz` for dependency readiness.
 
-```
-VITE_API_URL=http://localhost:5000/api
-VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id
-```
+## Test and verify
 
-Start the dev server:
+| Suite | Command | Coverage |
+| --- | --- | --- |
+| Frontend | `cd frontend && npm test -- --run` | UI behavior, preferences, session changes, and queue revisions |
+| Backend | `cd backend && npm test` | HTTP routes and business logic |
+| Browser | `cd frontend && npm run test:e2e` | Desktop Chromium and mobile WebKit, with deterministic API fixtures |
+| Backend integration | `cd backend && npm run test:integration` | Real PostgreSQL and Redis, with a captured test inbox |
 
-```bash
-npm run dev             # http://localhost:5176
-```
+Run `npx playwright install chromium webkit` from `frontend` before the first browser run. `npm run test:e2e:ui` opens the interactive runner, and `npx playwright show-report` opens the last HTML report.
 
-## Scripts
+For backend integration tests, point `TEST_DATABASE_URL` and `TEST_REDIS_URL` at disposable services. Push the schema to that test database using its URL as `DIRECT_URL`. The [Quality workflow](.github/workflows/quality.yml) provisions both services and retains browser failure screenshots and traces.
 
-**Backend**: `dev`, `build`, `start`, `db:generate`, `db:push`, `db:migrate`, `db:studio`
-
-**Frontend**: `dev`, `build`, `lint`, `preview`
-
-## Known issues
-
-- `Header.tsx` and `theme-switch.tsx` use HeroUI compound-component APIs and an icon import path that don't match the installed `@heroui/react` version — both fail to build.
-- `FavoritesPage.tsx` passes `onClick`/`onToggleFavorite` to `NoteCard`, which doesn't accept either prop, so favorited notes aren't clickable and can't be un-favorited from that page.
-- `backend/src/controllers/notesController.ts` and `backend/src/db/notes.db.ts` are dead code from before the Prisma migration and don't compile; they aren't imported anywhere and can be deleted.
+Before publishing a live preview, run the sign-in flow with an authorized staging inbox and a staging Google OAuth account. Keep those credentials in deployment secrets.

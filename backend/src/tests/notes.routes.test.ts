@@ -22,7 +22,7 @@ jest.mock("../config/prisma", () => ({
 
 jest.mock("../config/redis", () => ({
 	__esModule: true,
-	default: { isOpen: false },
+	default: { isReady: true, get: jest.fn().mockResolvedValue(null) },
 }));
 
 jest.mock("../services/notes.service", () => ({

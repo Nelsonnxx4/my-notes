@@ -14,6 +14,7 @@ import tagsRoutes from "./routes/tags.routes";
 import foldersRoutes from "./routes/folders.routes";
 import favoritesRoutes from "./routes/favorites.routes";
 import { errorHandler } from "./middleware/errorHandler";
+import { isReady } from "./config/readiness";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,6 +22,7 @@ const PORT = process.env.PORT || 5000;
 const DEFAULT_ALLOWED_ORIGINS = [
 	"http://localhost:5173",
 	"http://localhost:5176",
+	"http://127.0.0.1:5176",
 	"https://not-lify.vercel.app",
 ];
 
@@ -68,6 +70,15 @@ const authLimiter = rateLimit({
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: { message: "Too many auth attempts, please try again later." },
+});
+
+app.get("/healthz", (_req, res) => {
+	res.json({ status: "ok" });
+});
+
+app.get("/readyz", async (_req, res) => {
+	const ready = await isReady();
+	res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "unavailable" });
 });
 
 app.use(globalLimiter);

@@ -1,81 +1,53 @@
+import { randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import prisma from "../config/prisma";
-import type { RegisterDTO, LoginDTO } from "../types";
-import redisClient from "../config/redis";
+import { HttpError } from "../lib/httpError";
+import type { LoginDTO } from "../types";
+import { issueSession } from "./session.service";
 
-export const signupUser = async ({ email, password }: RegisterDTO) => {
-	const existing = await prisma.user.findUnique({
-		where: { email },
-	});
+const safeUserFields = { id: true, email: true, createdAt: true } as const;
+export const accountFields = { ...safeUserFields, googleId: true } as const;
+type UserStore = Pick<Prisma.TransactionClient, "user">;
 
-	if (existing) {
-		throw new Error("Email already in use");
-	}
-
-	const hashedPassword = await bcrypt.hash(password, 12);
-
-	const user = await prisma.user.create({
-		data: { email, password: hashedPassword },
-		select: { id: true, email: true, createdAt: true },
-	});
-
-	const token = jwt.sign(
-		{ id: user.id, email: user.email },
-		process.env.JWT_SECRET!,
-		{
-			expiresIn: (process.env.JWT_EXPIRES_IN ||
-				"1h") as jwt.SignOptions["expiresIn"],
-		},
-	);
-
-	return { user, token };
-};
-
-export const loginUser = async ({ email, password }: LoginDTO) => {
+export async function loginUser({ email, password }: LoginDTO) {
 	const user = await prisma.user.findUnique({ where: { email } });
-	if (!user) {
-		throw new Error("Invalid, Try signing up instead");
+
+	if (!user || !await bcrypt.compare(password, user.password)) {
+		throw new HttpError(400, "Invalid email or password");
 	}
 
-	const isMatch = await bcrypt.compare(password, user.password);
-	if (!isMatch) {
-		throw new Error("Invalid email or password");
-	}
+	return issueSession(user);
+}
 
-	const token = jwt.sign(
-		{ id: user.id, email: user.email },
-		process.env.JWT_SECRET!,
-		{
-			expiresIn: (process.env.JWT_EXPIRES_IN ??
-				"7d") as jwt.SignOptions["expiresIn"],
-		},
-	);
-
-	const { password: _, ...safeUser } = user;
-
-	return { user: safeUser, token };
-};
-
-export const getUserById = async (id: string) => {
-	const user = await prisma.user.findUnique({
-		where: { id },
-		select: { id: true, email: true, createdAt: true },
+export async function findEmailAccount(db: UserStore, email: string) {
+	const matches = await db.user.findMany({
+		where: { email: { equals: email, mode: "insensitive" } },
+		select: accountFields,
+		take: 2,
 	});
-
-	return user;
-};
-
-export const logoutUser = async (token: string) => {
-	try {
-		const decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
-			exp: number;
-		};
-		const ttl = Math.floor(decoded.exp - Date.now() / 1000);
-		if (ttl > 0) {
-			await redisClient.setEx(`blacklist:${token}`, ttl, "true");
-		}
-	} catch (err) {
-		console.error("Error blacklisting token:", err);
+	if (matches.length > 1) {
+		throw new HttpError(409, "Multiple accounts use this email address. Contact support to sign in.");
 	}
-};
+
+	return matches[0] ?? null;
+}
+
+export async function createEmailAccount(db: UserStore, email: string) {
+	const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
+	return db.user.upsert({
+		where: { email },
+		update: { email },
+		create: { email, password },
+		select: accountFields,
+	});
+}
+
+export async function signInWithVerifiedEmail(email: string) {
+	const user = await findEmailAccount(prisma, email) ?? await createEmailAccount(prisma, email);
+	return issueSession(user);
+}
+
+export function getUserById(id: string) {
+	return prisma.user.findUnique({ where: { id }, select: safeUserFields });
+}

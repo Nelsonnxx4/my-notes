@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { Provider } from "./provider";
 import ProtectedRoute from "./pages/ProtectedRoute/ProtectedRoute";
 import AuthPage from "./pages/AuthPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 import NoteDetailsPage from "./pages/NoteDetailsPage";
 import SettingsPage from "./pages/SettingsPage";
 import CreateNotesPage from "./pages/CreateNotePage";
@@ -36,12 +37,13 @@ export const router = createBrowserRouter([
 
       {
         path: "/auth/login",
-        element: <AuthPage mode="login" />,
+        element: <AuthPage key="login" mode="login" />,
       },
       {
         path: "/auth/signup",
-        element: <AuthPage mode="signup" />,
+        element: <AuthPage key="signup" mode="signup" />,
       },
+      { path: "/auth/verify", element: <VerifyEmailPage /> },
 
       {
         element: <AppLayout />,

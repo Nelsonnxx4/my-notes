@@ -1,126 +1,169 @@
 import type { UpdateNotePayload } from "@/types";
 
 const DATABASE_NAME = "notlify-offline";
-const STORE_NAME = "pending-note-updates";
+const STORE_NAME = "account-note-updates";
 const QUEUE_CHANGED_EVENT = "notlify:offline-queue-changed";
 
-const fallbackQueue = new Map<string, PendingNoteUpdate>();
-const suppressedNoteIds = new Set<string>();
-
 export interface PendingNoteUpdate {
+  userId: string;
   noteId: string;
+  revision: string;
   payload: UpdateNotePayload;
   updatedAt: number;
+  durable: boolean;
+  baseRevision?: string;
+}
+
+const fallbackQueue = new Map<string, PendingNoteUpdate>();
+const acknowledged = new Map<string, string>();
+const keyFor = (userId: string, noteId: string) => JSON.stringify([userId, noteId]);
+let channel: BroadcastChannel | undefined;
+
+function getChannel() {
+  if (typeof BroadcastChannel === "undefined") return undefined;
+  return channel ??= new BroadcastChannel(QUEUE_CHANGED_EVENT);
+}
+
+function notifyQueueChanged(userId: string) {
+  getChannel()?.postMessage(userId);
+  window.dispatchEvent(new CustomEvent(QUEUE_CHANGED_EVENT, { detail: userId }));
 }
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = window.indexedDB.open(DATABASE_NAME, 1);
-
+    const request = window.indexedDB.open(DATABASE_NAME, 2);
     request.onerror = () => reject(request.error);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Draft storage upgrade is blocked"));
+    };
     request.onupgradeneeded = () => {
+      // Leave old, unowned drafts untouched. Their account cannot be inferred safely.
       const database = request.result;
       if (!database.objectStoreNames.contains(STORE_NAME)) {
-        database.createObjectStore(STORE_NAME, { keyPath: "noteId" });
+        const store = database.createObjectStore(STORE_NAME, { keyPath: ["userId", "noteId"] });
+        store.createIndex("userId", "userId");
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      if (blocked) {
+        request.result.close();
+        return;
+      }
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
   });
 }
 
-function notifyQueueChanged() {
-  window.dispatchEvent(new Event(QUEUE_CHANGED_EVENT));
-}
-
-async function runTransaction<T>(
+async function transaction<T>(
   mode: IDBTransactionMode,
-  action: (store: IDBObjectStore) => IDBRequest<T>,
+  action: (store: IDBObjectStore, result: (value: T) => void) => void,
 ): Promise<T> {
   const database = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, mode);
-    const request = action(transaction.objectStore(STORE_NAME));
-
-    request.onerror = () => reject(request.error);
-    request.onsuccess = () => resolve(request.result);
-    transaction.oncomplete = () => database.close();
-    transaction.onerror = () => database.close();
-  });
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = database.transaction(STORE_NAME, mode);
+      let value: T;
+      tx.oncomplete = () => resolve(value);
+      tx.onabort = () => reject(tx.error ?? new Error("Draft storage transaction aborted"));
+      action(tx.objectStore(STORE_NAME), (result) => { value = result; });
+    });
+  } finally {
+    database.close();
+  }
 }
 
-export async function queueNoteUpdate(
-  noteId: string,
-  payload: UpdateNotePayload,
-): Promise<void> {
-  let existing: PendingNoteUpdate | undefined;
-
+export async function queueNoteUpdate(userId: string, noteId: string, payload: UpdateNotePayload) {
+  const key = keyFor(userId, noteId);
+  const draft = {
+    userId, noteId, payload, updatedAt: Date.now(),
+    revision: [...crypto.getRandomValues(new Uint32Array(4))].join("-"), durable: true,
+  };
+  let result: PendingNoteUpdate;
   try {
-    existing = await runTransaction<PendingNoteUpdate | undefined>(
-      "readonly",
-      (store) => store.get(noteId),
-    );
+    result = await transaction<PendingNoteUpdate>("readwrite", (store, finish) => {
+      const read = store.get([userId, noteId]);
+      read.onsuccess = () => {
+        const existing = read.result as PendingNoteUpdate | undefined;
+        const previous = existing?.revision === acknowledged.get(key) ? undefined : existing;
+        const merged = {
+          ...draft,
+          payload: { ...previous?.payload, ...fallbackQueue.get(key)?.payload, ...payload },
+        };
+        store.put(merged);
+        finish(merged);
+      };
+    });
+    fallbackQueue.delete(key);
+    acknowledged.delete(key);
   } catch {
-    // IndexedDB can be unavailable in private contexts.
+    result = { ...draft, durable: false, payload: { ...fallbackQueue.get(key)?.payload, ...payload } };
+    fallbackQueue.set(key, result);
   }
-
-  const queuedUpdate = {
-    noteId,
-    payload: {
-      ...existing?.payload,
-      ...fallbackQueue.get(noteId)?.payload,
-      ...payload,
-    },
-    updatedAt: Date.now(),
-  } satisfies PendingNoteUpdate;
-
-  suppressedNoteIds.delete(noteId);
-  try {
-    await runTransaction("readwrite", (store) => store.put(queuedUpdate));
-    fallbackQueue.delete(noteId);
-  } catch {
-    fallbackQueue.set(noteId, queuedUpdate);
-  }
-  notifyQueueChanged();
+  notifyQueueChanged(userId);
+  return result;
 }
 
-export async function getQueuedNoteUpdates(): Promise<PendingNoteUpdate[]> {
-  let storedUpdates: PendingNoteUpdate[] = [];
-
+export async function getQueuedNoteUpdates(userId: string): Promise<PendingNoteUpdate[]> {
+  let stored: PendingNoteUpdate[] = [];
   try {
-    storedUpdates = await runTransaction<PendingNoteUpdate[]>("readonly", (store) =>
-      store.getAll(),
-    );
+    stored = await transaction("readonly", (store, finish) => {
+      const read = store.index("userId").getAll(userId);
+      read.onsuccess = () => finish(read.result);
+    });
   } catch {
-    // The in-memory fallback still protects the current editing session.
+    // In-memory edits remain available for the current tab.
   }
-
-  const updatesByNote = new Map(
-    storedUpdates
-      .filter((update) => !suppressedNoteIds.has(update.noteId))
-      .map((update) => [update.noteId, update]),
-  );
-  for (const update of fallbackQueue.values()) {
-    updatesByNote.set(update.noteId, update);
+  const updates = new Map(stored
+    .filter((draft) => acknowledged.get(keyFor(userId, draft.noteId)) !== draft.revision)
+    .map((draft) => [draft.noteId, draft]));
+  for (const draft of fallbackQueue.values()) {
+    if (draft.userId !== userId) continue;
+    const storedDraft = updates.get(draft.noteId);
+    updates.set(draft.noteId, {
+      ...draft,
+      baseRevision: storedDraft?.revision,
+      payload: { ...storedDraft?.payload, ...draft.payload },
+    });
   }
-
-  return [...updatesByNote.values()].sort((a, b) => a.updatedAt - b.updatedAt);
+  return [...updates.values()].sort((a, b) => a.updatedAt - b.updatedAt);
 }
 
-export async function removeQueuedNoteUpdate(noteId: string): Promise<void> {
-  fallbackQueue.delete(noteId);
-  try {
-    await runTransaction("readwrite", (store) => store.delete(noteId));
-    suppressedNoteIds.delete(noteId);
-  } catch {
-    // Prevent a successfully synced IndexedDB record from retrying this session.
-    suppressedNoteIds.add(noteId);
+export async function acknowledgeNoteUpdate(draft: PendingNoteUpdate): Promise<void> {
+  const { userId, noteId, revision, durable } = draft;
+  const key = keyFor(userId, noteId);
+  if (fallbackQueue.get(key)?.revision === revision) fallbackQueue.delete(key);
+  const storedRevision = durable ? revision : draft.baseRevision;
+  if (storedRevision) {
+    try {
+      await transaction("readwrite", (store, finish) => {
+        const read = store.get([userId, noteId]);
+        read.onsuccess = () => {
+          if (read.result?.revision === storedRevision) store.delete([userId, noteId]);
+          finish(undefined);
+        };
+      });
+    } catch {
+      acknowledged.set(key, storedRevision);
+    }
   }
-  notifyQueueChanged();
+  notifyQueueChanged(userId);
 }
 
-export function listenForQueuedNoteChanges(listener: () => void) {
-  window.addEventListener(QUEUE_CHANGED_EVENT, listener);
-
-  return () => window.removeEventListener(QUEUE_CHANGED_EVENT, listener);
+export function listenForQueuedNoteChanges(userId: string, listener: () => void) {
+  const ownEvent = (event: Event) => {
+    if ((event as CustomEvent<string>).detail === userId) listener();
+  };
+  const otherTab = (event: MessageEvent<string>) => {
+    if (event.data === userId) listener();
+  };
+  const activeChannel = getChannel();
+  activeChannel?.addEventListener("message", otherTab);
+  window.addEventListener(QUEUE_CHANGED_EVENT, ownEvent);
+  return () => {
+    activeChannel?.removeEventListener("message", otherTab);
+    window.removeEventListener(QUEUE_CHANGED_EVENT, ownEvent);
+  };
 }

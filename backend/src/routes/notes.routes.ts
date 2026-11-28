@@ -32,9 +32,9 @@ router.get("/archived", async (req: Request, res: Response) => {
 });
 
 router.get("/:id", async (req: Request, res: Response) => {
-	const note = await getNoteById(req.params["id"] as string);
+	const note = await getNoteById(req.params["id"] as string, req.user!.id);
 
-	if (!note || (note as unknown as { userId: string }).userId !== req.user!.id) {
+	if (!note) {
 		res.status(404).json({ message: "Note not found" });
 		return;
 	}

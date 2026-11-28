@@ -1,5 +1,11 @@
+/// <reference types="vitest/jsdom" />
+
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
+
+// Keep tests on the jsdom storage instance even when Node exposes its own Web Storage.
+vi.stubGlobal("localStorage", jsdom.window.localStorage);
+vi.stubGlobal("sessionStorage", jsdom.window.sessionStorage);
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,

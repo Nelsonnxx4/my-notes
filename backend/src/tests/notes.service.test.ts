@@ -4,6 +4,7 @@ import prisma from "../config/prisma";
 jest.mock("../config/prisma", () => ({
 	__esModule: true,
 	default: {
+		$transaction: jest.fn((run) => run(prisma)),
 		notes: {
 			create: jest.fn(),
 			findMany: jest.fn(),

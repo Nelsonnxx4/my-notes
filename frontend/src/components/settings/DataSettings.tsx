@@ -96,25 +96,25 @@ const DataSettings = () => {
   return (
     <div className="w-full  space-y-6">
       <div>
-        <h3 className="text-base font-semibold text-gray-800 mb-3">Export</h3>
-        <p className="text-xs text-gray-400 mb-3">
+        <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">Export</h3>
+        <p className="text-xs text-[var(--app-muted)] mb-3">
           Download a copy of all your notes and folders.
         </p>
         <div className="space-y-2">
           {exportOptions.map(({ fmt, desc, fn }) => (
             <button
               key={fmt}
-              className="flex items-center justify-between w-full px-4 py-3 rounded-xl border border-gray-200 hover:bg-gray-50 transition group cursor-pointer disabled:opacity-50"
+              className="flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[var(--app-control)] hover:bg-[var(--app-raised)] transition group cursor-pointer disabled:opacity-50"
               disabled={isLoading || notes.length === 0}
               type="button"
               onClick={fn}
             >
               <div className="text-left">
-                <p className="text-sm font-medium text-gray-700">{fmt}</p>
-                <p className="text-xs text-gray-400">{desc}</p>
+                <p className="text-sm font-medium text-[var(--app-text)]">{fmt}</p>
+                <p className="text-xs text-[var(--app-muted)]">{desc}</p>
               </div>
               <Download
-                className="text-gray-300 group-hover:text-green-400 transition"
+                className="text-[var(--app-muted)] group-hover:text-green-400 transition"
                 size={15}
                 strokeWidth={1.5}
               />
@@ -123,40 +123,40 @@ const DataSettings = () => {
         </div>
       </div>
 
-      <hr className="border-gray-100" />
+      <hr className="border-[var(--app-rule)]" />
 
       <div>
-        <h3 className="text-base font-semibold text-gray-800 mb-1">Storage</h3>
+        <h3 className="text-base font-semibold text-[var(--app-text)] mb-1">Storage</h3>
         <div className="mb-3">
-          <div className="flex justify-between text-xs text-gray-500 mb-1.5">
+          <div className="flex justify-between text-xs text-[var(--app-muted)] mb-1.5">
             <span>
               {isLoading ? "…" : notes.length}{" "}
               {notes.length === 1 ? "note" : "notes"}
             </span>
             <span>Unlimited</span>
           </div>
-          <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[var(--app-active)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-green-400 transition-all"
+              className="h-full rounded-full bg-[var(--app-positive)] transition-all"
               style={{ width: `${Math.min((notes.length / 200) * 100, 100)}%` }}
             />
           </div>
         </div>
       </div>
 
-      <hr className="border-gray-100" />
+      <hr className="border-[var(--app-rule)]" />
 
       <div>
-        <h3 className="text-base font-semibold text-red-500 mb-1">
+        <h3 className="text-base font-semibold text-[var(--app-negative)] mb-1">
           Danger zone
         </h3>
-        <p className="text-xs text-gray-400 mb-3">
+        <p className="text-xs text-[var(--app-muted)] mb-3">
           These actions are permanent and cannot be undone.
         </p>
 
         {!showConfirm ? (
           <button
-            className="flex items-center gap-2 w-full px-4 py-3 rounded-xl border border-red-200 text-red-500 text-sm font-medium hover:bg-red-50 transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 w-full px-4 py-3 rounded-xl border border-[var(--app-negative)] text-[var(--app-negative)] text-sm font-medium hover:bg-[var(--app-danger-soft)] transition cursor-pointer disabled:opacity-50"
             disabled={notes.length === 0}
             type="button"
             onClick={() => setShowConfirm(true)}
@@ -165,14 +165,14 @@ const DataSettings = () => {
             Delete all notes
           </button>
         ) : (
-          <div className="p-4 rounded-xl border border-red-200 bg-red-50 space-y-3">
-            <p className="text-sm text-red-600 font-medium">
+          <div className="p-4 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] space-y-3">
+            <p className="text-sm text-[var(--app-negative)] font-medium">
               Are you sure? This will permanently delete all {notes.length}{" "}
               notes.
             </p>
             <div className="flex gap-2">
               <button
-                className="flex-1 py-2 rounded-lg border border-gray-200 bg-white text-gray-600 text-sm hover:bg-gray-50 transition cursor-pointer"
+                className="secondary-button flex-1 py-2 text-sm cursor-pointer"
                 disabled={deleting}
                 type="button"
                 onClick={() => setShowConfirm(false)}

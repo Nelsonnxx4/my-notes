@@ -5,11 +5,11 @@ export const validate =
 	(schema: ZodSchema) =>
 	(req: Request, res: Response, next: NextFunction): void => {
 		try {
-			schema.parse(req.body);
+			req.body = schema.parse(req.body);
 			next();
 		} catch (err) {
 			if (err instanceof ZodError) {
-				const errors = err.issues.map((e: any) => ({
+				const errors = err.issues.map((e) => ({
 					field: e.path.join("."),
 					message: e.message,
 				}));

@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 import { Archive, Loader2 } from "lucide-react";
 
 import NoteCard from "@/components/notes/NoteCard";
@@ -14,7 +13,6 @@ const GRID_COLS = {
 };
 
 const ArchivePage: React.FC = () => {
-  const navigate = useNavigate();
   const { data: notes = [], isLoading } = useArchivedNotes();
   const { compactMode, gridLayout } = useAppearance();
 
@@ -27,24 +25,24 @@ const ArchivePage: React.FC = () => {
         transition={{ duration: 0.35 }}
       >
         <div className="flex items-center gap-2 mb-1">
-          <Archive className="h-5 w-5 text-green-600" strokeWidth={1.5} />
-          <h1 className="text-2xl font-bold text-gray-800">Archive</h1>
+          <Archive className="h-5 w-5 text-[var(--app-positive)]" strokeWidth={1.5} />
+          <h1 className="text-2xl font-bold text-[var(--app-text)]">Archive</h1>
         </div>
-        <p className="text-gray-500 text-sm">Notes you&apos;ve archived.</p>
+        <p className="text-[var(--app-muted)] text-sm">Notes you&apos;ve archived.</p>
       </motion.div>
 
       {isLoading ? (
         <div className="flex justify-center py-24">
           <Loader2
-            className="animate-spin text-green-400"
+            className="animate-spin text-[var(--app-positive)]"
             size={28}
             strokeWidth={1.5}
           />
         </div>
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center py-24 text-center">
-          <Archive className="text-gray-200 mb-4" size={48} strokeWidth={1} />
-          <p className="text-gray-400 text-sm">No archived notes.</p>
+          <Archive className="text-[var(--app-faint)] mb-4" size={48} strokeWidth={1} />
+          <p className="text-[var(--app-muted)] text-sm">No archived notes.</p>
         </div>
       ) : (
         <section
@@ -55,8 +53,8 @@ const ArchivePage: React.FC = () => {
               key={note.id}
               animate={{ opacity: 1, scale: 1 }}
               initial={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.3, delay: i * 0.04 }}
-              onClick={() => navigate(`/notes/${note.id}`)}
+              transition={{ duration: 0.3, delay: Math.min(i, 3) * 0.04 }}
+
             >
               <NoteCard
                 color={hashColor(note.title)}
@@ -68,7 +66,7 @@ const ArchivePage: React.FC = () => {
                 tags={note.tags}
                 title={note.title}
                 updatedAt={note.updatedAt}
-                onEdit={() => navigate(`/notes/${note.id}`)}
+
               />
             </motion.div>
           ))}

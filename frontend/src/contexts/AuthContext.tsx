@@ -3,64 +3,79 @@ import {
   useContext,
   useState,
   useCallback,
+  useEffect,
   type ReactNode,
 } from "react";
 
-interface User {
-  id: string;
-  email: string;
-}
+import { logoutApi } from "@/api/auth.api";
+import { clearSession, listenForSessionChanges } from "@/lib/authSession";
 
+interface User { id: string; email: string }
+interface Credentials { user: User; token: string }
 interface AuthContextValue {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  setCredentials: (data: { user: User; token: string }) => void;
-  logout: () => void;
+  setCredentials: (data: Credentials) => void;
+  logout: () => Promise<void>;
+  logoutNotice: string | null;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function readSession(): Credentials | null {
+  const token = localStorage.getItem("token");
+  const raw = localStorage.getItem("user");
+  if (!token || !raw) return null;
+  try {
+    const user = JSON.parse(raw) as User;
+    return user?.id && user?.email ? { user, token } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(
-    localStorage.getItem("token"),
-  );
-  const [user, setUser] = useState<User | null>(() => {
-    const raw = localStorage.getItem("user");
+  const [session, setSession] = useState(readSession);
+  const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
+  useEffect(() => listenForSessionChanges(() => setSession(readSession())), []);
 
-    return raw ? JSON.parse(raw) : null;
-  });
-
-  const setCredentials = useCallback(
-    ({ user, token }: { user: User; token: string }) => {
-      setUser(user);
-      setToken(token);
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-    },
-    [],
-  );
-
-  const logout = useCallback(() => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+  const setCredentials = useCallback(({ user, token }: Credentials) => {
+    setLogoutNotice(null);
+    localStorage.setItem("user", JSON.stringify(user));
+    localStorage.setItem("token", token);
+    setSession({ user, token });
   }, []);
 
+  const logout = useCallback(async () => {
+    const token = session?.token;
+    if (!token) return;
+    clearSession(token);
+    try {
+      await logoutApi(token);
+    } catch {
+      if (!localStorage.getItem("token")) {
+        setLogoutNotice("You are signed out on this device. The server could not confirm sign-out.");
+      }
+    }
+  }, [session?.token]);
+
   return (
-    <AuthContext.Provider
-      value={{ user, token, isAuthenticated: !!token, setCredentials, logout }}
-    >
+    <AuthContext.Provider value={{
+      user: session?.user ?? null,
+      token: session?.token ?? null,
+      isAuthenticated: Boolean(session),
+      setCredentials,
+      logout,
+      logoutNotice,
+    }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-
-  if (!ctx) throw new Error("useAuth must be used within <AuthProvider>");
-
-  return ctx;
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used within <AuthProvider>");
+  return context;
 }

@@ -41,14 +41,14 @@ const NotFoundPage = () => {
 
         <div className="flex items-center gap-3">
           <button
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-600 hover:bg-gray-50 transition shadow-sm cursor-pointer"
+            className="secondary-button flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"
             onClick={() => navigate(-1)}
           >
             <ArrowLeft size={15} strokeWidth={2} />
             Go back
           </button>
           <button
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-600/85 transition shadow-sm cursor-pointer"
+            className="primary-button flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"
             onClick={() => navigate("/home")}
           >
             Home

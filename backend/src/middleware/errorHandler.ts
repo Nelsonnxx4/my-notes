@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { HttpError } from "../lib/httpError";
 import {
 	PrismaClientKnownRequestError,
 	PrismaClientValidationError,
@@ -10,6 +11,11 @@ export const errorHandler = (
 	res: Response,
 	_next: NextFunction,
 ): void => {
+	if (err instanceof HttpError) {
+		res.status(err.status).json({ message: err.message });
+		return;
+	}
+
 	console.error("[Error]", err.message);
 
 	if (err instanceof PrismaClientKnownRequestError) {
@@ -48,9 +54,8 @@ export const errorHandler = (
 		return;
 	}
 
-	// Explicitly thrown app errors (new Error("...")) — user-facing messages
-	if (err.constructor === Error && err.message) {
-		res.status(400).json({ message: err.message });
+	if ((err as { status?: number }).status === 400) {
+		res.status(400).json({ message: "Invalid request." });
 		return;
 	}
 

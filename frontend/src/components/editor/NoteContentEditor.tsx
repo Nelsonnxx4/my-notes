@@ -27,7 +27,7 @@ const NoteContentEditor: React.FC<Props> = ({
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({ heading: { levels: [2, 3] } }),
+      StarterKit.configure({ heading: { levels: [2, 3] }, link: false }),
       Placeholder.configure({ placeholder: "Start writing…" }),
       Link.configure({
         openOnClick: false,
@@ -43,9 +43,11 @@ const NoteContentEditor: React.FC<Props> = ({
     editorProps: {
       attributes: {
         "aria-label": "Note content",
+        "aria-multiline": "true",
+        role: "textbox",
         "data-note-editor": "true",
         class:
-          "min-h-[58vh] w-full pb-28 text-[1rem] leading-8 text-[var(--app-text)] outline-none",
+          "min-h-[58vh] w-full pb-28 text-[length:var(--editor-font-size,1rem)] leading-8 text-[var(--app-text)]",
       },
     },
     onUpdate: ({ editor: activeEditor }) => {

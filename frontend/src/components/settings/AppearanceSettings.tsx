@@ -37,7 +37,7 @@ const AppearanceSettings: React.FC = () => {
   return (
     <div className="w-full  space-y-6">
       <div>
-        <h3 className="text-base font-semibold text-gray-800 mb-3">Theme</h3>
+        <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">Theme</h3>
         <div className="grid grid-cols-3 gap-2">
           {themes.map(({ id, label, icon: Icon }) => (
             <button
@@ -45,26 +45,27 @@ const AppearanceSettings: React.FC = () => {
               className={`flex flex-col items-center gap-2 py-3 px-2 rounded-xl border text-sm font-medium transition-all
                 ${
                   theme === id
-                    ? "border-green-400 bg-green-50 text-green-700"
-                    : "border-gray-200 text-gray-500 hover:bg-gray-50"
+                    ? "border-[var(--app-focus)] bg-[var(--app-focus-soft)] text-[var(--app-text)]"
+                    : "border-[var(--app-control)] text-[var(--app-muted)] hover:bg-[var(--app-raised)]"
                 }`}
               type="button"
+              aria-pressed={theme === id}
               onClick={() => setTheme(id)}
             >
               <Icon size={18} strokeWidth={1.5} />
               {label}
               {theme === id && (
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--app-positive)]" />
               )}
             </button>
           ))}
         </div>
       </div>
 
-      <hr className="border-gray-100" />
+      <hr className="border-[var(--app-rule)]" />
 
       <div>
-        <h3 className="text-base font-semibold text-gray-800 mb-3">
+        <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">
           Font size
         </h3>
         <div className="flex gap-2">
@@ -74,43 +75,45 @@ const AppearanceSettings: React.FC = () => {
               className={`flex-1 py-2 rounded-lg border text-sm font-medium transition-all
                 ${
                   fontSize === id
-                    ? "border-green-400 bg-green-50 text-green-700"
-                    : "border-gray-200 text-gray-500 hover:bg-gray-50"
+                    ? "border-[var(--app-focus)] bg-[var(--app-focus-soft)] text-[var(--app-text)]"
+                    : "border-[var(--app-control)] text-[var(--app-muted)] hover:bg-[var(--app-raised)]"
                 }`}
               type="button"
+              aria-label={id === "sm" ? "Small" : id === "md" ? "Medium" : "Large"}
+              aria-pressed={fontSize === id}
               onClick={() => setFontSize(id)}
             >
               {label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-gray-400 mt-2">
+        <p className="text-xs text-[var(--app-muted)] mt-2">
           Applies to the note editor.
         </p>
       </div>
 
-      <hr className="border-gray-100" />
+      <hr className="border-[var(--app-rule)]" />
 
       <div>
-        <h3 className="text-base font-semibold text-gray-800 mb-1">Editor</h3>
-        <div className="divide-y divide-gray-100">
+        <h3 className="text-base font-semibold text-[var(--app-text)] mb-1">Editor</h3>
+        <div className="divide-y divide-[var(--app-rule)]">
           <SettingField
             description="Reduce spacing between note cards"
             label="Compact mode"
           >
-            <Toggle enabled={compactMode} onChange={setCompactMode} />
+            <Toggle label="Compact mode" enabled={compactMode} onChange={setCompactMode} />
           </SettingField>
           <SettingField
             description="Show word and character count while editing"
             label="Word count"
           >
-            <Toggle enabled={showWordCount} onChange={setShowWordCount} />
+            <Toggle label="Word count" enabled={showWordCount} onChange={setShowWordCount} />
           </SettingField>
           <SettingField
             description="Show line count in the editor footer"
             label="Line numbers"
           >
-            <Toggle enabled={lineNumbers} onChange={setLineNumbers} />
+            <Toggle label="Line numbers" enabled={lineNumbers} onChange={setLineNumbers} />
           </SettingField>
         </div>
       </div>

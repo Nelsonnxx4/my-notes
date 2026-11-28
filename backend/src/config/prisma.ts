@@ -13,7 +13,7 @@ pool.on("error", (err) => {
   console.error("[DB] Idle client error:", err.message);
 });
 
-const adapter = new PrismaPg(pool);
+const adapter = new PrismaPg(pool, { disposeExternalPool: true });
 const prisma = new PrismaClient({ adapter });
 
 export default prisma;

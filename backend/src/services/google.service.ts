@@ -1,91 +1,90 @@
-import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
 import prisma from "../config/prisma";
+import { HttpError } from "../lib/httpError";
+import { accountFields, createEmailAccount, findEmailAccount } from "./auth.service";
+import { issueSession } from "./session.service";
 
 interface GoogleTokenInfo {
-	aud: string;
-	expires_in: number;
-	scope: string;
+	aud?: string;
+	expires_in?: number | string;
+	sub?: string;
 }
 
 interface GoogleUserInfo {
-	sub: string;
+	sub?: string;
 	email?: string;
 	email_verified?: boolean;
+	hd?: string;
 	name?: string;
 }
 
-export const googleSignIn = async (accessToken: string) => {
+async function fetchGoogle<T>(url: string, headers?: HeadersInit): Promise<T> {
+	const unavailable = () => new HttpError(503, "Google sign-in is temporarily unavailable.");
+	let response: Response;
+
+	try {
+		response = await fetch(url, { headers, signal: AbortSignal.timeout(5_000) });
+	} catch {
+		throw unavailable();
+	}
+
+	if (!response.ok) {
+		if (response.status >= 500 || response.status === 429) throw unavailable();
+		throw new HttpError(400, "Invalid Google credentials.");
+	}
+
+	try {
+		return await response.json() as T;
+	} catch {
+		throw unavailable();
+	}
+}
+
+export async function googleSignIn(accessToken: string) {
 	const googleClientId = process.env.GOOGLE_CLIENT_ID;
+	if (!googleClientId) throw new HttpError(503, "Google sign-in is not configured.");
 
-	if (!googleClientId) {
-		throw new Error("Google sign-in is not configured");
-	}
-
-	const tokenInfoRes = await fetch(
-		`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+	const tokenInfo = await fetchGoogle<GoogleTokenInfo>(
+		"https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(accessToken),
 	);
-
-	if (!tokenInfoRes.ok) {
-		throw new Error("Invalid Google token");
+	if (tokenInfo?.aud !== googleClientId || !(Number(tokenInfo.expires_in) > 0)) {
+		throw new HttpError(400, "Invalid Google credentials.");
 	}
 
-	const tokenInfo = (await tokenInfoRes.json()) as GoogleTokenInfo;
-
-	if (tokenInfo.aud !== googleClientId) {
-		throw new Error("Invalid Google token audience");
-	}
-
-	const userInfoRes = await fetch(
+	const profile = await fetchGoogle<GoogleUserInfo>(
 		"https://www.googleapis.com/oauth2/v3/userinfo",
-		{ headers: { Authorization: `Bearer ${accessToken}` } },
+		{ Authorization: "Bearer " + accessToken },
 	);
-
-	if (!userInfoRes.ok) {
-		throw new Error("Invalid Google token");
+	if (
+		!profile?.sub || !profile.email || profile.email_verified !== true ||
+		(tokenInfo.sub && tokenInfo.sub !== profile.sub)
+	) {
+		throw new HttpError(400, "Invalid Google account.");
 	}
 
-	const profile = (await userInfoRes.json()) as GoogleUserInfo;
+	const googleId = profile.sub;
+	const email = profile.email.trim().toLowerCase();
+	const authoritative = email.endsWith("@gmail.com") || Boolean(profile.hd);
+	const user = await prisma.$transaction(async (tx) => {
+		const linked = await tx.user.findUnique({ where: { googleId }, select: accountFields });
+		if (linked) return linked;
+		if (!authoritative) {
+			throw new HttpError(400, "Use an email code to sign in with this address.");
+		}
 
-	if (!profile.email || !profile.email_verified) {
-		throw new Error("Invalid Google account");
-	}
+		const account = await findEmailAccount(tx, email) ?? await createEmailAccount(tx, email);
+		if (account.googleId === googleId) return account;
 
-	const { email, sub: googleId, name } = profile;
-
-	let user = await prisma.user.findUnique({ where: { email } });
-
-	if (!user) {
-		const placeholderPassword = await bcrypt.hash(
-			randomBytes(32).toString("hex"),
-			12,
-		);
-
-		user = await prisma.user.create({
-			data: {
-				email,
-				password: placeholderPassword,
-				googleId,
-			},
-		});
-	} else if (!user.googleId) {
-		user = await prisma.user.update({
-			where: { email },
+		// Compare-and-set prevents a concurrent sign-in from replacing an existing subject.
+		const changed = await tx.user.updateMany({
+			where: { id: account.id, googleId: null },
 			data: { googleId },
 		});
-	}
+		if (changed.count === 1) return account;
 
-	const token = jwt.sign(
-		{ id: user.id, email: user.email },
-		process.env.JWT_SECRET!,
-		{
-			expiresIn: (process.env.JWT_EXPIRES_IN ??
-				"7d") as jwt.SignOptions["expiresIn"],
-		},
-	);
+		const current = await tx.user.findUnique({ where: { id: account.id }, select: accountFields });
+		if (current?.googleId === googleId) return current;
+		throw new HttpError(409, "This email is linked to a different Google account. Use an email code.");
+	});
 
-	const { password: _password, ...safeUser } = user;
-
-	return { user: safeUser, token, name };
-};
+	return { ...issueSession(user), name: profile.name };
+}

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { protect } from "../middleware/auth";
 import { validate } from "../middleware/validate";
-import { createFolderSchema, updateFolderSchema } from "../schemas";
+import { createFolderSchema, updateFolderSchema, moveNoteSchema } from "../schemas";
 import {
 	getFoldersByUser,
 	getFolderById,
@@ -79,7 +79,7 @@ router.delete("/:id", async (req: Request, res: Response) => {
 	res.status(200).json({ message: "Folder deleted successfully" });
 });
 
-router.patch("/move/:noteId", async (req: Request, res: Response) => {
+router.patch("/move/:noteId", validate(moveNoteSchema), async (req: Request, res: Response) => {
 	const noteId = Array.isArray(req.params.noteId)
 		? req.params.noteId[0]
 		: req.params.noteId;
@@ -88,7 +88,7 @@ router.patch("/move/:noteId", async (req: Request, res: Response) => {
 		return;
 	}
 	const { folder_id } = req.body as { folder_id: string | null };
-	const note = await moveNoteToFolder(noteId, folder_id ?? null, req.user!.id);
+	const note = await moveNoteToFolder(noteId, folder_id, req.user!.id);
 	if (!note) {
 		res.status(404).json({ message: "Note or folder not found" });
 		return;

@@ -1,18 +1,37 @@
-import DesktopLayout from "./DesktopLayout";
-import MobileLayout from "./MobileLayout";
-import useMediaQuery from "@/hooks/useMediaQuery";
-import { useAutoSync } from "@/hooks/useAutoSync";
+import { MotionConfig, useReducedMotion } from "framer-motion";
+import { Outlet } from "react-router-dom";
+
 import CommandPalette from "@/components/CommandPalette";
+import Header from "@/components/Header";
+import BottomNavbar from "@/components/navigation/BottomNavbar";
+import Sidebar from "@/components/navigation/Sidebar";
+import { useAutoSync } from "@/hooks/useAutoSync";
+
+import "@/styles/workspace.css";
 
 const ResponsiveLayout = () => {
-  const isDesktop = useMediaQuery("(min-width: 1101px)");
+  const prefersReducedMotion = useReducedMotion();
+
   useAutoSync();
 
   return (
-    <>
-      {isDesktop ? <DesktopLayout /> : <MobileLayout />}
+    <MotionConfig
+      reducedMotion="user"
+      transition={prefersReducedMotion ? { duration: 0 } : undefined}
+    >
+      <a className="workspace-skip-link" href="#workspace-content">
+        Skip to content
+      </a>
+      <Header />
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <div className="min-w-0 flex-1" id="workspace-content" tabIndex={-1}>
+          <Outlet />
+        </div>
+      </div>
+      <BottomNavbar />
       <CommandPalette />
-    </>
+    </MotionConfig>
   );
 };
 

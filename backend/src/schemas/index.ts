@@ -1,13 +1,16 @@
 import { z } from "zod";
 
-export const registerSchema = z.object({
-	email: z.string().email("Invalid email address"),
-	password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
 export const loginSchema = z.object({
 	email: z.string().email("Invalid email address"),
 	password: z.string().min(1, "Password is required"),
+});
+
+export const emailCodeRequestSchema = z.object({
+	email: z.string().trim().max(254).email("Invalid email address"),
+});
+
+export const emailCodeVerifySchema = emailCodeRequestSchema.extend({
+	code: z.string().regex(/^\d{6}$/, "Enter the six-digit passcode"),
 });
 
 export const googleAuthSchema = z.object({
@@ -18,7 +21,7 @@ export const createNoteSchema = z.object({
 	title: z.string().min(1, "Title is required").max(255, "Title is too long"),
 	content: z.string().optional(),
 	tag_ids: z.array(z.number().int().positive()).optional(),
-	folder_id: z.string().optional(),
+	folder_id: z.string().trim().min(1).optional(),
 });
 
 export const updateNoteSchema = z
@@ -29,11 +32,13 @@ export const updateNoteSchema = z
 		is_archived: z.boolean().optional(),
 		is_favorite: z.boolean().optional(),
 		tag_ids: z.array(z.number().int().positive()).optional(),
-		folder_id: z.string().nullable().optional(),
+		folder_id: z.string().trim().min(1).nullable().optional(),
 	})
 	.refine((data) => Object.keys(data).length > 0, {
 		message: "At least one field must be provided",
 	});
+
+export const moveNoteSchema = z.object({ folder_id: z.string().trim().min(1).nullable() });
 
 export const createTagSchema = z.object({
 	name: z

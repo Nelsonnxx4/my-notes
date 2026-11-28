@@ -1,7 +1,8 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
+import type { Note, UpdateNotePayload } from "@/types";
 
 import EditorHeader from "@/components/editor/EditorHeader";
 import NoteTitleInput from "@/components/editor/NoteTitleInput";
@@ -11,6 +12,8 @@ import ColorPicker from "@/components/editor/ColorPicker";
 import { useNote } from "@/hooks/queries/useNotes";
 import { useAutoSaveNote } from "@/hooks/mutations/useAutoSaveNote";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { getQueuedNoteUpdates } from "@/lib/offlineMutationQueue";
 
 function parseStats(html: string) {
   const text =
@@ -23,104 +26,64 @@ function parseStats(html: string) {
   return { words, chars: text.length, lines };
 }
 
-const AUTOSAVE_MS = 800;
-
-const NoteDetailsPage = () => {
-  const { id } = useParams<{ id: string }>();
-  const { data: note, isLoading } = useNote(id!);
-  const { mutate: autoSave, isPending: isSaving } = useAutoSaveNote();
-  const { showWordCount, lineNumbers } = useAppearance();
-
-  const [title, setTitle] = useState<string>("");
-  const [content, setContent] = useState<string>("");
-  const [bgColor, setBgColor] = useState<string>("#FFFFFF");
-  const [stats, setStats] = useState({ words: 0, chars: 0, lines: 1 });
-  const [editor, setEditor] = useState<Editor | null>(null);
-
-  useEffect(() => {
-    if (note) {
-      setTitle(note.title);
-      setContent(note.content ?? "");
-    }
-  }, [note?.id]);
-
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const scheduleSave = useCallback(
-    (nextTitle: string, nextContent: string) => {
-      if (!id) return;
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => {
-        autoSave({ id, payload: { title: nextTitle, content: nextContent } });
-      }, AUTOSAVE_MS);
-    },
-    [id, autoSave],
+function NoteLoading() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[var(--app-ground)]" aria-busy="true">
+      <Loader2 aria-hidden="true" className="motion-safe:animate-spin text-[var(--app-muted)]" size={28} />
+      <span className="sr-only">Loading note</span>
+    </main>
   );
+}
 
-  const handleTitleChange = (val: string) => {
-    setTitle(val);
-    scheduleSave(val, content);
-  };
-
-  const handleContentChange = (html: string) => {
-    setContent(html);
-    scheduleSave(title, html);
-    if (showWordCount || lineNumbers) setStats(parseStats(html));
-  };
-
-  useEffect(() => {
-    if (note?.content) setStats(parseStats(note.content));
-  }, [note?.id]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7FA]">
-        <Loader2 className="animate-spin text-green-400" size={28} />
-      </div>
-    );
-  }
-
-  if (!note) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7FA]">
-        <p className="text-gray-400">Note not found.</p>
-      </div>
-    );
-  }
+function NoteEditor({
+  note, draft, noteId,
+}: {
+  note: Note;
+  draft: UpdateNotePayload;
+  noteId: string;
+}) {
+  const { save, isSaving } = useAutoSaveNote();
+  const { showWordCount, lineNumbers } = useAppearance();
+  const [title, setTitle] = useState(draft.title ?? note.title);
+  const [initialContent] = useState(draft.content ?? note.content ?? "");
+  const [bgColor, setBgColor] = useState("#FFFFFF");
+  const [stats, setStats] = useState(() => parseStats(initialContent));
+  const [editor, setEditor] = useState<Editor | null>(null);
 
   return (
     <main
-      className="min-h-screen pt-20 pb-32 md:pt-32 md:pb-20"
-      style={{ backgroundColor: bgColor }}
+      className="min-h-screen bg-[var(--app-ground)] pb-32 pt-20 lg:pb-20 lg:pt-28"
+      style={{
+        backgroundColor: bgColor === "#FFFFFF" ? undefined
+          : "color-mix(in srgb, " + bgColor + " 12%, var(--app-ground))",
+      }}
     >
       <EditorHeader isSaving={isSaving} note={note} />
 
-      <div className="px-5">
+      <div className="mx-auto max-w-4xl px-5">
         <ColorPicker value={bgColor} onChange={setBgColor} />
-        <NoteTitleInput value={title} onChange={handleTitleChange} />
+        <NoteTitleInput value={title} onChange={(value) => {
+          setTitle(value);
+          void save(noteId, { title: value });
+        }} />
         <NoteContentEditor
-          defaultContent={note.content ?? ""}
+          defaultContent={initialContent}
           onEditorReady={setEditor}
-          onChange={handleContentChange}
+          onChange={(html) => {
+            setStats(parseStats(html));
+            void save(noteId, { content: html });
+          }}
         />
 
         {(showWordCount || lineNumbers) && (
-          <div className="flex items-center gap-4 mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-muted)]">
             {showWordCount && (
               <>
-                <span>
-                  {stats.words} {stats.words === 1 ? "word" : "words"}
-                </span>
-                <span>
-                  {stats.chars} {stats.chars === 1 ? "char" : "chars"}
-                </span>
+                <span>{stats.words} {stats.words === 1 ? "word" : "words"}</span>
+                <span>{stats.chars} {stats.chars === 1 ? "char" : "chars"}</span>
               </>
             )}
-            {lineNumbers && (
-              <span>
-                {stats.lines} {stats.lines === 1 ? "line" : "lines"}
-              </span>
-            )}
+            {lineNumbers && <span>{stats.lines} {stats.lines === 1 ? "line" : "lines"}</span>}
           </div>
         )}
       </div>
@@ -128,6 +91,41 @@ const NoteDetailsPage = () => {
       <EditorToolbar editor={editor} />
     </main>
   );
-};
+}
 
-export default NoteDetailsPage;
+function NoteDetails({ noteId }: { noteId: string }) {
+  const { data: note, isLoading, isError, refetch } = useNote(noteId);
+  const { user } = useAuth();
+  const userId = user?.id;
+  const [draft, setDraft] = useState<UpdateNotePayload | null>(null);
+
+  useEffect(() => {
+    if (!userId) {
+      setDraft({});
+      return;
+    }
+    let active = true;
+    void getQueuedNoteUpdates(userId).then((updates) => {
+      if (active) setDraft(updates.find((update) => update.noteId === noteId)?.payload ?? {});
+    });
+    return () => { active = false; };
+  }, [noteId, userId]);
+
+  if (isLoading || draft === null) return <NoteLoading />;
+
+  if (!note) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--app-ground)] p-5 text-[var(--app-muted)]">
+        <p>{isError ? "Could not load this note." : "Note not found."}</p>
+        {isError && <button className="secondary-button px-4 py-2" type="button" onClick={() => void refetch()}>Retry</button>}
+      </main>
+    );
+  }
+
+  return <NoteEditor noteId={noteId} note={note} draft={draft} />;
+}
+
+export default function NoteDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  return id ? <NoteDetails key={id} noteId={id} /> : null;
+}

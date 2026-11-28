@@ -34,7 +34,7 @@ const EditorHeader = ({ note, isSaving }: Props) => {
     <header className="flex items-center justify-between p-5">
       <button
         aria-label="Go back"
-        className="rounded-full bg-white p-3"
+        className="secondary-button p-3"
         onClick={() => navigate(-1)}
       >
         <ArrowLeft size={20} />
@@ -42,19 +42,19 @@ const EditorHeader = ({ note, isSaving }: Props) => {
 
       <div className="flex items-center gap-2">
         {isSaving && (
-          <span className="flex items-center gap-1 text-xs text-gray-400">
-            <Loader2 className="animate-spin" size={12} />
+          <span className="flex items-center gap-1 text-xs text-[var(--app-muted)]">
+            <Loader2 className="motion-safe:animate-spin" size={12} />
             Saving…
           </span>
         )}
 
         <button
-          aria-label={note.isPinned ? "Unpin note" : "Pin note"}
-          className={`rounded-full p-3 transition ${
-            note.isPinned
-              ? "bg-green-400 text-white"
-              : "bg-white text-gray-500 hover:text-green-500"
-          }`}
+          aria-label="Pin note"
+          aria-pressed={note.isPinned}
+          className={note.isPinned
+            ? "rounded-[var(--app-radius-control)] border border-[var(--app-focus)] bg-[var(--app-focus-soft)] p-3 text-[var(--app-focus)]"
+            : "secondary-button p-3"}
+          type="button"
           onClick={() => togglePin()}
         >
           <Pin size={18} strokeWidth={1.5} />
@@ -62,7 +62,7 @@ const EditorHeader = ({ note, isSaving }: Props) => {
 
         <button
           aria-label="Delete note"
-          className="rounded-full bg-white p-3 text-gray-500 hover:text-red-500 transition"
+          className="secondary-button p-3 hover:text-[var(--app-negative)]"
           onClick={() => {
             if (confirm("Delete this note? This cannot be undone.")) remove();
           }}

@@ -29,6 +29,9 @@ dist-ssr
 
 pnpm-lock.yaml
 yarn.lock
-package-lock.json
 bun.lockb
 .env
+
+# Playwright artifacts
+playwright-report/
+test-results/

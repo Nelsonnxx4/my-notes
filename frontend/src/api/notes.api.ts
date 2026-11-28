@@ -32,8 +32,13 @@ export const createNote = async (payload: CreateNotePayload): Promise<Note> => {
 export const updateNote = async (
   id: string,
   payload: UpdateNotePayload,
+  session?: { token: string; signal?: AbortSignal },
 ): Promise<Note> => {
-  const { data } = await api.patch<Note>(`/notes/${id}`, payload);
+  const { data } = await api.patch<Note>(`/notes/${id}`, payload, session && {
+    headers: { Authorization: `Bearer ${session.token}` },
+    signal: session.signal,
+    timeout: 15_000,
+  });
 
   return data;
 };

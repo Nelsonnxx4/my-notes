@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
 import { ArrowLeft, Check, Loader2, FolderOpen, Tag, X, Plus } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 
@@ -9,6 +10,12 @@ import { useTags, useCreateTag } from "@/hooks/useTags";
 import EditorToolbar from "@/components/editor/EditorToolbar";
 import NoteContentEditor from "@/components/editor/NoteContentEditor";
 import { useAppearance } from "@/contexts/AppearanceContext";
+
+const pickerSurface = "w-56 max-w-[calc(100vw-2rem)] items-stretch border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-[var(--app-text)]";
+const pickerTrigger = "secondary-button flex min-h-11 max-w-full items-center gap-2 px-3 py-1.5 text-sm";
+const pickerOption = "flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--app-radius-control)] px-3 text-left text-sm hover:bg-[var(--app-raised)]";
+const pickerInput = "min-h-11 min-w-0 flex-1 rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-ground)] px-2 text-sm";
+const pickerAdd = "primary-button primary-button-compact grid size-11 shrink-0 place-items-center";
 
 function parseStats(html: string) {
   const text =
@@ -35,36 +42,12 @@ const CreateNotesPage: React.FC = () => {
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [showFolderPicker, setShowFolderPicker] = useState(false);
-  const [showTagPicker, setShowTagPicker] = useState(false);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<"folder" | "tag" | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
   const [newTagName, setNewTagName] = useState("");
   const [stats, setStats] = useState({ words: 0, chars: 0, lines: 1 });
   const [editor, setEditor] = useState<Editor | null>(null);
-
-  const folderPickerRef = useRef<HTMLDivElement>(null);
-  const tagPickerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        folderPickerRef.current &&
-        !folderPickerRef.current.contains(e.target as Node)
-      ) {
-        setShowFolderPicker(false);
-      }
-      if (
-        tagPickerRef.current &&
-        !tagPickerRef.current.contains(e.target as Node)
-      ) {
-        setShowTagPicker(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const toggleTag = (tagId: number) => {
     setSelectedTagIds((prev) =>
@@ -75,273 +58,233 @@ const CreateNotesPage: React.FC = () => {
   };
 
   const handleSubmit = () => {
-    if (!title.trim()) {
-      setError("Title is required.");
+    if (!title.trim() || isPending) return;
 
-      return;
-    }
     setError(null);
     createNote({
       title: title.trim(),
       content: content || undefined,
       folder_id: selectedFolderId ?? undefined,
       tag_ids: selectedTagIds.length ? selectedTagIds : undefined,
+    }, {
+      onError: () => setError("Could not save this note. Your draft is still here. Try again."),
     });
   };
 
-  const selectedFolder = folders.find((f) => f.id === selectedFolderId);
-  const selectedTags = tags.filter((t) => selectedTagIds.includes(t.id));
+  const addFolder = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newFolderName.trim();
+    if (!name || isCreatingFolder) return;
+
+    setPickerError(null);
+    createFolder(name, {
+      onSuccess: (folder) => {
+        setSelectedFolderId(folder.id);
+        setNewFolderName("");
+        setPicker((current) => current === "folder" ? null : current);
+      },
+      onError: () => setPickerError("Could not create the folder. Try again."),
+    });
+  };
+
+  const addTag = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = newTagName.trim();
+    if (!name || isCreatingTag) return;
+
+    setPickerError(null);
+    createTag(name, {
+      onSuccess: (tag) => {
+        setSelectedTagIds((previous) => previous.includes(tag.id) ? previous : [...previous, tag.id]);
+        setNewTagName("");
+      },
+      onError: () => setPickerError("Could not create the tag. Try again."),
+    });
+  };
+
+  function changePicker(type: "folder" | "tag", open: boolean) {
+    setPickerError(null);
+    setPicker((current) => open ? type : current === type ? null : current);
+  }
+
+  const selectedFolder = folders.find((folder) => folder.id === selectedFolderId);
+  const selectedTags = tags.filter((tag) => selectedTagIds.includes(tag.id));
 
   return (
-    <main className="min-h-screen bg-[#F7F7FA] pt-20 pb-32 md:pt-32 md:pb-20">
-      <header className="flex items-center justify-between p-5">
+    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-36 pt-20 sm:px-6 min-[1101px]:pb-24">
+      <header className="mb-6 flex items-center justify-between gap-3">
         <button
           aria-label="Go back"
-          className="rounded-full bg-white p-3 shadow-sm hover:shadow-md transition"
+          className="secondary-button grid size-11 shrink-0 place-items-center"
+          type="button"
           onClick={() => navigate(-1)}
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft aria-hidden="true" size={19} />
         </button>
-
+        <h1 className="flex-1 text-lg font-semibold text-[var(--app-text)]">New note</h1>
         <button
-          className="flex items-center gap-2 rounded-full bg-green-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-green-600/85 disabled:opacity-50 transition cursor-pointer"
+          className="primary-button flex min-h-11 items-center gap-2 px-5 text-sm"
           disabled={isPending || !title.trim()}
+          type="button"
           onClick={handleSubmit}
         >
-          {isPending && <Loader2 className="animate-spin" size={14} />}
-          Save
+          {isPending ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : null}
+          {isPending ? "Saving?" : "Save"}
         </button>
       </header>
 
-      <div className="px-5 space-y-4">
+      <div className="space-y-4">
         {error && (
-          <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+          <p className="rounded-[var(--app-radius-control)] bg-[var(--app-danger-soft)] px-3 py-2 text-sm text-[var(--app-negative)]" role="alert">
             {error}
           </p>
         )}
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div ref={folderPickerRef} className="relative">
-            <button
-              className="flex items-center gap-1.5 text-sm text-gray-500 bg-white border border-gray-200 rounded-full px-3 py-1.5 hover:border-gray-400 transition"
-              type="button"
-              onClick={() => {
-                setShowFolderPicker((v) => !v);
-                setShowTagPicker(false);
-              }}
-            >
-              <FolderOpen size={14} />
-              {selectedFolder ? selectedFolder.name : "Add to folder"}
-            </button>
-
-            {showFolderPicker && (
-              <div className="absolute top-10 left-0 z-20 bg-white border border-gray-200 rounded-xl shadow-lg min-w-48 py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Popover
+            classNames={{ content: pickerSurface }}
+            isOpen={picker === "folder"}
+            placement="bottom-start"
+            onOpenChange={(open) => changePicker("folder", open)}
+          >
+            <PopoverTrigger>
+              <button className={pickerTrigger} type="button">
+                <FolderOpen aria-hidden="true" className="shrink-0" size={16} />
+                <span className="truncate">{selectedFolder?.name ?? "Add to folder"}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent aria-label="Choose a folder">
+              <div className="max-h-48 overflow-y-auto">
                 <button
-                  className="w-full text-left px-3 py-2 text-sm text-gray-400 hover:bg-gray-50"
+                  aria-pressed={selectedFolderId === null}
+                  className={pickerOption}
                   type="button"
                   onClick={() => {
                     setSelectedFolderId(null);
-                    setShowFolderPicker(false);
+                    setPicker(null);
                   }}
                 >
                   None
+                  {selectedFolderId === null ? <Check aria-hidden="true" size={16} /> : null}
                 </button>
-                <div className="max-h-40 overflow-y-auto">
-                  {folders.map((f) => (
-                    <button
-                      key={f.id}
-                      className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 ${
-                        selectedFolderId === f.id
-                          ? "text-green-600 font-medium"
-                          : "text-gray-700"
-                      }`}
-                      type="button"
-                      onClick={() => {
-                        setSelectedFolderId(f.id);
-                        setShowFolderPicker(false);
-                      }}
-                    >
-                      {f.name}
-                    </button>
-                  ))}
-                  {folders.length === 0 && (
-                    <p className="px-3 py-2 text-sm text-gray-400">
-                      No folders yet
-                    </p>
-                  )}
-                </div>
-                <div className="border-t border-gray-100 mt-1 pt-1 px-2 pb-1">
-                  <div className="flex items-center gap-1">
-                    <input
-                      className="flex-1 rounded-md border border-gray-200 px-2 py-1 text-xs outline-none focus:border-gray-400"
-                      disabled={isCreatingFolder}
-                      maxLength={100}
-                      placeholder="New folder name"
-                      type="text"
-                      value={newFolderName}
-                      onChange={(e) => setNewFolderName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          const name = newFolderName.trim();
-
-                          if (!name) return;
-                          createFolder(name, {
-                            onSuccess: (folder) => {
-                              setSelectedFolderId(folder.id);
-                              setNewFolderName("");
-                              setShowFolderPicker(false);
-                            },
-                          });
-                        }
-                      }}
-                    />
-                    <button
-                      className="flex items-center justify-center w-6 h-6 rounded-md bg-green-600 text-white hover:bg-green-600/85 disabled:opacity-50 transition shrink-0"
-                      disabled={!newFolderName.trim() || isCreatingFolder}
-                      type="button"
-                      onClick={() => {
-                        const name = newFolderName.trim();
-
-                        if (!name) return;
-                        createFolder(name, {
-                          onSuccess: (folder) => {
-                            setSelectedFolderId(folder.id);
-                            setNewFolderName("");
-                            setShowFolderPicker(false);
-                          },
-                        });
-                      }}
-                    >
-                      {isCreatingFolder ? (
-                        <Loader2 className="animate-spin" size={11} />
-                      ) : (
-                        <Plus size={11} />
-                      )}
-                    </button>
-                  </div>
-                </div>
+                {folders.map((folder) => (
+                  <button
+                    key={folder.id}
+                    aria-pressed={selectedFolderId === folder.id}
+                    className={pickerOption}
+                    type="button"
+                    onClick={() => {
+                      setSelectedFolderId(folder.id);
+                      setPicker(null);
+                    }}
+                  >
+                    <span className="truncate">{folder.name}</span>
+                    {selectedFolderId === folder.id ? <Check aria-hidden="true" size={16} /> : null}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
+              <form className="mt-1 flex gap-1 border-t border-[var(--app-rule)] p-1" onSubmit={addFolder}>
+                <input
+                  aria-label="New folder name"
+                  className={pickerInput}
+                  maxLength={100}
+                  placeholder="New folder name"
+                  value={newFolderName}
+                  onChange={(event) => setNewFolderName(event.target.value)}
+                />
+                <button
+                  aria-label="Create folder"
+                  className={pickerAdd}
+                  disabled={!newFolderName.trim() || isCreatingFolder}
+                  type="submit"
+                >
+                  {isCreatingFolder ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : <Plus aria-hidden="true" size={17} />}
+                </button>
+              </form>
+              {pickerError && <p className="px-2 pb-2 text-sm text-[var(--app-negative)]" role="alert">{pickerError}</p>}
+            </PopoverContent>
+          </Popover>
 
-          <div ref={tagPickerRef} className="relative">
-            <button
-              className="flex items-center gap-1.5 text-sm text-gray-500 bg-white border border-gray-200 rounded-full px-3 py-1.5 hover:border-gray-400 transition"
-              type="button"
-              onClick={() => {
-                setShowTagPicker((v) => !v);
-                setShowFolderPicker(false);
-              }}
-            >
-              <Tag size={14} />
-              Add tag
-            </button>
-
-            {showTagPicker && (
-              <div className="absolute top-10 left-0 z-20 bg-white border border-gray-200 rounded-xl shadow-lg min-w-48 py-1">
-                <div className="max-h-40 overflow-y-auto">
-                  {tags.map((t) => (
-                    <button
-                      key={t.id}
-                      className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between hover:bg-gray-50 ${
-                        selectedTagIds.includes(t.id)
-                          ? "text-green-600 font-medium"
-                          : "text-gray-700"
-                      }`}
-                      type="button"
-                      onClick={() => toggleTag(t.id)}
-                    >
-                      {t.name}
-                      {selectedTagIds.includes(t.id) && (
-                        <Check aria-hidden="true" size={14} strokeWidth={1.8} />
-                      )}
-                    </button>
-                  ))}
-                  {tags.length === 0 && (
-                    <p className="px-3 py-2 text-sm text-gray-400">
-                      No tags yet
-                    </p>
-                  )}
-                </div>
-                <div className="border-t border-gray-100 mt-1 pt-1 px-2 pb-1">
-                  <div className="flex items-center gap-1">
-                    <input
-                      className="flex-1 rounded-md border border-gray-200 px-2 py-1 text-xs outline-none focus:border-gray-400"
-                      disabled={isCreatingTag}
-                      maxLength={50}
-                      placeholder="New tag name"
-                      type="text"
-                      value={newTagName}
-                      onChange={(e) => setNewTagName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          const name = newTagName.trim();
-
-                          if (!name) return;
-                          createTag(name, {
-                            onSuccess: (tag) => {
-                              setSelectedTagIds((prev) => [...prev, tag.id]);
-                              setNewTagName("");
-                            },
-                          });
-                        }
-                      }}
-                    />
-                    <button
-                      className="flex items-center justify-center w-6 h-6 rounded-md bg-green-600 text-white hover:bg-green-600/85 disabled:opacity-50 transition shrink-0"
-                      disabled={!newTagName.trim() || isCreatingTag}
-                      type="button"
-                      onClick={() => {
-                        const name = newTagName.trim();
-
-                        if (!name) return;
-                        createTag(name, {
-                          onSuccess: (tag) => {
-                            setSelectedTagIds((prev) => [...prev, tag.id]);
-                            setNewTagName("");
-                          },
-                        });
-                      }}
-                    >
-                      {isCreatingTag ? (
-                        <Loader2 className="animate-spin" size={11} />
-                      ) : (
-                        <Plus size={11} />
-                      )}
-                    </button>
-                  </div>
-                </div>
+          <Popover
+            classNames={{ content: pickerSurface }}
+            isOpen={picker === "tag"}
+            placement="bottom-start"
+            onOpenChange={(open) => changePicker("tag", open)}
+          >
+            <PopoverTrigger>
+              <button className={pickerTrigger} type="button">
+                <Tag aria-hidden="true" size={16} />
+                Add tag
+              </button>
+            </PopoverTrigger>
+            <PopoverContent aria-label="Choose tags">
+              <div className="max-h-48 overflow-y-auto">
+                {tags.length === 0 && (
+                  <p className="px-3 py-2 text-sm text-[var(--app-muted)]">No tags yet</p>
+                )}
+                {tags.map((tag) => (
+                  <button
+                    key={tag.id}
+                    aria-pressed={selectedTagIds.includes(tag.id)}
+                    className={pickerOption}
+                    type="button"
+                    onClick={() => toggleTag(tag.id)}
+                  >
+                    <span className="truncate">{tag.name}</span>
+                    {selectedTagIds.includes(tag.id) ? <Check aria-hidden="true" size={16} /> : null}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
+              <form className="mt-1 flex gap-1 border-t border-[var(--app-rule)] p-1" onSubmit={addTag}>
+                <input
+                  aria-label="New tag name"
+                  className={pickerInput}
+                  maxLength={50}
+                  placeholder="New tag name"
+                  value={newTagName}
+                  onChange={(event) => setNewTagName(event.target.value)}
+                />
+                <button
+                  aria-label="Create tag"
+                  className={pickerAdd}
+                  disabled={!newTagName.trim() || isCreatingTag}
+                  type="submit"
+                >
+                  {isCreatingTag ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : <Plus aria-hidden="true" size={17} />}
+                </button>
+              </form>
+              {pickerError && <p className="px-2 pb-2 text-sm text-[var(--app-negative)]" role="alert">{pickerError}</p>}
+            </PopoverContent>
+          </Popover>
 
-          {selectedTags.map((t) => (
+          {selectedTags.map((tag) => (
             <span
-              key={t.id}
-              className="flex items-center gap-1 text-xs bg-green-50 text-green-700 border border-green-200 rounded-full px-2.5 py-1"
+              key={tag.id}
+              className="flex max-w-full items-center gap-1 rounded-[var(--app-radius-control)] bg-[var(--app-raised)] pl-2.5 text-xs text-[var(--app-text)]"
             >
-              {t.name}
+              <span className="truncate">{tag.name}</span>
               <button
-                aria-label={`Remove tag ${t.name}`}
+                aria-label={"Remove tag " + tag.name}
+                className="grid size-9 shrink-0 place-items-center"
                 type="button"
-                onClick={() => toggleTag(t.id)}
+                onClick={() => toggleTag(tag.id)}
               >
-                <X size={11} />
+                <X aria-hidden="true" size={13} />
               </button>
             </span>
           ))}
         </div>
 
         <textarea
-          className="w-full resize-none bg-transparent text-4xl font-bold outline-none leading-tight placeholder:text-gray-300"
-          placeholder="Untitled Note"
+          aria-label="Note title"
+          className="w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] placeholder:text-[var(--app-muted)] sm:text-4xl"
+          maxLength={255}
+          placeholder="Untitled note"
           rows={2}
           value={title}
-          onChange={(e) => {
+          onChange={(event) => {
             setError(null);
-            setTitle(e.target.value);
+            setTitle(event.target.value);
           }}
         />
 
@@ -354,20 +297,17 @@ const CreateNotesPage: React.FC = () => {
         />
 
         {(showWordCount || lineNumbers) && (
-          <div className="flex items-center gap-4 mt-4 pt-3 border-t border-gray-100 text-xs text-gray-400">
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-muted)]">
             {showWordCount && (
               <>
                 <span>{stats.words} {stats.words === 1 ? "word" : "words"}</span>
                 <span>{stats.chars} {stats.chars === 1 ? "char" : "chars"}</span>
               </>
             )}
-            {lineNumbers && (
-              <span>{stats.lines} {stats.lines === 1 ? "line" : "lines"}</span>
-            )}
+            {lineNumbers && <span>{stats.lines} {stats.lines === 1 ? "line" : "lines"}</span>}
           </div>
         )}
       </div>
-
       <EditorToolbar editor={editor} />
     </main>
   );

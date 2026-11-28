@@ -1,19 +1,20 @@
 import { createClient } from "redis";
 
+const redisUrl = process.env.REDIS_URL;
 const redisClient = createClient({
-	url: process.env.REDIS_URL,
-	socket: { reconnectStrategy: false },
+	url: redisUrl,
+	disableOfflineQueue: true,
+	socket: {
+		connectTimeout: 3_000,
+		reconnectStrategy: (retries) => Math.min(100 * 2 ** retries, 5_000),
+	},
+	commandOptions: { timeout: 3_000, rejectInFlight: true },
 });
 
-redisClient.on("error", (err) => console.error("Redis Client Error", err));
+redisClient.on("error", (error) => console.error("[Redis]", error.message));
 
-(async () => {
-	try {
-		await redisClient.connect();
-		console.log("Connected to Redis");
-	} catch (err) {
-		console.error("Redis connection failed — token blacklisting disabled:", err);
-	}
-})();
+if (redisUrl) {
+	void redisClient.connect().catch(() => console.error("[Redis] Connection failed."));
+}
 
 export default redisClient;

@@ -1,0 +1,238 @@
+﻿.auth-page {
+  --auth-control-height: 3.25rem;
+  display: grid;
+  min-height: 100svh;
+  background: var(--app-ground);
+}
+
+.auth-page-compact {
+  --auth-control-height: calc(3.25rem - 5px);
+}
+
+.auth-panel {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 1.5rem clamp(1.25rem, 5vw, 4rem);
+}
+
+.auth-content {
+  width: min(100%, 27rem);
+  align-self: center;
+  padding-block: clamp(1.5rem, 5vh, 4rem);
+}
+
+.auth-brand {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: auto;
+  color: var(--app-text);
+  font-size: 1.125rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.auth-heading {
+  margin: 1.75rem 0 2rem;
+  color: var(--app-text);
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  text-align: center;
+}
+
+.auth-google,
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: var(--auth-control-height);
+  padding: 0.625rem 1rem;
+  font-weight: 700;
+}
+
+.auth-google-status {
+  margin-top: 0.5rem;
+  color: var(--app-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-block: 1.25rem;
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  flex: 1;
+  height: 1px;
+  background: var(--app-border);
+  content: "";
+}
+
+.auth-input {
+  width: 100%;
+  min-height: var(--auth-control-height);
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--app-control);
+  border-radius: 0.875rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: 1rem;
+}
+
+.auth-input::placeholder {
+  color: var(--app-muted);
+}
+
+.auth-input:focus {
+  border-color: var(--app-focus);
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.auth-art {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .auth-page {
+    grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+  }
+
+  .auth-art {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    margin: 1rem 1rem 1rem 0;
+    border-radius: 1.5rem;
+    background: var(--app-raised);
+  }
+
+  .auth-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+}
+
+.auth-code-description {
+  margin: -0.875rem 0 1.5rem;
+  color: var(--app-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.auth-code-description strong {
+  color: var(--app-text);
+}
+
+.auth-code-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-code-entry {
+  position: relative;
+}
+
+.auth-code-input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 1rem;
+  opacity: 0;
+  cursor: text;
+}
+
+.auth-code-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1.5vw, 0.625rem);
+}
+
+.auth-code-slots span {
+  display: grid;
+  min-height: clamp(3.25rem, 11vw, 4.5rem);
+  place-items: center;
+  border: 1px solid var(--app-control);
+  border-radius: 0.75rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-code-slots [data-filled="true"] {
+  background: var(--app-raised);
+}
+
+.auth-code-entry:focus-within [data-active="true"] {
+  border-color: var(--app-focus);
+  outline: 2px solid var(--app-focus);
+  outline-offset: 1px;
+}
+
+.auth-code-entry:focus-within [data-active="true"]:empty::after {
+  width: 1px;
+  height: 1.25em;
+  background: var(--app-text);
+  content: "";
+}
+
+.auth-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.auth-code-actions a,
+.auth-code-actions button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--app-focus);
+}
+
+.auth-code-actions a:hover,
+.auth-code-actions button:enabled:hover {
+  text-decoration: underline;
+}
+
+.auth-code-actions button:disabled {
+  color: var(--app-muted);
+}
+
+.auth-code-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--app-negative);
+  font-size: 0.875rem;
+}
+
+.auth-code-status {
+  margin-top: 0.375rem;
+  color: var(--app-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}

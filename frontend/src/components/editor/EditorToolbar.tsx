@@ -85,7 +85,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
   return (
     <div
       aria-label="Formatting controls"
-      className="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[var(--app-radius-card)] border border-[var(--app-control)] bg-[var(--app-surface)] p-1.5 min-[1101px]:bottom-6"
+      className="workspace-editor-toolbar fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[var(--app-radius-card)] border border-[var(--app-control)] p-1.5"
       role="toolbar"
     >
       {tools.map(({ label, icon: Icon, active, execute }) => {
@@ -96,7 +96,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
             <button
               aria-label={label}
               aria-pressed={isActive}
-              className={`grid h-8 w-8 place-items-center rounded-[var(--app-radius-control)] transition-colors ${
+              className={`grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] transition-colors ${
                 isActive
                   ? "bg-[var(--app-active)] text-[var(--app-text)]"
                   : "text-[var(--app-muted)] hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
@@ -117,7 +117,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
       <Tooltip label="Add link">
         <button
           aria-label="Add link"
-          className="grid h-8 w-8 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
+          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
           type="button"
           onClick={setLink}
           onMouseDown={(event) => event.preventDefault()}
@@ -128,7 +128,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
       <Tooltip label="Insert image">
         <button
           aria-label="Insert image from URL"
-          className="grid h-8 w-8 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
+          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
           type="button"
           onClick={insertImage}
           onMouseDown={(event) => event.preventDefault()}

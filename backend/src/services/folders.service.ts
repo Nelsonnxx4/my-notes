@@ -1,14 +1,14 @@
 import prisma from "../config/prisma";
 import type { CreateFolderDTO, UpdateFolderDTO } from "../types";
 
-const folderSelect = {
+const folderSelect = (userId: string) => ({
 	id: true,
 	name: true,
 	userId: true,
 	createdAt: true,
 	updatedAt: true,
-	_count: { select: { notes: true } },
-} as const;
+	_count: { select: { notes: { where: { userId } } } },
+}) as const;
 
 const formatFolder = (folder: {
 	_count: { notes: number };
@@ -25,7 +25,7 @@ const formatFolder = (folder: {
 export const getFoldersByUser = async (userId: string) => {
 	const folders = await prisma.folder.findMany({
 		where: { userId },
-		select: folderSelect,
+		select: folderSelect(userId),
 		orderBy: { updatedAt: "desc" },
 	});
 	return folders.map(formatFolder);
@@ -35,9 +35,9 @@ export const getFolderById = async (folderId: string, userId: string) => {
 	const folder = await prisma.folder.findFirst({
 		where: { id: folderId, userId },
 		select: {
-			...folderSelect,
+			...folderSelect(userId),
 			notes: {
-				where: { isArchived: false },
+				where: { userId, isArchived: false },
 				select: {
 					id: true,
 					title: true,
@@ -46,6 +46,7 @@ export const getFolderById = async (folderId: string, userId: string) => {
 					isFavorite: true,
 					updatedAt: true,
 					noteTags: {
+						where: { tag: { userId } },
 						select: { tag: { select: { id: true, name: true } } },
 					},
 				},
@@ -56,19 +57,15 @@ export const getFolderById = async (folderId: string, userId: string) => {
 
 	if (!folder) return null;
 
-	const { _count, notes, ...rest } = folder as typeof folder & {
-		notes: any[];
-	};
+	const { _count, notes, ...rest } = folder;
 
 	return {
 		...rest,
 		noteCount: _count.notes,
-		notes: notes.map(
-			({ noteTags, ...note }: { noteTags: any[]; [key: string]: unknown }) => ({
-				...note,
-				tags: noteTags.map((nt: any) => nt.tag),
-			}),
-		),
+		notes: notes.map(({ noteTags, ...note }) => ({
+			...note,
+			tags: noteTags.map(({ tag }) => tag),
+		})),
 	};
 };
 
@@ -83,7 +80,7 @@ export const createFolder = async (
 
 	const folder = await prisma.folder.create({
 		data: { name: name.trim(), userId },
-		select: folderSelect,
+		select: folderSelect(userId),
 	});
 	return { data: formatFolder(folder) };
 };
@@ -101,7 +98,7 @@ export const updateFolder = async (
 	const folder = await prisma.folder.update({
 		where: { id: folderId },
 		data: { name: name.trim() },
-		select: folderSelect,
+		select: folderSelect(userId),
 	});
 	return formatFolder(folder);
 };
@@ -132,7 +129,7 @@ export const moveNoteToFolder = async (
 	}
 
 	return prisma.notes.update({
-		where: { id: noteId },
+		where: { id: noteId, userId },
 		data: { folderId },
 		select: { id: true, folderId: true, title: true, updatedAt: true },
 	});

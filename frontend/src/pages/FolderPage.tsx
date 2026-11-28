@@ -158,7 +158,7 @@ const FolderPage: React.FC = () => {
                   />
                   <div className="flex gap-1.5">
                     <button
-                      className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-600/85 disabled:opacity-50 transition"
+                      className="primary-button primary-button-compact flex items-center gap-1 px-3 py-1 text-xs"
                       disabled={!newName.trim() || isCreating}
                       type="button"
                       onClick={handleCreate}
@@ -171,7 +171,7 @@ const FolderPage: React.FC = () => {
                       Create
                     </button>
                     <button
-                      className="rounded-md px-2 py-1 text-xs text-gray-400 hover:bg-gray-100 transition"
+                      className="secondary-button secondary-button-compact px-2 py-1 text-xs"
                       type="button"
                       onClick={() => {
                         setIsAdding(false);

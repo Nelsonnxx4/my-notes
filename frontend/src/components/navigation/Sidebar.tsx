@@ -11,6 +11,7 @@ import {
 import { NavLink } from "react-router-dom";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { displayNameKey } from "@/lib/authSession";
 import BrandMark from "@/components/BrandMark";
 
 const primaryNavigation = [
@@ -34,10 +35,10 @@ function navigationClass(isActive: boolean) {
 const Sidebar: React.FC = () => {
   const { user } = useAuth();
   const emailPrefix = user?.email?.split("@")[0] ?? "User";
-  const displayName = localStorage.getItem("app:displayName") ?? emailPrefix;
+  const displayName = (user ? localStorage.getItem(displayNameKey(user.id)) : null) ?? emailPrefix;
 
   return (
-    <aside className="sticky top-0 z-40 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-ground)] p-3 md:flex">
+    <aside className="sticky top-0 z-40 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-ground)] overflow-y-auto p-3 min-[1101px]:flex">
       <div className="flex h-11 items-center gap-2 px-2">
         <BrandMark />
         <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--app-text)]">

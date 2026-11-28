@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useId } from "react";
+import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
 import {
   Archive,
   ArchiveRestore,
@@ -9,6 +10,7 @@ import {
   StarOff,
   Trash2,
 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
   useDeleteNote,
@@ -16,7 +18,7 @@ import {
   useUnarchiveNote,
 } from "@/hooks/mutations/useNoteActions";
 import { useToggleFavorite } from "@/hooks/useFavorites";
-import { Tag } from "@/types";
+import type { Tag } from "@/types";
 
 interface NoteCardProps {
   noteId: string;
@@ -28,20 +30,18 @@ interface NoteCardProps {
   isFavorite: boolean;
   isArchived?: boolean;
   updatedAt?: string;
-  onEdit: () => void;
 }
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60_000);
+  const minutes = Math.floor(diff / 60_000);
 
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + "m ago";
+  const hours = Math.floor(minutes / 60);
 
-  if (h < 24) return `${h}h ago`;
-
-  return `${Math.floor(h / 24)}d ago`;
+  if (hours < 24) return hours + "h ago";
+  return Math.floor(hours / 24) + "d ago";
 }
 
 const NoteCard: React.FC<NoteCardProps> = ({
@@ -54,156 +54,106 @@ const NoteCard: React.FC<NoteCardProps> = ({
   isFavorite,
   isArchived = false,
   updatedAt,
-  onEdit,
 }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
+  const titleId = useId();
+  const navigate = useNavigate();
   const { mutate: deleteNote } = useDeleteNote();
   const { mutate: archiveNote } = useArchiveNote();
   const { mutate: unarchiveNote } = useUnarchiveNote();
   const { mutate: toggleFavorite } = useToggleFavorite();
-  const plainText = content
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-
-    document.addEventListener("mousedown", handleClick);
-
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [menuOpen]);
+  const notePath = "/notes/" + noteId;
+  const noteTitle = title.trim() || "Untitled note";
+  const tag = tags?.[0]?.name;
+  const plainText = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const FavoriteAction = isFavorite ? StarOff : Star;
+  const ArchiveAction = isArchived ? ArchiveRestore : Archive;
 
   return (
     <article
-      className="group relative flex h-72 min-w-60 cursor-default flex-col overflow-hidden rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] p-4 hover:border-[var(--app-control)]"
+      className="relative min-w-0 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[var(--app-control)]"
       data-note-tone={color}
     >
-      <span className="absolute inset-y-0 left-0 w-0.5 bg-transparent group-hover:bg-[var(--app-focus)]" />
-      <div className="mb-7 flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--app-faint)]">
-          {tags && tags.length > 0 ? `#${tags[0].name}` : "Note"}
+      <Link
+        aria-labelledby={titleId}
+        className="flex min-h-56 flex-col gap-3 rounded-[var(--app-radius-card)] p-4"
+        to={notePath}
+      >
+        <p className="h-6 truncate pr-[5.5rem] text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--app-muted)]">
+          {tag ? "#" + tag : "Note"}
         </p>
-
-        <div
-          ref={menuRef}
-          className="relative flex items-center gap-1 text-[var(--app-muted)]"
+        <h3
+          className="line-clamp-2 break-words text-lg font-semibold tracking-[-0.02em] text-[var(--app-text)]"
+          id={titleId}
         >
-          {isPinned && <Pin size={14} strokeWidth={1.5} />}
-          {isFavorite && (
-            <Star
-              className="text-[var(--app-focus)]"
-              size={14}
-              strokeWidth={1.5}
-            />
-          )}
-
-          <button
-            aria-label="Note options"
-            className="rounded-[var(--app-radius-control)] p-1 hover:bg-[var(--app-raised)]"
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenuOpen((v) => !v);
-            }}
-          >
-            <MoreHorizontalIcon size={18} strokeWidth={1.5} />
-          </button>
-
-          {menuOpen && (
-            <div className="ui-enter absolute right-0 top-8 z-30 min-w-36 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] py-1 shadow-lg">
-              <button
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--app-text)] hover:bg-[var(--app-raised)]"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen(false);
-                  onEdit();
-                }}
-              >
-                <Pencil size={14} strokeWidth={1.5} />
-                Edit
-              </button>
-
-              <button
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--app-text)] hover:bg-[var(--app-raised)]"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen(false);
-                  toggleFavorite({ noteId, isFavorite });
-                }}
-              >
-                {isFavorite ? (
-                  <>
-                    <StarOff size={14} strokeWidth={1.5} />
-                    Unfavorite
-                  </>
-                ) : (
-                  <>
-                    <Star size={14} strokeWidth={1.5} />
-                    Favorite
-                  </>
-                )}
-              </button>
-
-              <button
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--app-text)] hover:bg-[var(--app-raised)]"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen(false);
-                  isArchived ? unarchiveNote(noteId) : archiveNote(noteId);
-                }}
-              >
-                {isArchived ? (
-                  <>
-                    <ArchiveRestore size={14} strokeWidth={1.5} />
-                    Unarchive
-                  </>
-                ) : (
-                  <>
-                    <Archive size={14} strokeWidth={1.5} />
-                    Archive
-                  </>
-                )}
-              </button>
-
-              <div className="my-1 border-t border-[var(--app-rule)]" />
-
-              <button
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-[var(--app-negative)] hover:bg-[var(--app-danger-soft)]"
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen(false);
-                  deleteNote(noteId);
-                }}
-              >
-                <Trash2 size={14} strokeWidth={1.5} />
-                Delete
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="relative flex flex-1 flex-col overflow-hidden">
-        <h3 className="mb-3 line-clamp-2 text-lg font-semibold tracking-[-0.02em] text-[var(--app-text)]">
-          {title}
+          {noteTitle}
         </h3>
-        <p className="line-clamp-5 text-sm leading-6 text-[var(--app-muted)]">
+        <p className="line-clamp-3 break-words text-sm leading-6 text-[var(--app-muted)]">
           {plainText || "No preview yet."}
         </p>
-        <div className="absolute inset-x-0 bottom-0 mt-5 flex items-baseline justify-between border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-faint)]">
-          <span>{updatedAt ? timeAgo(updatedAt) : ""}</span>
-          <span>Updated</span>
-        </div>
+        {updatedAt && (
+          <time
+            className="mt-auto border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-muted)]"
+            dateTime={updatedAt}
+          >
+            Updated {timeAgo(updatedAt)}
+          </time>
+        )}
+      </Link>
+      <div className="absolute right-2.5 top-2 flex items-center gap-1 text-[var(--app-muted)]">
+        {isPinned && <Pin aria-label="Pinned" size={14} strokeWidth={1.5} />}
+        {isFavorite && <Star aria-label="Favourite" size={14} strokeWidth={1.5} />}
+        <Dropdown
+          classNames={{ content: "border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)]" }}
+          placement="bottom-end"
+        >
+          <DropdownTrigger>
+            <button
+              aria-label="Note options"
+              className="grid size-10 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
+              type="button"
+            >
+              <MoreHorizontalIcon aria-hidden="true" size={18} strokeWidth={1.5} />
+            </button>
+          </DropdownTrigger>
+          <DropdownMenu
+            aria-label={"Actions for " + noteTitle}
+            onAction={(key) => {
+              switch (key) {
+                case "edit":
+                  navigate(notePath);
+                  break;
+                case "favorite":
+                  toggleFavorite({ noteId, isFavorite });
+                  break;
+                case "archive":
+                  if (isArchived) unarchiveNote(noteId);
+                  else archiveNote(noteId);
+                  break;
+                case "delete":
+                  deleteNote(noteId);
+                  break;
+              }
+            }}
+          >
+            <DropdownItem key="edit" startContent={<Pencil aria-hidden="true" size={15} />}>
+              Edit
+            </DropdownItem>
+            <DropdownItem key="favorite" startContent={<FavoriteAction aria-hidden="true" size={15} />}>
+              {isFavorite ? "Unfavorite" : "Favorite"}
+            </DropdownItem>
+            <DropdownItem key="archive" startContent={<ArchiveAction aria-hidden="true" size={15} />}>
+              {isArchived ? "Unarchive" : "Archive"}
+            </DropdownItem>
+            <DropdownItem
+              key="delete"
+              className="text-[var(--app-negative)]"
+              color="danger"
+              startContent={<Trash2 aria-hidden="true" size={15} />}
+            >
+              Delete
+            </DropdownItem>
+          </DropdownMenu>
+        </Dropdown>
       </div>
     </article>
   );

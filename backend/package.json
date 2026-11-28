@@ -17,6 +17,7 @@
 		"db:migrate": "prisma migrate dev",
 		"db:studio": "prisma studio",
 		"test": "jest --runInBand",
+		"test:integration": "jest --runInBand --config jest.integration.config.js",
 		"test:watch": "jest --runInBand --watch"
 	},
 	"devDependencies": {
