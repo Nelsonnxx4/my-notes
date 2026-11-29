@@ -20,6 +20,9 @@ export const errorHandler = (
 
 	if (err instanceof PrismaClientKnownRequestError) {
 		switch (err.code) {
+			case "P2028":
+				res.status(503).json({ message: "The database couldn't complete this request. Please try again." });
+				return;
 			case "P2002": {
 				const field = (err.meta?.target as string[])?.join(", ") ?? "field";
 				res

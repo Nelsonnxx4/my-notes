@@ -33,12 +33,12 @@ export async function findEmailAccount(db: UserStore, email: string) {
 	return matches[0] ?? null;
 }
 
-export async function createEmailAccount(db: UserStore, email: string) {
+export async function createEmailAccount(db: UserStore, email: string, googleId?: string) {
 	const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
 	return db.user.upsert({
 		where: { email },
 		update: { email },
-		create: { email, password },
+		create: { email, password, googleId },
 		select: accountFields,
 	});
 }

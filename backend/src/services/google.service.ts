@@ -1,4 +1,5 @@
 import prisma from "../config/prisma";
+import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { HttpError } from "../lib/httpError";
 import { accountFields, createEmailAccount, findEmailAccount } from "./auth.service";
 import { issueSession } from "./session.service";
@@ -67,27 +68,34 @@ export async function googleSignIn(accessToken: string) {
 	const googleId = profile.sub;
 	const email = profile.email.trim().toLowerCase();
 	const authoritative = email.endsWith("@gmail.com") || Boolean(profile.hd);
-	const user = await prisma.$transaction(async (tx) => {
-		const linked = await tx.user.findUnique({ where: { googleId }, select: accountFields });
-		if (linked) return linked;
-		if (!authoritative) {
-			throw new HttpError(400, "Use an email code to sign in with this address.");
-		}
+	const user = await resolveGoogleAccount(googleId, email, authoritative);
+	return { ...issueSession(user), name: profile.name };
+}
 
-		const account = await findEmailAccount(tx, email) ?? await createEmailAccount(tx, email);
+async function resolveGoogleAccount(googleId: string, email: string, authoritative: boolean) {
+	const findLinked = () => prisma.user.findUnique({ where: { googleId }, select: accountFields });
+	const linked = await findLinked();
+	if (linked) return linked;
+	if (!authoritative) {
+		throw new HttpError(400, "Use an email code to sign in with this address.");
+	}
+
+	try {
+		const account = await findEmailAccount(prisma, email) ?? await createEmailAccount(prisma, email, googleId);
 		if (account.googleId === googleId) return account;
 
 		// Compare-and-set prevents a concurrent sign-in from replacing an existing subject.
-		const changed = await tx.user.updateMany({
+		const changed = await prisma.user.updateMany({
 			where: { id: account.id, googleId: null },
 			data: { googleId },
 		});
 		if (changed.count === 1) return account;
 
-		const current = await tx.user.findUnique({ where: { id: account.id }, select: accountFields });
-		if (current?.googleId === googleId) return current;
-		throw new HttpError(409, "This email is linked to a different Google account. Use an email code.");
-	});
-
-	return { ...issueSession(user), name: profile.name };
+	} catch (error) {
+		if (!(error instanceof PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+	}
+	// Another request may have linked this subject while this request was in progress.
+	const winner = await findLinked();
+	if (winner) return winner;
+	throw new HttpError(409, "This email is linked to a different Google account. Use an email code.");
 }

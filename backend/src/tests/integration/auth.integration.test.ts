@@ -167,6 +167,16 @@ test("a failed resend preserves the previous code and never creates an account o
 	expect((await verify(email, code)).status).toBe(200);
 });
 
+test("concurrent first Google sign-ins create one linked account", async () => {
+	const email = address("google-first", "gmail.com");
+	const sub = run + "-first";
+	googleProfile = { sub, email, email_verified: true };
+	const signIn = () => auth("google").send({ accessToken: "integration-provider-token" }).expect(200);
+	const [first, second] = await Promise.all([signIn(), signIn()]);
+	expect(first.body.user.id).toBe(second.body.user.id);
+	expect(await prisma.user.findUnique({ where: { googleId: sub } })).toMatchObject({ id: first.body.user.id, email });
+});
+
 test("Google preserves a returning subject and rejects conflicting or untrusted links", async () => {
 	const email = address("google", "gmail.com");
 	const existing = await seedUser(email);
