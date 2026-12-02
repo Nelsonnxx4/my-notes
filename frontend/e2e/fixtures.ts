@@ -1,5 +1,5 @@
 import { test as base, type Page, type Route } from "@playwright/test";
-import type { Note, UpdateNotePayload } from "../src/types";
+import type { Note, Tag, CreateNotePayload, UpdateNotePayload } from "../src/types";
 
 const user = { id: "browser-user", email: "writer@example.test" };
 const token = "browser-test-session";
@@ -25,6 +25,7 @@ type ApiReply = { status: number; json: unknown };
 
 class TestApi {
   notes: Note[] = [];
+  tags: Tag[] = [];
   codeRequests: string[] = [];
   verifyRequests: { email: string; code: string }[] = [];
   patches: { id: string; changes: UpdateNotePayload }[] = [];
@@ -85,7 +86,27 @@ class TestApi {
       return;
     }
 
-    if (method === "GET" && ["/api/tags", "/api/folders", "/api/favorites"].includes(path)) {
+    if (path === "/api/tags" && method === "GET") {
+      await route.fulfill({ json: this.tags.map(tag => ({ ...tag, noteCount: this.notes.filter(note => note.tags.some(item => item.id === tag.id)).length })) });
+      return;
+    }
+    if (path === "/api/tags" && method === "POST") {
+      const tag = { id: this.tags.length + 1, name: String(request.postDataJSON().name) };
+      this.tags.push(tag);
+      await route.fulfill({ status: 201, json: tag });
+      return;
+    }
+    if (method === "GET" && path === "/api/favorites") {
+      await route.fulfill({ json: this.notes.filter(note => note.isFavorite && !note.isArchived) });
+      return;
+    }
+    const favorite = this.notes.find(note => "/api/favorites/" + note.id === path);
+    if (favorite && (method === "POST" || method === "DELETE")) {
+      favorite.isFavorite = method === "POST";
+      await route.fulfill({ json: { note: favorite } });
+      return;
+    }
+    if (method === "GET" && path === "/api/folders") {
       await route.fulfill({ json: [] });
       return;
     }
@@ -97,13 +118,16 @@ class TestApi {
       if (method === "GET") {
         const search = new URL(request.url()).searchParams.get("q")?.toLowerCase() ?? "";
         await route.fulfill({
-          json: this.notes.filter((note) => !note.isArchived && note.title.toLowerCase().includes(search)),
+          json: this.notes.filter((note) => !note.isArchived && note.title.toLowerCase().includes(search) &&
+            (!new URL(request.url()).searchParams.has("tag") || note.tags.some(tag => String(tag.id) === new URL(request.url()).searchParams.get("tag")))),
         });
         return;
       }
       if (method === "POST") {
-        const { title, content } = request.postDataJSON() as { title: string; content?: string };
+        const { title, content, tag_ids, folder_id } = request.postDataJSON() as CreateNotePayload;
         const note = sampleNote(title, content ?? "", "created-" + (this.notes.length + 1));
+        note.tags = this.tags.filter(tag => tag_ids?.includes(tag.id));
+        note.folderId = folder_id ?? null;
         this.notes.push(note);
         await route.fulfill({ status: 201, json: note });
         return;
@@ -123,6 +147,7 @@ class TestApi {
         await gate;
         note.title = changes.title ?? note.title;
         note.content = changes.content ?? note.content;
+        if (changes.tag_ids) note.tags = this.tags.filter(tag => changes.tag_ids!.includes(tag.id));
         note.isPinned = changes.is_pinned ?? note.isPinned;
         note.isArchived = changes.is_archived ?? note.isArchived;
         note.isFavorite = changes.is_favorite ?? note.isFavorite;

@@ -1,0 +1,48 @@
+Not-lify frontend handoff
+30 November 2026
+
+Stopping point
+The Tailwind migration is implemented in the local working tree on main.
+The production build was previewed locally. Port 4173 was reachable when
+this handoff was saved. The next step is the user's visual review.
+Open http://127.0.0.1:4173/ on this machine.
+
+Design decisions
+Use the project's Accent200 (#10B981) for primary actions, #191A23 for ink,
+and #F3F3F3 for paper. Keep component styling in Tailwind utilities.
+frontend/src/styles/tailwind.css holds the Tailwind import, theme tokens,
+and dark-mode variant. Shared button utilities live in styles/buttons.ts
+under frontend/src. The old auth, workspace, and global stylesheets were removed.
+
+The home screen offers Resume note for an existing notebook and Create a
+note for an empty one. Recent notes appear before recent folders. Notion's
+sidebar and Evernote's recent-content layout informed the navigation and
+reading order. The linked AdiKodez X post was unavailable for comparison.
+
+Verification
+The production build succeeded. All 14 frontend unit tests passed.
+Playwright reported 30 passes and two platform-specific skips across
+desktop Chromium and mobile WebKit. Both home screenshots were inspected.
+Coverage included opening the featured note, changing theme, keyboard
+navigation, note creation and deletion, and syncing offline edits.
+Browser tests used a mocked API. Live Google sign-in remains unverified.
+
+To reproduce from the repository root in PowerShell
+  cd frontend
+  npm.cmd test -- --run
+  npm.cmd run test:e2e
+
+The browser suite builds the frontend with test API settings. To preview
+with your configured backend, build again in your normal environment.
+  npm.cmd run build
+  npm.cmd run preview -- --host 127.0.0.1 --port 4173 --open
+
+For a signed-in visual preview without account setup, open
+frontend/playwright-report/index.html and select the test named
+"resumes the featured note from the home workspace" in either browser.
+
+Repository state
+The redesign and this handoff are saved locally as uncommitted changes.
+HEAD at handoff was 3d80328 (Google sign-in transaction fix).
+backend/src/index.ts already had a separate formatting change before the
+UI work began. Keep that in mind when selecting files for a frontend commit.

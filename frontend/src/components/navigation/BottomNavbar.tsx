@@ -1,8 +1,10 @@
+import { primaryButton } from "@/styles/buttons";
 import { useEffect, useRef, useState } from "react";
-import { Archive, Ellipsis, Folder, Home, PenSquare, Plus, Settings, Star, Tag, X } from "lucide-react";
+import { Archive, Ellipsis, Folder, Home, PenSquare, Plus, Star, Tag, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { creativeRoutes } from "./creativeRoutes";
 
 const links = [
   { path: "/home", icon: Home, label: "Home" },
@@ -13,14 +15,14 @@ const links = [
 
 const moreLinks = [
   { path: "/folders", icon: Folder, label: "Folders" },
+  ...creativeRoutes,
   { path: "/tags", icon: Tag, label: "Tags" },
   { path: "/archive", icon: Archive, label: "Archive" },
-  { path: "/settings", icon: Settings, label: "Settings" },
 ];
 
 const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px]";
 const navColor = (active: boolean) => active
-  ? "font-semibold text-[var(--app-text)]"
+  ? "font-semibold text-[var(--app-focus)] shadow-[inset_0_2px_var(--color-primary)]"
   : "text-[var(--app-muted)]";
 
 const BottomNavbar = () => {
@@ -43,7 +45,7 @@ const BottomNavbar = () => {
     <>
       <nav
         aria-label="Mobile navigation"
-        className="workspace-chrome fixed inset-x-0 bottom-0 z-50 border-t border-[var(--app-border)] px-2 pb-[env(safe-area-inset-bottom)] min-[1101px]:hidden"
+        className="bg-[var(--app-surface)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:supports-backdrop-filter:bg-[color-mix(in_srgb,var(--app-surface)_90%,transparent)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:backdrop-blur-lg fixed inset-x-0 bottom-0 z-50 border-t border-[var(--app-border)] px-2 pb-[env(safe-area-inset-bottom)] min-[1101px]:hidden"
       >
         <div className="flex h-16 items-stretch justify-between">
           {links.map(({ path, icon: Icon, label, accent }) => (
@@ -54,7 +56,7 @@ const BottomNavbar = () => {
               to={path}
             >
               <span className={accent
-                ? "primary-button primary-button-compact grid h-7 w-9 place-items-center"
+                ? primaryButton + " rounded-lg! grid h-7 w-9 place-items-center"
                 : "grid h-7 w-9 place-items-center"}
               >
                 <Icon aria-hidden="true" size={accent ? 18 : 17} strokeWidth={1.7} />
@@ -77,7 +79,7 @@ const BottomNavbar = () => {
         </div>
       </nav>
       <WorkspaceDialog
-        className="workspace-more-dialog"
+        className="top-auto! bottom-[max(.75rem,env(safe-area-inset-bottom))]! max-w-[30rem]"
         initialFocusRef={firstLinkRef}
         isOpen={moreOpen}
         title="More"

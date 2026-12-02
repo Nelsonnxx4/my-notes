@@ -2,6 +2,25 @@ import { expect, test } from "./fixtures";
 
 const email = "writer@example.test";
 
+for (const route of ["login", "signup"]) {
+  test(`lays out the email-first ${route} screen`, async ({ page }, testInfo) => {
+    await page.goto("/auth/" + route);
+    const emailField = page.getByRole("textbox", { name: "Email address" });
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    await expect(emailField).toBeVisible();
+    await expect(google).toBeVisible();
+    expect((await emailField.boundingBox())!.y).toBeLessThan((await google.boundingBox())!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await testInfo.attach(route, { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+    for (const viewport of [{ width: 1366, height: 600 }, { width: 320, height: 568 }, { width: 640, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+      expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"'))).toBe(true);
+    }
+  });
+}
+
 test("shows one recoverable alert after a Google sign-in error", async ({ page }) => {
   const response = await page.goto("/auth/login?error=google");
   expect(await response?.headerValue("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
@@ -44,6 +63,11 @@ test("signs in using a passcode and supports requesting a replacement", async ({
   await passcode.fill("123456");
   await verify.click();
   await expect(page).toHaveURL(/\/home$/);
+  const welcome = page.getByRole("dialog", { name: "Welcome", exact: true });
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole("button", { name: "Skip" }).click();
+  await page.reload();
+  await expect(welcome).toHaveCount(0);
   expect(api.verifyRequests).toEqual([{ email, code: "654321" }, { email, code: "123456" }]);
 });
 

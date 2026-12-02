@@ -1,197 +1,85 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
-import {
-  User,
-  Palette,
-  Cloud,
-  Trash2,
-  ChevronRight,
-  ChevronLeft,
-} from "lucide-react";
+import { Archive, Cloud, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { useLocation, useOutletContext } from "react-router-dom";
+import { SpiralNotebook } from "trazo-stickers";
 
 import AccountSettings from "@/components/settings/AccountSettings";
 import AppearanceSettings from "@/components/settings/AppearanceSettings";
 import DataSettings from "@/components/settings/DataSettings";
 import SyncSettings from "@/components/settings/SyncSettings";
 
-type Section = "account" | "appearance" | "sync" | "data";
+const sections = [
+  { id: "application", group: "Preferences", label: "Application", icon: SlidersHorizontal, terms: "appearance theme light dark system compact mode spacing note cards" },
+  { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers" },
+  { id: "account", group: "Account", label: "Account", icon: UserRound, terms: "profile display name email login sign out" },
+  { id: "sync", group: "Sync", label: "Sync", icon: Cloud, terms: "cloud devices refresh automatically sync now" },
+  { id: "data", group: "Data", label: "Data", icon: Archive, terms: "storage export download markdown text json delete notes" },
+] as const;
 
-const SectionTitle: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => (
-  <h2 className="mb-2 px-1 text-sm font-medium text-[var(--app-muted)]">
-    {children}
-  </h2>
-);
+type Section = typeof sections[number]["id"];
+const navigationButton = "flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--app-focus)]";
 
-const SettingRow: React.FC<{
-  icon: React.ElementType;
-  label: string;
-  description?: string;
-  active?: boolean;
-  onClick: () => void;
-}> = ({ icon: Icon, label, description, active, onClick }) => (
-  <button
-    className={`group flex w-full items-center gap-3 rounded-[var(--app-radius-card)] border px-3 py-3 text-left
-      ${
-        active
-          ? "border-[var(--app-control)] bg-[var(--app-active)]"
-          : "border-transparent hover:bg-[var(--app-raised)]"
-      }`}
-    onClick={onClick}
-  >
-    <span
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--app-radius-control)]
-        ${active ? "bg-[var(--app-text)] text-[var(--app-ground)]" : "bg-[var(--app-raised)] text-[var(--app-muted)]"}`}
-    >
-      <Icon size={15} strokeWidth={1.8} />
-    </span>
-    <span className="flex flex-col flex-1 min-w-0">
-      <span className="text-sm font-medium text-[var(--app-text)]">
-        {label}
-      </span>
-      {description && (
-        <span className="truncate text-xs text-[var(--app-faint)]">
-          {description}
-        </span>
-      )}
-    </span>
-    <ChevronRight
-      className="shrink-0 text-[var(--app-faint)]"
-      size={14}
-      strokeWidth={2}
-    />
-  </button>
-);
-
-const NAV: {
-  id: Section;
-  label: string;
-  icon: React.ElementType;
-  description: string;
-}[] = [
-  {
-    id: "account",
-    label: "Account",
-    icon: User,
-    description: "Profile & sign-in",
-  },
-  {
-    id: "appearance",
-    label: "Appearance",
-    icon: Palette,
-    description: "Theme & editor",
-  },
-  { id: "sync", label: "Sync", icon: Cloud, description: "Cloud & devices" },
-  {
-    id: "data",
-    label: "Data",
-    icon: Trash2,
-    description: "Export & delete",
-  },
-];
-
-const PANELS: Record<Section, React.ReactNode> = {
-  account: <AccountSettings />,
-  appearance: <AppearanceSettings />,
-  sync: <SyncSettings />,
-  data: <DataSettings />,
-};
-
-const SettingsPage: React.FC = () => {
-  const [active, setActive] = useState<Section>("account");
-  const [showPanel, setShowPanel] = useState(false);
-  const [direction, setDirection] = useState(1);
-
-  const activeNav = NAV.find((n) => n.id === active)!;
-
-  function handleNavClick(id: Section) {
-    setDirection(
-      Math.sign(
-        NAV.findIndex((item) => item.id === id) -
-          NAV.findIndex((item) => item.id === active),
-      ) || 1,
-    );
-    setActive(id);
-    setShowPanel(true);
-  }
+export default function SettingsPage() {
+  const { closeSettings } = useOutletContext<{ closeSettings: () => void }>();
+  const location = useLocation();
+  const [selected, setSelected] = useState<Section>(location.state?.section === "account" ? "account" : "application");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const matches = sections.filter(({ group, label, terms }) =>
+    query.split(/\s+/).every(word => (group + " " + label + " " + terms).toLowerCase().includes(word)),
+  );
+  const active = matches.find(section => section.id === selected) ?? matches[0];
+  const groups = matches.filter((section, index) => matches.findIndex(other => other.group === section.group) === index);
+  const preferences = active?.group === "Preferences";
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-32">
-      <motion.div
-        animate={{ opacity: 1, scale: 1 }}
-        className="mb-8"
-        initial={{ opacity: 0, scale: 0.97 }}
-        transition={{ duration: 0.35 }}
-      >
-        <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
-          Settings
-        </h1>
-        <p className="mt-1 text-sm text-[var(--app-muted)]">
-          Manage your account and app preferences.
-        </p>
-      </motion.div>
-
-      <div className="flex flex-col md:flex-row gap-6 items-start">
-        <motion.aside
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          className={`w-full md:w-56 shrink-0 space-y-1 ${showPanel ? "hidden md:block" : "block"}`}
-          initial={{ opacity: 0, scale: 0.97 }}
-          transition={{ duration: 0.35, delay: 0.05 }}
-        >
-          <SectionTitle>Preferences</SectionTitle>
-          {NAV.map(({ id, label, icon, description }) => (
-            <SettingRow
-              key={id}
-              active={active === id}
-              description={description}
-              icon={icon}
-              label={label}
-              onClick={() => handleNavClick(id)}
-            />
-          ))}
-        </motion.aside>
-
-        <motion.section
-          key={active}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          className={`-mx-4 w-full flex-1 border border-[var(--app-border)] bg-[var(--app-surface)] p-5 md:mx-0 md:min-w-0 md:rounded-[var(--app-radius-card)] md:p-6 ${
-            showPanel ? "block" : "hidden md:block"
-          }`}
-          initial={{ opacity: 0, scale: 0.97, x: direction * 28 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <button
-            className="mb-4 -ml-1 flex items-center gap-1 text-sm text-[var(--app-muted)] hover:text-[var(--app-text)] md:hidden"
-            onClick={() => setShowPanel(false)}
-          >
-            <ChevronLeft size={16} strokeWidth={2} />
-            Back
-          </button>
-
-          <div className="mb-2 flex items-center gap-3 border-b border-[var(--app-rule)] pb-4">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--app-radius-control)] bg-[var(--app-text)]">
-              <activeNav.icon
-                className="text-white"
-                size={16}
-                strokeWidth={1.8}
-              />
-            </span>
-            <div>
-              <h2 className="text-base font-semibold text-[var(--app-text)]">
-                {activeNav.label}
-              </h2>
-              <p className="text-xs text-[var(--app-faint)]">
-                {activeNav.description}
-              </p>
-            </div>
+    <div className="flex h-full flex-col bg-[var(--app-surface)] text-[var(--app-text)]">
+      <header className="flex items-center justify-between px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-2 md:px-7 md:pt-5 md:pb-5">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true"><SpiralNotebook size={32} /></span>
+          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        </div>
+        <button type="button" aria-label="Close settings" onClick={closeSettings} className="grid size-11 place-items-center rounded-full text-[var(--app-muted)] hover:bg-[var(--app-raised)]"><X size={20} /></button>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="shrink-0 border-b border-[var(--app-rule)] px-4 pb-2 md:w-[13rem] md:overflow-y-auto md:border-r md:border-b-0 md:px-4 md:pb-6 lg:w-[15rem] lg:px-6">
+          <label className="flex h-11 items-center gap-2 rounded-lg bg-[var(--app-raised)] px-3.5 focus-within:bg-[var(--app-focus-soft)]">
+            <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--app-muted)]" />
+            <input aria-label="Search settings" type="search" placeholder="Search settings" value={search} onChange={event => setSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent text-base caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] md:text-sm" />
+          </label>
+          <nav aria-label="Settings categories" className="mt-2 grid grid-cols-4 gap-1 md:mt-4 md:flex md:flex-col">
+            {groups.map(({ id, group, icon: Icon }) => (
+              <button type="button" key={group} aria-current={active?.group === group ? "true" : undefined} onClick={() => setSelected(id)}
+                className={navigationButton + " max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-0.5 max-md:py-1.5 max-md:text-xs" + (active?.group === group ? " bg-[var(--app-focus-soft)] text-[var(--app-focus)]" : " hover:bg-[var(--app-raised)]")}>
+                <Icon aria-hidden="true" size={17} /><span>{group}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+        {active ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
+            {preferences && (
+              <nav aria-label="Preference sections" className="flex shrink-0 gap-1 border-b border-[var(--app-rule)] px-4 py-2 lg:w-40 lg:flex-col lg:border-0 lg:px-3 lg:py-0">
+                {matches.filter(section => section.group === "Preferences").map(({ id, label }) => (
+                  <button type="button" key={id} aria-current={active.id === id ? "page" : undefined} onClick={() => setSelected(id)} className={navigationButton + (active.id === id ? " bg-[var(--app-active)]" : " text-[var(--app-muted)] hover:bg-[var(--app-raised)]")}>{label}</button>
+                ))}
+              </nav>
+            )}
+            <section key={active.id} aria-label={active.label} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8 lg:pt-1">
+              <h2 className="mb-5 text-xl font-semibold tracking-tight">{active.id === "application" ? "Appearance" : active.label}</h2>
+              {preferences && <AppearanceSettings editor={active.id === "editor"} />}
+              {active.id === "account" && <AccountSettings />}
+              {active.id === "sync" && <SyncSettings />}
+              {active.id === "data" && <DataSettings />}
+            </section>
           </div>
-
-          {PANELS[active]}
-        </motion.section>
+        ) : (
+          <div role="status" className="flex-1 px-6 py-10 text-sm">
+            <p className="font-semibold">No settings found</p>
+            <button type="button" className="mt-2 min-h-11 text-[var(--app-focus)] underline" onClick={() => setSearch("")}>Clear search</button>
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
-};
-
-export default SettingsPage;
+}

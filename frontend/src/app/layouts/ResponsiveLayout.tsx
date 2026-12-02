@@ -1,16 +1,37 @@
 import { MotionConfig, useReducedMotion } from "framer-motion";
-import { Outlet } from "react-router-dom";
+import { useLayoutEffect, useRef } from "react";
+import { useLocation, useNavigate, useOutlet } from "react-router-dom";
 
 import CommandPalette from "@/components/CommandPalette";
 import Header from "@/components/Header";
 import BottomNavbar from "@/components/navigation/BottomNavbar";
 import Sidebar from "@/components/navigation/Sidebar";
 import { useAutoSync } from "@/hooks/useAutoSync";
-
-import "@/styles/workspace.css";
+import WorkspaceDialog from "@/components/WorkspaceDialog";
+import HomePage from "@/pages/HomePage";
 
 const ResponsiveLayout = () => {
   const prefersReducedMotion = useReducedMotion();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const outlet = useOutlet({ closeSettings });
+  const settingsOpen = location.pathname.replace(/\/$/, "") === "/settings";
+  const lastWorkspace = useRef<typeof outlet>(null);
+
+  useLayoutEffect(() => {
+    if (!settingsOpen) {
+      lastWorkspace.current = outlet;
+    }
+  }, [outlet, settingsOpen]);
+
+  function closeSettings() {
+    if (lastWorkspace.current) navigate(-1);
+    else navigate("/home", { replace: true });
+    requestAnimationFrame(() => {
+      const avatar = [...document.querySelectorAll<HTMLButtonElement>("[data-account-trigger]")].find(button => button.getClientRects().length);
+      avatar?.focus({ preventScroll: true });
+    });
+  }
 
   useAutoSync();
 
@@ -19,18 +40,28 @@ const ResponsiveLayout = () => {
       reducedMotion="user"
       transition={prefersReducedMotion ? { duration: 0 } : undefined}
     >
-      <a className="workspace-skip-link" href="#workspace-content">
+      <a className="fixed top-[calc(.5rem+env(safe-area-inset-top))] left-2 z-60 rounded-md bg-[var(--app-surface)] px-3.5 py-2.5 [clip-path:inset(50%)] focus:[clip-path:none]" href="#workspace-content">
         Skip to content
       </a>
       <Header />
       <div className="flex min-h-screen">
         <Sidebar />
-        <div className="min-w-0 flex-1" id="workspace-content" tabIndex={-1}>
-          <Outlet />
+        <div className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" id="workspace-content" tabIndex={-1}>
+          {settingsOpen ? (lastWorkspace.current ?? <HomePage />) : outlet}
         </div>
       </div>
       <BottomNavbar />
-      <CommandPalette />
+      {!settingsOpen && <CommandPalette />}
+      {settingsOpen && (
+        <WorkspaceDialog
+          title="Settings"
+          isOpen
+          className="fixed inset-0! m-auto! h-[min(80dvh,47rem)] max-h-none! w-[min(88vw,74rem)]! max-w-none overflow-hidden backdrop:backdrop-blur-xs [&>div]:h-full max-md:h-dvh max-md:w-full! max-md:rounded-none max-md:border-0"
+          onClose={closeSettings}
+        >
+          {outlet}
+        </WorkspaceDialog>
+      )}
     </MotionConfig>
   );
 };

@@ -19,14 +19,12 @@ test("applies dark theme class and persists to localStorage", () => {
   expect(localStorage.getItem("app:theme")).toBe("dark");
 });
 
-test("applies font size CSS variable and persists to localStorage", () => {
+test("applies editor size preference and persists to localStorage", () => {
   const { result } = renderHook(() => useAppearance(), { wrapper });
 
   act(() => result.current.setFontSize("lg"));
 
-  expect(
-    document.documentElement.style.getPropertyValue("--editor-font-size"),
-  ).toBe("1.125rem");
+  expect(document.documentElement.dataset.editorSize).toBe("lg");
   expect(localStorage.getItem("app:fontSize")).toBe("lg");
 });
 

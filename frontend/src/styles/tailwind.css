@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme static {
+  /* Note card colors */
+  --color-note-yellow: #fdf1d1;
+  --color-note-pink: #f7cbe9;
+  --color-note-blue: #cfefff;
+  --color-note-green: #d1f5e0;
+
+  /* Brand colors */
+  --color-primary: #10b981;
+  --color-ink: #191a23;
+  --color-paper: #f3f3f3;
+  --color-primary-100: #343638;
+  --color-primary-200: #111111;
+  --color-secondary-100: #f7f8f7;
+  --color-secondary-200: #e8e9e8;
+  --color-accent-100: #e8f3eb;
+  --color-accent-200: var(--color-primary);
+  --color-highlight: #1d5fbf;
+
+  /* Typography */
+  --font-sans: "Inter Variable", Inter, sans-serif;
+
+  --app-ground: light-dark(var(--color-paper), var(--color-ink));
+  --app-surface: light-dark(#ffffff, #15161b);
+  --app-raised: light-dark(#f1f2f1, #24252c);
+  --app-active: light-dark(#e8e9e8, #303139);
+  --app-border: light-dark(#e2e4e2, #34353d);
+  --app-rule: light-dark(#eceeec, #2a2b32);
+  --app-control: light-dark(#cfd3d0, #424943);
+  --app-text: light-dark(var(--color-ink), #f4f6f4);
+  --app-muted: light-dark(#5e6560, #abb2ac);
+  --app-faint: light-dark(#717873, #8b938c);
+  --app-primary: var(--color-accent-200);
+  --app-positive: light-dark(#247b50, #63c58f);
+  --app-negative: light-dark(#b42318, #ff7b72);
+  --app-focus: light-dark(#086347, #73dfba);
+  --app-focus-soft: light-dark(#dcf6ea, #143c30);
+  --app-danger-soft: light-dark(#fff1f0, #351c1b);
+  --app-radius-card: 14px;
+  --app-radius-control: 6px;
+  --app-gap: 16px;
+}

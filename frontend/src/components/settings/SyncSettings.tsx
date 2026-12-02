@@ -1,3 +1,4 @@
+import { secondaryButton } from "@/styles/buttons";
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,7 +47,7 @@ export default function SyncSettings() {
         <Toggle label="Refresh automatically" enabled={autoSync} onChange={updateAutoSync} />
       </SettingField>
       <button
-        className="secondary-button flex w-full items-center gap-2 px-3 py-2.5 text-sm"
+        className={secondaryButton + " flex w-full items-center gap-2 px-3 py-2.5 text-sm"}
         disabled={busy || !navigator.onLine}
         type="button"
         onClick={() => void syncNow()}

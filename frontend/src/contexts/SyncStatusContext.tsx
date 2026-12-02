@@ -5,7 +5,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 
-import type { Note, UpdateNotePayload } from "@/types";
+import type { Note, Tag, UpdateNotePayload } from "@/types";
 import { updateNote } from "@/api/notes.api";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -32,8 +32,10 @@ function statusForDrafts(drafts: PendingNoteUpdate[]): SyncState {
   return navigator.onLine ? "saved" : "offline";
 }
 
-function withDraft(note: Note, draft?: UpdateNotePayload): Note {
-  return { ...note, title: draft?.title ?? note.title, content: draft?.content ?? note.content };
+function withDraft(note: Note, draft?: UpdateNotePayload, knownTags: Tag[] = []): Note {
+  const available = new Map([...note.tags, ...knownTags].map(tag => [tag.id, tag]));
+  const tags = draft?.tag_ids?.flatMap(id => available.get(id) ?? []) ?? note.tags;
+  return { ...note, tags, title: draft?.title ?? note.title, content: draft?.content ?? note.content };
 }
 
 export function SyncStatusProvider({ children }: { children: ReactNode }) {
@@ -86,9 +88,12 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
           try {
             const result = await updateNote(next.noteId, next.payload, { token, signal });
             await acknowledgeNoteUpdate(next);
+            if (next.payload.tag_ids && currentSession(signal)) {
+              void queryClient.invalidateQueries({ queryKey: ["tags"] });
+            }
             const pending = (await getQueuedNoteUpdates(userId)).find((draft) => draft.noteId === next.noteId);
             if (!currentSession(signal)) return;
-            queryClient.setQueryData(["note", next.noteId], withDraft(result, pending?.payload));
+            queryClient.setQueryData(["note", next.noteId], withDraft(result, pending?.payload, queryClient.getQueryData<Tag[]>(["tags"])));
             saved = true;
           } catch (error) {
             if (!currentSession(signal)) return;
@@ -148,9 +153,10 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
     if (!currentSession(signal)) return;
     const pending = drafts.find((draft) => draft.noteId === noteId);
     if (pending) {
-      queryClient.setQueryData<Note>(["note", noteId], (note) => note && withDraft(note, pending.payload));
+      const tags = queryClient.getQueryData<Tag[]>(["tags"]);
+      queryClient.setQueryData<Note>(["note", noteId], (note) => note && withDraft(note, pending.payload, tags));
       queryClient.setQueriesData<Note[]>({ queryKey: ["notes"] }, (notes) =>
-        notes?.map((note) => note.id === noteId ? withDraft(note, pending.payload) : note),
+        notes?.map((note) => note.id === noteId ? withDraft(note, pending.payload, tags) : note),
       );
     }
     if (!writes.current && !flushing.current) setState(statusForDrafts(drafts));

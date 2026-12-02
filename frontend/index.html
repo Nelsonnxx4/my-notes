@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scroll-pt-28 scroll-pb-24 min-[1101px]:scroll-pb-4 scheme-light dark:scheme-dark [--editor-font-size:1rem] data-[editor-size=sm]:[--editor-font-size:.875rem] data-[editor-size=lg]:[--editor-font-size:1.125rem] [interpolate-size:allow-keywords]">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%signature.svg" />
@@ -21,13 +21,12 @@
           var dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
           document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-          var fs = { sm: "0.875rem", md: "1rem", lg: "1.125rem" };
-          document.documentElement.style.setProperty("--editor-font-size", fs[localStorage.getItem("app:fontSize")] || "1rem");
+          document.documentElement.dataset.editorSize = localStorage.getItem("app:fontSize") || "md";
         } catch (_) {}
       })();
     </script>
   </head>
-  <body>
+  <body class="overscroll-none bg-[var(--app-ground)] font-sans text-[var(--app-text)] selection:bg-[var(--app-focus-soft)] [[data-keyboard=true]_&_:is(input,textarea,[contenteditable=true]):focus]:shadow-[inset_0_-2px_var(--app-focus)] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[var(--app-focus)] motion-reduce:**:duration-0! motion-reduce:**:animate-none! [.theme-switching_&]:**:transition-none!">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

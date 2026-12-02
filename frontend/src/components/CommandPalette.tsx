@@ -4,16 +4,18 @@ import {
   FolderKanban,
   Keyboard,
   ListFilter,
-  Settings,
   Wifi,
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { creativeRoutes } from "./navigation/creativeRoutes";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useSyncStatus } from "@/contexts/SyncStatusContext";
-import { listenForCommandPaletteOpen } from "@/lib/appEvents";
+import { listenForCommandPaletteOpen, OPEN_SHORTCUT_HELP } from "@/lib/appEvents";
+import { workspaceShortcut, workspaceShortcuts } from "@/lib/shortcuts";
+import ShortcutHelp from "./ShortcutHelp";
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 
 const RESULT_BUTTON_CLASS = "flex min-h-11 w-full items-center gap-3 rounded-[var(--app-radius-control)] px-3 py-2 text-left";
@@ -39,6 +41,8 @@ export default function CommandPalette() {
   const { data: notes = [] } = useNotes();
   const { flush, state, pendingCount } = useSyncStatus();
   const [isOpen, setIsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpTrigger = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,7 +53,7 @@ export default function CommandPalette() {
       {
         id: "new-note",
         label: "Create a note",
-        hint: "N",
+        hint: workspaceShortcuts.create.keys.join(" + "),
         icon: FilePlus2,
         run: () => navigate("/create"),
       },
@@ -65,12 +69,12 @@ export default function CommandPalette() {
         icon: FolderKanban,
         run: () => navigate("/folders"),
       },
-      {
-        id: "settings",
-        label: "Open settings",
-        icon: Settings,
-        run: () => navigate("/settings"),
-      },
+      ...creativeRoutes.map(route => ({
+        id: route.path,
+        label: "Open " + route.label.toLowerCase(),
+        icon: route.icon,
+        run: () => navigate(route.path),
+      })),
       {
         id: "sync",
         label: pendingCount
@@ -117,24 +121,36 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const stopListening = listenForCommandPaletteOpen(() => setIsOpen(true));
+    const openHelp = (event: Event) => {
+      helpTrigger.current = (event as CustomEvent<HTMLElement>).detail;
+      setHelpOpen(true);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
+      const command = workspaceShortcut(event);
+      if (!command) return;
+      const modal = document.querySelector("dialog[open], [role=dialog][aria-modal=true]");
+      if (modal && !(command === "search" && modal.contains(inputRef.current))) return;
+      event.preventDefault();
+      if (command === "search") {
         setQuery("");
         setActiveIndex(0);
         setIsOpen((open) => !open);
       }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "n") {
-        event.preventDefault();
-        navigate("/create");
+      if (command === "create") navigate("/create");
+      if (command === "notes") navigate("/notes");
+      if (command === "help") {
+        helpTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        setHelpOpen(true);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_SHORTCUT_HELP, openHelp);
 
     return () => {
       stopListening();
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_SHORTCUT_HELP, openHelp);
     };
   }, [navigate]);
 
@@ -151,6 +167,11 @@ export default function CommandPalette() {
   };
 
   return (
+    <>
+    <ShortcutHelp isOpen={helpOpen} onClose={() => {
+      setHelpOpen(false);
+      requestAnimationFrame(() => helpTrigger.current?.focus());
+    }}/>
     <WorkspaceDialog
       initialFocusRef={inputRef}
       isOpen={isOpen}
@@ -167,7 +188,7 @@ export default function CommandPalette() {
           aria-autocomplete="list"
           aria-controls={listboxId}
           aria-expanded={isOpen}
-          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-[var(--app-text)] placeholder:text-[var(--app-faint)]"
+          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-faint)]"
           id="command-search"
           placeholder="Search notes or run a command"
           role="combobox"
@@ -246,10 +267,11 @@ export default function CommandPalette() {
         </p>
       )}
       <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[var(--app-rule)] px-4 py-2.5 text-xs text-[var(--app-muted)]">
-        <span>? ? to move</span>
+        <span>↑ ↓ to move</span>
         <span>Enter to open</span>
         <span>Esc to close</span>
       </div>
     </WorkspaceDialog>
+    </>
   );
 }

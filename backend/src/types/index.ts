@@ -6,6 +6,7 @@ export interface CreateNoteDTO {
 }
 
 export interface UpdateNoteDTO {
+	expected_updated_at?: string;
 	title?: string;
 	content?: string;
 	is_pinned?: boolean;

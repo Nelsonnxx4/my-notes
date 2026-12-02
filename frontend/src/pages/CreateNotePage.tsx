@@ -1,21 +1,26 @@
+import { OpenBook, SpiralNotebook } from "trazo-stickers";
+import { noteFonts, writeNoteDocument, type NoteFont } from "@/lib/noteDocument";
+import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { TemplatePicker } from "@/components/TemplatePicker";
+import { templates } from "@/lib/templates";
 import { Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
-import { ArrowLeft, Check, Loader2, FolderOpen, Tag, X, Plus } from "lucide-react";
+import { ArrowLeft, Check, Loader2, FolderOpen, Plus } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 
 import { useCreateNote } from "@/hooks/mutations/useCreateNote";
 import { useFolders, useCreateFolder } from "@/hooks/useFolder";
-import { useTags, useCreateTag } from "@/hooks/useTags";
+import TagSelector from "@/components/editor/TagSelector";
 import EditorToolbar from "@/components/editor/EditorToolbar";
 import NoteContentEditor from "@/components/editor/NoteContentEditor";
 import { useAppearance } from "@/contexts/AppearanceContext";
 
 const pickerSurface = "w-56 max-w-[calc(100vw-2rem)] items-stretch border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-[var(--app-text)]";
-const pickerTrigger = "secondary-button flex min-h-11 max-w-full items-center gap-2 px-3 py-1.5 text-sm";
+const pickerTrigger = secondaryButton + " flex min-h-11 max-w-full items-center gap-2 px-3 py-1.5 text-sm";
 const pickerOption = "flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--app-radius-control)] px-3 text-left text-sm hover:bg-[var(--app-raised)]";
 const pickerInput = "min-h-11 min-w-0 flex-1 rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-ground)] px-2 text-sm";
-const pickerAdd = "primary-button primary-button-compact grid size-11 shrink-0 place-items-center";
+const pickerAdd = primaryButton + " rounded-lg! grid size-11 shrink-0 place-items-center";
 
 function parseStats(html: string) {
   const text =
@@ -30,32 +35,25 @@ function parseStats(html: string) {
 
 const CreateNotesPage: React.FC = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [initialTemplate] = useState(() => templates.find(t => t.id === params.get("template")));
+  const [selecting, setSelecting] = useState(false);
   const { mutate: createNote, isPending } = useCreateNote();
   const { data: folders = [] } = useFolders();
-  const { data: tags = [] } = useTags();
   const { mutate: createFolder, isPending: isCreatingFolder } = useCreateFolder();
-  const { mutate: createTag, isPending: isCreatingTag } = useCreateTag();
   const { showWordCount, lineNumbers } = useAppearance();
 
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [title, setTitle] = useState<string>(initialTemplate?.title ?? "");
+  const [font, setFont] = useState<NoteFont>("inter");
+  const [content, setContent] = useState<string>(initialTemplate?.html ?? "");
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(() => params.get("folder"));
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<"folder" | "tag" | null>(null);
+  const [picker, setPicker] = useState<"folder" | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
-  const [newTagName, setNewTagName] = useState("");
-  const [stats, setStats] = useState({ words: 0, chars: 0, lines: 1 });
+  const [stats, setStats] = useState(() => parseStats(initialTemplate?.html ?? ""));
   const [editor, setEditor] = useState<Editor | null>(null);
-
-  const toggleTag = (tagId: number) => {
-    setSelectedTagIds((prev) =>
-      prev.includes(tagId)
-        ? prev.filter((id) => id !== tagId)
-        : [...prev, tagId],
-    );
-  };
 
   const handleSubmit = () => {
     if (!title.trim() || isPending) return;
@@ -63,7 +61,7 @@ const CreateNotesPage: React.FC = () => {
     setError(null);
     createNote({
       title: title.trim(),
-      content: content || undefined,
+      content: writeNoteDocument(font, content) || undefined,
       folder_id: selectedFolderId ?? undefined,
       tag_ids: selectedTagIds.length ? selectedTagIds : undefined,
     }, {
@@ -87,35 +85,26 @@ const CreateNotesPage: React.FC = () => {
     });
   };
 
-  const addTag = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const name = newTagName.trim();
-    if (!name || isCreatingTag) return;
-
-    setPickerError(null);
-    createTag(name, {
-      onSuccess: (tag) => {
-        setSelectedTagIds((previous) => previous.includes(tag.id) ? previous : [...previous, tag.id]);
-        setNewTagName("");
-      },
-      onError: () => setPickerError("Could not create the tag. Try again."),
-    });
-  };
-
-  function changePicker(type: "folder" | "tag", open: boolean) {
+  function changePicker(type: "folder", open: boolean) {
     setPickerError(null);
     setPicker((current) => open ? type : current === type ? null : current);
   }
 
   const selectedFolder = folders.find((folder) => folder.id === selectedFolderId);
-  const selectedTags = tags.filter((tag) => selectedTagIds.includes(tag.id));
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-36 pt-20 sm:px-6 min-[1101px]:pb-24">
+    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-36 pt-20 sm:px-6 min-[1101px]:pb-24" onKeyDownCapture={event => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
+        && !event.repeat && !event.nativeEvent.isComposing && !document.querySelector("dialog[open], [role=dialog][aria-modal=true]")) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleSubmit();
+      }
+    }}>
       <header className="mb-6 flex items-center justify-between gap-3">
         <button
           aria-label="Go back"
-          className="secondary-button grid size-11 shrink-0 place-items-center"
+          className={secondaryButton + " grid size-11 shrink-0 place-items-center"}
           type="button"
           onClick={() => navigate(-1)}
         >
@@ -123,7 +112,7 @@ const CreateNotesPage: React.FC = () => {
         </button>
         <h1 className="flex-1 text-lg font-semibold text-[var(--app-text)]">New note</h1>
         <button
-          className="primary-button flex min-h-11 items-center gap-2 px-5 text-sm"
+          className={primaryButton + " flex min-h-11 items-center gap-2 px-5 text-sm"}
           disabled={isPending || !title.trim()}
           type="button"
           onClick={handleSubmit}
@@ -205,97 +194,46 @@ const CreateNotesPage: React.FC = () => {
             </PopoverContent>
           </Popover>
 
-          <Popover
-            classNames={{ content: pickerSurface }}
-            isOpen={picker === "tag"}
-            placement="bottom-start"
-            onOpenChange={(open) => changePicker("tag", open)}
-          >
-            <PopoverTrigger>
-              <button className={pickerTrigger} type="button">
-                <Tag aria-hidden="true" size={16} />
-                Add tag
-              </button>
-            </PopoverTrigger>
-            <PopoverContent aria-label="Choose tags">
-              <div className="max-h-48 overflow-y-auto">
-                {tags.length === 0 && (
-                  <p className="px-3 py-2 text-sm text-[var(--app-muted)]">No tags yet</p>
-                )}
-                {tags.map((tag) => (
-                  <button
-                    key={tag.id}
-                    aria-pressed={selectedTagIds.includes(tag.id)}
-                    className={pickerOption}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                  >
-                    <span className="truncate">{tag.name}</span>
-                    {selectedTagIds.includes(tag.id) ? <Check aria-hidden="true" size={16} /> : null}
-                  </button>
-                ))}
-              </div>
-              <form className="mt-1 flex gap-1 border-t border-[var(--app-rule)] p-1" onSubmit={addTag}>
-                <input
-                  aria-label="New tag name"
-                  className={pickerInput}
-                  maxLength={50}
-                  placeholder="New tag name"
-                  value={newTagName}
-                  onChange={(event) => setNewTagName(event.target.value)}
-                />
-                <button
-                  aria-label="Create tag"
-                  className={pickerAdd}
-                  disabled={!newTagName.trim() || isCreatingTag}
-                  type="submit"
-                >
-                  {isCreatingTag ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : <Plus aria-hidden="true" size={17} />}
-                </button>
-              </form>
-              {pickerError && <p className="px-2 pb-2 text-sm text-[var(--app-negative)]" role="alert">{pickerError}</p>}
-            </PopoverContent>
-          </Popover>
-
-          {selectedTags.map((tag) => (
-            <span
-              key={tag.id}
-              className="flex max-w-full items-center gap-1 rounded-[var(--app-radius-control)] bg-[var(--app-raised)] pl-2.5 text-xs text-[var(--app-text)]"
-            >
-              <span className="truncate">{tag.name}</span>
-              <button
-                aria-label={"Remove tag " + tag.name}
-                className="grid size-9 shrink-0 place-items-center"
-                type="button"
-                onClick={() => toggleTag(tag.id)}
-              >
-                <X aria-hidden="true" size={13} />
-              </button>
-            </span>
-          ))}
+          <TagSelector selected={selectedTagIds} onChange={setSelectedTagIds} />
         </div>
 
-        <textarea
-          aria-label="Note title"
-          className="w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] placeholder:text-[var(--app-muted)] sm:text-4xl"
-          maxLength={255}
-          placeholder="Untitled note"
-          rows={2}
-          value={title}
-          onChange={(event) => {
-            setError(null);
-            setTitle(event.target.value);
-          }}
-        />
+        {editor && editor.isEmpty && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)]">
+            <span>Start with</span>
+            <button type="button" className={secondaryButton + " inline-flex min-h-10 items-center gap-2 px-3"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
+            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
+            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
+          </div>
+        )}
+        <EditorToolbar editor={editor} font={font} onFontChange={setFont} />
+        {selecting && <TemplatePicker onClose={() => setSelecting(false)} onChoose={t => {
+          if (!title.trim()) setTitle(t.title);
+          editor?.commands.setContent(t.html, { emitUpdate: true });
+          setSelecting(false);
+        }}/>}
+        <div className={noteFonts[font].className}>
+          <textarea
+            aria-label="Note title"
+            className="w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] sm:text-4xl"
+            maxLength={255}
+            placeholder="Untitled note"
+            rows={2}
+            value={title}
+            onChange={(event) => {
+              setError(null);
+              setTitle(event.target.value);
+            }}
+          />
 
-        <NoteContentEditor
-          onEditorReady={setEditor}
-          onChange={(html) => {
-            setContent(html);
-            if (showWordCount || lineNumbers) setStats(parseStats(html));
-          }}
-        />
-
+          <NoteContentEditor
+            defaultContent={initialTemplate?.html}
+            onEditorReady={setEditor}
+            onChange={(html) => {
+              setContent(html);
+              if (showWordCount || lineNumbers) setStats(parseStats(html));
+            }}
+          />
+        </div>
         {(showWordCount || lineNumbers) && (
           <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-muted)]">
             {showWordCount && (
@@ -308,7 +246,6 @@ const CreateNotesPage: React.FC = () => {
           </div>
         )}
       </div>
-      <EditorToolbar editor={editor} />
     </main>
   );
 };

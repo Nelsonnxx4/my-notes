@@ -35,3 +35,9 @@ bun.lockb
 # Playwright artifacts
 playwright-report/
 test-results/
+
+
+# sample
+sample-images/
+sample-images
+ui-handoff.txts

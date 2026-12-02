@@ -1,8 +1,14 @@
-import { ArrowRight, Loader2, PenLine, Plus } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { BookStack, OpenBook, YellowPencil } from "trazo-stickers";
+import { primaryButton } from "@/styles/buttons";
+import { ArrowRight, Loader2, PenLine } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { WelcomeTour } from "./WelcomePage";
 
 import NoteCard from "@/components/notes/NoteCard";
 import FolderCard from "@/components/folders/FolderCard";
+import { useNoteFilters } from "@/contexts/NoteFiltersContext";
 import { FOLDER_COLORS } from "@/pages/FolderPage";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useFolders } from "@/hooks/useFolder";
@@ -32,14 +38,17 @@ const SectionHeader: React.FC<{ label: string; to: string }> = ({
 );
 
 const HomePage: React.FC = () => {
+  const { clearFilters } = useNoteFilters();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const location = useLocation();
+  const [tour, setTour] = useState(() => Boolean(location.state?.welcome && user && !localStorage.getItem("app:welcomed:" + user.id)));
   const { data: notes = [], isLoading } = useNotes();
   const { data: folders = [] } = useFolders();
 
   const recentNotes = notes.slice(0, 7).map((note) => ({
     ...note,
-    color: hashColor(note.title),
+    color: hashColor(note.id),
   }));
 
   const recentFolders = folders.slice(0, 4).map((folder) => ({
@@ -62,8 +71,8 @@ const HomePage: React.FC = () => {
     .trim();
 
   return (
-    <main className="min-h-screen px-4 pb-28 pt-20 md:px-6 md:pb-12 md:pt-24 xl:px-10">
-      <div className="ui-enter mb-8">
+    <main className="min-h-screen px-4 pb-28 pt-20 md:px-6 md:pb-12 md:pt-20 xl:px-10">
+      <div className="motion-safe:transition-[opacity,scale] motion-safe:duration-300 motion-safe:starting:scale-[.97] motion-safe:starting:opacity-0 mb-8">
         <p className="mb-1 text-sm text-[var(--app-muted)]">
           {now.toLocaleDateString("en-US", {
             weekday: "long",
@@ -71,120 +80,34 @@ const HomePage: React.FC = () => {
             day: "numeric",
           })}
         </p>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--app-text)]">
+        <h1 className="text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.12] font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">
           {greeting}, {displayName}
         </h1>
-        <p className="mt-1 text-sm text-[var(--app-muted)]">
-          You have{" "}
-          <span className="font-medium text-[var(--app-text)]">
-            {isLoading ? "…" : notes.length} notes
-          </span>{" "}
-          across{" "}
-          <span className="font-medium text-[var(--app-text)]">
-            {folders.length} folders
-          </span>
-          .
-        </p>
       </div>
 
-      <section className="ui-enter ui-enter-late mb-10 grid overflow-hidden rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] lg:grid-cols-[1.55fr_0.75fr]">
-        {latestNote ? (
-          <button
-            className="group relative min-h-64 border-b border-[var(--app-border)] p-6 text-left hover:bg-[var(--app-raised)] lg:border-b-0 lg:border-r"
-            type="button"
-            onClick={() => navigate(`/notes/${latestNote.id}`)}
-          >
-            <span className="absolute inset-y-6 left-0 w-0.5 bg-[var(--app-focus)]" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--app-focus)]">
-              Continue writing
-            </span>
-            <h2 className="mt-7 max-w-xl text-[clamp(1.65rem,4vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-[var(--app-text)]">
-              {latestNote.title || "Untitled note"}
-            </h2>
-            <p className="mt-4 line-clamp-3 max-w-xl text-sm leading-6 text-[var(--app-muted)]">
-              {notePreview || "Open this note and continue the thought."}
-            </p>
-            <span className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[var(--app-text)]">
-              Resume note <ArrowRight size={15} />
-            </span>
+      <section className="relative isolate overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] motion-safe:transition-[opacity,scale] motion-safe:duration-300 motion-safe:starting:scale-[.97] motion-safe:starting:opacity-0 motion-safe:delay-75 mb-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-1/3 overflow-hidden bg-[#ddf2e6] sm:block">
+          <BookStack className="absolute top-1/2 left-1/2 h-auto w-3/4 -translate-1/2" rotate={-8} />
+          <YellowPencil className="absolute right-1 bottom-1 size-14" rotate={15} />
+        </div>
+        <div className="w-full p-[clamp(1.25rem,3vw,2.5rem)] sm:w-2/3">
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-200 uppercase"><PenLine size={15} /> {latestNote ? "Continue writing" : "Your notebook"}</p>
+          <h2 className="my-4 line-clamp-2 text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.05] font-medium tracking-tight wrap-anywhere">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
+          {notePreview && <p className="mb-6 truncate text-zinc-300">{notePreview}</p>}
+          <button className={primaryButton + " inline-flex min-h-11 items-center gap-3 px-5 text-sm"} onClick={() => navigate(latestNote ? `/notes/${latestNote.id}` : "/create")}>
+            {latestNote ? "Resume note" : "Create a note"} <ArrowRight size={16} />
           </button>
-        ) : (
-          <div className="relative flex min-h-64 flex-col justify-center border-b border-[var(--app-border)] p-6 lg:border-b-0 lg:border-r">
-            <span className="absolute inset-y-6 left-0 w-0.5 bg-[var(--app-focus)]" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[var(--app-focus)]">
-              Your first line
-            </span>
-            <h2 className="mt-5 max-w-xl text-3xl font-semibold tracking-[-0.04em] text-[var(--app-text)]">
-              Start with the thought you do not want to lose.
-            </h2>
-            <button
-              className="primary-button mt-7 flex h-9 w-fit items-center gap-2 px-4 text-sm"
-              type="button"
-              onClick={() => navigate("/create")}
-            >
-              <Plus size={15} /> Create a note
-            </button>
-          </div>
-        )}
-
-        <div className="flex flex-col justify-between p-6">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--app-faint)]">
-              Workspace ledger
-            </p>
-            <dl className="mt-6 divide-y divide-[var(--app-rule)]">
-              <div className="flex items-baseline justify-between py-3">
-                <dt className="text-sm text-[var(--app-muted)]">Notes</dt>
-                <dd className="text-2xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
-                  {notes.length}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between py-3">
-                <dt className="text-sm text-[var(--app-muted)]">Folders</dt>
-                <dd className="text-2xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
-                  {folders.length}
-                </dd>
-              </div>
-              <div className="flex items-baseline justify-between py-3">
-                <dt className="text-sm text-[var(--app-muted)]">Favourites</dt>
-                <dd className="text-2xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
-                  {notes.filter((note) => note.isFavorite).length}
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <button
-            className="secondary-button mt-6 flex h-9 w-full items-center justify-center gap-2 text-sm"
-            type="button"
-            onClick={() => navigate("/create")}
-          >
-            <PenLine size={15} /> New note
-          </button>
+          {!latestNote && <Link to="/folders" className="ml-4 inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
         </div>
       </section>
 
-      <SectionHeader label="Recent folders" to="/folders" />
-      <section
-        className={`flex flex-wrap mb-10 ${compactMode ? "gap-1.5" : "gap-3"}`}
-      >
-        {recentFolders.length === 0 ? (
-          <p className="py-2 text-sm text-[var(--app-muted)]">
-            No folders yet.
-          </p>
-        ) : (
-          recentFolders.map((folder) => (
-            <div key={folder.id}>
-              <FolderCard
-                colorScheme={folder.colorScheme}
-                count={folder.noteCount}
-                title={folder.name}
-              />
-            </div>
-          ))
-        )}
-      </section>
+      <Link to="/welcome" className="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
+      {tour && <WorkspaceDialog title="Welcome" isOpen className="w-[min(46rem,calc(100%-1rem))]!" onClose={() => {
+        if (user) localStorage.setItem("app:welcomed:" + user.id, "true");
+        setTour(false);
+      }}><WelcomeTour onClose={() => setTour(false)}/></WorkspaceDialog>}
 
-      <SectionHeader label="Recent notes" to="/notes" />
+      {(isLoading || recentNotes.length > 0) && <SectionHeader label="Recent notes" to="/notes" />}
 
       {isLoading ? (
         <div className="flex min-h-40 items-center justify-center rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)]">
@@ -194,28 +117,11 @@ const HomePage: React.FC = () => {
             strokeWidth={1.5}
           />
         </div>
-      ) : recentNotes.length === 0 ? (
-        <div className="flex min-h-44 flex-col items-start justify-center rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] p-6">
-          <h3 className="text-base font-semibold text-[var(--app-text)]">
-            Start your first note
-          </h3>
-          <p className="mt-1 max-w-md text-sm text-[var(--app-muted)]">
-            Capture an idea now. It will stay available here and sync when you
-            are online.
-          </p>
-          <button
-            className="primary-button mt-5 h-9 px-4 text-sm"
-            type="button"
-            onClick={() => navigate("/create")}
-          >
-            Create a note
-          </button>
-        </div>
-      ) : (
+      ) : recentNotes.length === 0 ? null : (
         <section
           className={`grid ${gridCols} ${compactMode ? "gap-1.5" : "gap-3"}`}
         >
-          {recentNotes.slice(latestNote ? 1 : 0).map((note) => (
+          {recentNotes.map((note) => (
             <div key={note.id}>
               <NoteCard
                 color={note.color}
@@ -232,6 +138,28 @@ const HomePage: React.FC = () => {
           ))}
         </section>
       )}
+      <div className="mt-10">
+        <SectionHeader label="Recent folders" to="/folders" />
+        <section
+          className={`flex flex-wrap mb-10 ${compactMode ? "gap-1.5" : "gap-3"}`}
+        >
+          {recentFolders.length === 0 ? (
+            <p className="py-2 text-sm text-[var(--app-muted)]">
+              No folders yet.
+            </p>
+          ) : (
+            recentFolders.map((folder) => (
+              <Link key={folder.id} to={"/notes?folder=" + encodeURIComponent(folder.id)} onClick={clearFilters} className="block rounded-xl">
+                <FolderCard
+                  colorScheme={folder.colorScheme}
+                  count={folder.noteCount}
+                  title={folder.name}
+                />
+              </Link>
+            ))
+          )}
+        </section>
+      </div>
     </main>
   );
 };

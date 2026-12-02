@@ -1,4 +1,4 @@
-import { FolderIcon } from "lucide-react";
+import { BookStack } from "trazo-stickers";
 
 export interface FolderColorScheme {
   bg: string;
@@ -20,14 +20,10 @@ const FolderCard: React.FC<FolderCardProps> = ({
 }) => {
   return (
     <div
-      className="group flex min-h-32 min-w-35 cursor-pointer flex-col justify-between gap-3 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] p-4 hover:border-[var(--app-control)] md:min-w-48"
+      className="group flex min-h-32 min-w-35 flex-col justify-between gap-3 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] p-4 md:min-w-48"
       data-folder-tone={colorScheme.bg}
     >
-      <FolderIcon
-        className="text-[var(--app-muted)]"
-        size={30}
-        strokeWidth={1.2}
-      />
+      <BookStack size={40} rotate={-5} />
 
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-semibold leading-tight text-[var(--app-text)]">

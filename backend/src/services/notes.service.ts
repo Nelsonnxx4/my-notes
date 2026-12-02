@@ -121,7 +121,7 @@ export async function createNote(
 export async function updateNote(
 	noteId: string,
 	userId: string,
-	{ title, content, is_pinned, is_archived, is_favorite, tag_ids, folder_id }: UpdateNoteDTO,
+	{ title, content, is_pinned, is_archived, is_favorite, tag_ids, folder_id, expected_updated_at }: UpdateNoteDTO,
 ) {
 	const tagIds = tag_ids && [...new Set(tag_ids)];
 	const note = await prisma.$transaction(async (tx) => {
@@ -130,7 +130,7 @@ export async function updateNote(
 
 		await validateRelations(tx, userId, folder_id, tagIds);
 		return tx.notes.update({
-			where,
+			where: { ...where, ...(expected_updated_at && { updatedAt: new Date(expected_updated_at) }) },
 			data: {
 				...(title !== undefined && { title }),
 				...(content !== undefined && { content }),
@@ -146,6 +146,11 @@ export async function updateNote(
 				}),
 			},
 			select: noteForUser(userId),
+		}).catch((error: unknown) => {
+			if (expected_updated_at && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+				throw new HttpError(409, "This note changed. Refresh it and try again.");
+			}
+			throw error;
 		});
 	});
 

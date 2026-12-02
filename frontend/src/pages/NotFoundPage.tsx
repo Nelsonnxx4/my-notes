@@ -1,5 +1,7 @@
+import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { motion } from "framer-motion";
-import { ArrowLeft, FileQuestion } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { OpenBook } from "trazo-stickers";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const NotFoundPage = () => {
@@ -7,33 +9,22 @@ const NotFoundPage = () => {
   const { pathname } = useLocation();
 
   return (
-    <main className="min-h-screen bg-[#F7F7FA] flex flex-col items-center justify-center px-6 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--app-ground)] px-6 text-center text-[var(--app-text)]">
       <motion.div
         animate={{ opacity: 1, scale: 1 }}
         className="flex flex-col items-center"
         initial={{ opacity: 0, scale: 0.97 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
       >
-        <div className="relative mb-6">
-          <span className="text-[120px] font-black leading-none text-gray-100 select-none">
-            404
-          </span>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="h-16 w-16 rounded-2xl bg-green-50 border border-green-100 flex items-center justify-center shadow-sm">
-              <FileQuestion
-                className="text-green-400"
-                size={28}
-                strokeWidth={1.5}
-              />
-            </div>
-          </div>
+        <div aria-hidden="true" className="mb-6 grid size-24 -rotate-3 place-items-center rounded-3xl bg-primary/30">
+          <OpenBook size={72} />
         </div>
 
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">
+        <h1 className="mb-2 text-3xl font-medium tracking-tight">
           Page not found
         </h1>
-        <p className="text-gray-400 text-sm max-w-xs leading-relaxed mb-8">
-          <code className="text-xs bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 font-mono">
+        <p className="mb-8 max-w-xs text-sm leading-relaxed text-[var(--app-muted)]">
+          <code className="rounded bg-[var(--app-raised)] px-1.5 py-0.5 font-mono text-xs wrap-anywhere">
             {pathname}
           </code>{" "}
           doesn&apos;t exist. It may have been moved or the link is wrong.
@@ -41,14 +32,14 @@ const NotFoundPage = () => {
 
         <div className="flex items-center gap-3">
           <button
-            className="secondary-button flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"
+            className={secondaryButton + " flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"}
             onClick={() => navigate(-1)}
           >
             <ArrowLeft size={15} strokeWidth={2} />
             Go back
           </button>
           <button
-            className="primary-button flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"
+            className={primaryButton + " flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"}
             onClick={() => navigate("/home")}
           >
             Home

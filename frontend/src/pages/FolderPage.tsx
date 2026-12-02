@@ -1,8 +1,12 @@
+import { BookStack } from "trazo-stickers";
+import { Link } from "react-router-dom";
+import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FolderPlusIcon, Loader2, Check, X } from "lucide-react";
 
 import FolderCard from "@/components/folders/FolderCard";
+import { useNoteFilters } from "@/contexts/NoteFiltersContext";
 import { useFolders, useCreateFolder } from "@/hooks/useFolder";
 
 export const FOLDER_COLORS = [
@@ -70,6 +74,7 @@ function hashIndex(str: string, len: number): number {
 }
 
 const FolderPage: React.FC = () => {
+  const { clearFilters } = useNoteFilters();
   const { data: folders = [], isLoading } = useFolders();
   const { mutate: createFolder, isPending: isCreating } = useCreateFolder();
 
@@ -102,13 +107,14 @@ const FolderPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-32">
+    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
+      <h1 className="mb-6 text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Folders</h1>
       {isLoading ? (
         <div className="flex items-center justify-center h-40">
-          <Loader2 className="animate-spin text-gray-400" size={24} />
+          <Loader2 className="animate-spin text-[var(--app-muted)]" size={24} />
         </div>
       ) : (
-        <section className="flex flex-wrap justify-start items-start gap-3">
+        <section className={folders.length ? "flex flex-wrap items-start gap-3" : "grid min-h-[50svh] place-items-center"}>
           <AnimatePresence>
             {folders.map((folder, i) => {
               const colorScheme =
@@ -122,11 +128,11 @@ const FolderPage: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.97 }}
                   transition={{ duration: 0.3, delay: i * 0.04 }}
                 >
-                  <FolderCard
+                  <Link to={"/notes?folder=" + encodeURIComponent(folder.id)} onClick={clearFilters} className="block rounded-xl"><FolderCard
                     colorScheme={colorScheme}
                     count={folder.noteCount}
                     title={folder.name}
-                  />
+                  /></Link>
                 </motion.div>
               );
             })}
@@ -137,19 +143,17 @@ const FolderPage: React.FC = () => {
             initial={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.3, delay: folders.length * 0.04 }}
           >
-            {isAdding ? (
-              <div className="flex flex-col justify-between gap-3 min-w-35 min-h-35 md:min-w-50 md:min-h-50 p-4 rounded-md border border-gray-300 bg-white shadow-sm">
-                <FolderPlusIcon
-                  className="text-gray-400"
-                  size={40}
-                  strokeWidth={1.2}
-                />
+            {isAdding || !folders.length ? (
+              <div className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5">
+                <BookStack size={48} />
+                {!folders.length && <h2 className="text-lg font-semibold">Create your first folder</h2>}
                 <div className="flex flex-col gap-2">
                   <input
                     ref={inputRef}
-                    className="w-full rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-gray-400"
+                    className="w-full rounded-md border border-[var(--app-control)] px-2 py-1 text-sm outline-none focus:border-gray-400"
                     disabled={isCreating}
                     maxLength={100}
+                    aria-label="Folder name"
                     placeholder="Folder name"
                     type="text"
                     value={newName}
@@ -158,7 +162,7 @@ const FolderPage: React.FC = () => {
                   />
                   <div className="flex gap-1.5">
                     <button
-                      className="primary-button primary-button-compact flex items-center gap-1 px-3 py-1 text-xs"
+                      className={primaryButton + " rounded-lg! flex items-center gap-1 px-3 py-1 text-xs"}
                       disabled={!newName.trim() || isCreating}
                       type="button"
                       onClick={handleCreate}
@@ -170,8 +174,9 @@ const FolderPage: React.FC = () => {
                       )}
                       Create
                     </button>
-                    <button
-                      className="secondary-button secondary-button-compact px-2 py-1 text-xs"
+                    {folders.length > 0 && <button
+                      aria-label="Cancel folder creation"
+                      className={secondaryButton + " rounded-lg! px-2 py-1 text-xs"}
                       type="button"
                       onClick={() => {
                         setIsAdding(false);
@@ -179,7 +184,7 @@ const FolderPage: React.FC = () => {
                       }}
                     >
                       <X size={11} />
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </div>
@@ -191,20 +196,15 @@ const FolderPage: React.FC = () => {
                 onClick={() => setIsAdding(true)}
               >
                 <FolderPlusIcon
-                  className="text-gray-400"
+                  className="text-[var(--app-muted)]"
                   size={50}
                   strokeWidth={1}
                 />
-                <span className="mt-2 text-xs text-gray-400">New folder</span>
+                <span className="mt-2 text-xs text-[var(--app-muted)]">New folder</span>
               </button>
             )}
           </motion.div>
 
-          {folders.length === 0 && !isAdding && (
-            <p className="text-sm text-gray-400 mt-2">
-              No folders yet. Click the card above to create one.
-            </p>
-          )}
         </section>
       )}
     </main>

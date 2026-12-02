@@ -1,3 +1,4 @@
+import { secondaryButton } from "@/styles/buttons";
 import type { Note } from "@/types";
 
 import { useState } from "react";
@@ -98,7 +99,7 @@ const DataSettings = () => {
       <div>
         <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">Export</h3>
         <p className="text-xs text-[var(--app-muted)] mb-3">
-          Download a copy of all your notes and folders.
+          Download the {isLoading ? "" : notes.length} unarchived {notes.length === 1 ? "note" : "notes"} in your workspace.
         </p>
         <div className="space-y-2">
           {exportOptions.map(({ fmt, desc, fn }) => (
@@ -120,27 +121,6 @@ const DataSettings = () => {
               />
             </button>
           ))}
-        </div>
-      </div>
-
-      <hr className="border-[var(--app-rule)]" />
-
-      <div>
-        <h3 className="text-base font-semibold text-[var(--app-text)] mb-1">Storage</h3>
-        <div className="mb-3">
-          <div className="flex justify-between text-xs text-[var(--app-muted)] mb-1.5">
-            <span>
-              {isLoading ? "…" : notes.length}{" "}
-              {notes.length === 1 ? "note" : "notes"}
-            </span>
-            <span>Unlimited</span>
-          </div>
-          <div className="h-2 w-full rounded-full bg-[var(--app-active)] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[var(--app-positive)] transition-all"
-              style={{ width: `${Math.min((notes.length / 200) * 100, 100)}%` }}
-            />
-          </div>
         </div>
       </div>
 
@@ -172,7 +152,7 @@ const DataSettings = () => {
             </p>
             <div className="flex gap-2">
               <button
-                className="secondary-button flex-1 py-2 text-sm cursor-pointer"
+                className={secondaryButton + " flex-1 py-2 text-sm cursor-pointer"}
                 disabled={deleting}
                 type="button"
                 onClick={() => setShowConfirm(false)}

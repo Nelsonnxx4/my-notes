@@ -1,3 +1,4 @@
+import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
@@ -55,7 +56,7 @@ function GoogleSignInButton({
 }) {
   return (
     <Button
-      className="secondary-button auth-google"
+      className={secondaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"}
       isDisabled={isDisabled}
       type="button"
       onPress={onPress}
@@ -104,7 +105,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       const result = await googleAuthApi(accessToken);
 
       setCredentials(result);
-      navigate("/home", { replace: true });
+      navigate("/home", { replace: true, state: { welcome: isSignUp } });
     } catch (error) {
       const { message } = emailCodeError(error, "Try Google again or enter your email for a passcode.");
       setFormError(message === "Invalid Google credentials." || message === "Validation error"
@@ -117,7 +118,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
   return (
     <AuthLayout
-      compactControls={isSignUp}
+      mode={mode}
       title={isSignUp ? "Create your account" : "Welcome back"}
     >
       {logoutNotice && (
@@ -125,7 +126,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       )}
 
       {formError && (
-        <div className="auth-error-banner" role="alert">
+        <div className="mb-4 flex items-start gap-2.5 rounded-md border-s-[3px] border-[var(--app-negative)] bg-[var(--app-danger-soft)] px-4 py-3 text-sm wrap-anywhere [&_svg]:mt-0.5 [&_svg]:shrink-0 [&_svg]:text-[var(--app-negative)]" role="alert">
           <AlertCircle aria-hidden="true" size={18} />
           <div>
             <strong>{isSignUp ? "Couldn't continue sign-up" : "Couldn't sign in"}</strong>
@@ -133,6 +134,35 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
           </div>
         </div>
       )}
+
+      <Form className="flex w-full flex-col gap-2" onSubmit={handleSubmit}>
+        <label className="sr-only" htmlFor="email">Email address</label>
+        <input
+          required
+          autoComplete="email"
+          className="w-full min-h-[var(--auth-control-height)] rounded-[.875rem] border border-[var(--app-control)] bg-[var(--app-surface)] px-4 py-2.5 text-base placeholder:text-[var(--app-muted)] focus:border-[var(--app-focus)]"
+          id="email"
+          maxLength={254}
+          name="email"
+          placeholder="Email address"
+          type="email"
+          value={email}
+          onChange={(event) => {
+            setFormError(null);
+            setEmail(event.target.value);
+          }}
+        />
+        <Button className={primaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"} isDisabled={isLoading} type="submit">
+          Next
+          {isLoading ? (
+            <Loader2 className="animate-spin" size={17} />
+          ) : (
+            <ArrowRight aria-hidden="true" size={18} />
+          )}
+        </Button>
+      </Form>
+
+      <div className="my-2.5 flex items-center gap-3.5 text-[.8125rem] text-[var(--app-muted)] before:h-px before:flex-1 before:bg-[var(--app-border)] after:h-px after:flex-1 after:bg-[var(--app-border)]">or</div>
 
       {googleClientId ? (
         <GoogleOAuthProvider clientId={googleClientId}>
@@ -145,40 +175,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       ) : (
         <>
           <GoogleSignInButton isDisabled />
-          <p className="auth-google-status">Google sign-in is unavailable.</p>
+          <p className="mt-2 text-center text-xs text-[var(--app-muted)]">Google sign-in is unavailable.</p>
         </>
       )}
 
-      <div className="auth-divider">or continue with email</div>
-
-      <Form className="flex w-full flex-col gap-4" onSubmit={handleSubmit}>
-        <label className="sr-only" htmlFor="email">Email address</label>
-        <input
-          required
-          autoComplete="email"
-          className="auth-input"
-          id="email"
-          maxLength={254}
-          name="email"
-          placeholder="Email address"
-          type="email"
-          value={email}
-          onChange={(event) => {
-            setFormError(null);
-            setEmail(event.target.value);
-          }}
-        />
-        <Button className="primary-button auth-submit" isDisabled={isLoading} type="submit">
-          Next
-          {isLoading ? (
-            <Loader2 className="animate-spin" size={17} />
-          ) : (
-            <ArrowRight aria-hidden="true" size={18} />
-          )}
-        </Button>
-      </Form>
-
-      <p className="mt-6 text-center text-sm text-[var(--app-muted)]">
+      <p className="mt-3 text-center text-sm text-[var(--app-muted)]">
         {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
         <Link
           className="font-semibold text-[var(--app-text)] hover:underline"
@@ -188,11 +189,6 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
         </Link>
       </p>
 
-      {isSignUp && (
-        <p className="mt-4 text-center text-xs text-[var(--app-muted)]">
-          We will send a one-time passcode to confirm your email address.
-        </p>
-      )}
     </AuthLayout>
   );
 };

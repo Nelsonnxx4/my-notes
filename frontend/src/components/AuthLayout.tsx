@@ -1,40 +1,48 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { BookStack, OpenBook, PaperPlane, SpiralNotebook, YellowPencil } from "trazo-stickers";
 
-import BrandMark from "@/components/BrandMark";
 
-import "@/styles/auth.css";
-
-export default function AuthLayout({
-  title,
-  children,
-  compactControls = false,
-}: {
+interface AuthLayoutProps {
   title: string;
   children: ReactNode;
-  compactControls?: boolean;
-}) {
+  mode?: "login" | "signup" | "verify";
+}
+
+export default function AuthLayout({ title, children, mode = "verify" }: AuthLayoutProps) {
+  const registration = mode === "signup";
   return (
-    <main className={compactControls ? "auth-page auth-page-compact" : "auth-page"}>
-      <section className="auth-panel" aria-labelledby="auth-heading">
-        <div className="auth-content ui-enter">
-          <Link className="auth-brand" to="/">
-            <BrandMark className="h-10 w-10" />
-            Not-lify
+    <main className="relative isolate grid min-h-svh overflow-x-clip bg-[var(--app-ground)] text-[var(--app-text)] [--auth-control-height:2.75rem]">
+      {registration ? (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-5 right-5 hidden w-[47%] overflow-hidden rounded-3xl bg-[#dff4e9] lg:block">
+          <div className="absolute inset-0 bg-[radial-gradient(#94bfad_1px,transparent_1px)] bg-size-[22px_22px] opacity-50" />
+          <PaperPlane className="absolute top-[7%] right-[8%] size-[22%]" rotate={12} />
+          <OpenBook className="absolute top-1/2 left-1/2 size-[76%] -translate-1/2" rotate={-9} />
+          <YellowPencil className="absolute right-[6%] bottom-[10%] size-[31%]" rotate={9} />
+        </div>
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
+          <BookStack className="absolute top-[16%] -left-[3%] w-[25vw] h-auto max-w-88" rotate={-12} />
+          <YellowPencil className="absolute top-[49%] -right-[3%] w-[24vw] h-auto max-w-80" rotate={16} />
+        </div>
+      )}
+
+      <section aria-labelledby="auth-heading" className={`relative grid min-w-0 place-items-center px-5 py-3 sm:py-4 [@media(max-height:430px)]:py-1 sm:px-10 ${registration ? "lg:w-1/2" : ""}`}>
+        <div className="w-full max-w-[28rem]">
+          <Link className="mx-auto flex w-fit items-center gap-1.5 text-sm font-bold tracking-tight" to="/">
+            <SpiralNotebook className="[@media(max-height:430px)]:size-6" size={34} rotate={-6} /> Not-lify
           </Link>
-          <h1 id="auth-heading" className="auth-heading">{title}</h1>
+          <div className="mt-2 mb-4 text-center [@media(max-height:430px)]:my-1">
+            <h1 id="auth-heading" className="text-[clamp(1.55rem,3vw,2.2rem)] leading-tight font-semibold tracking-tight">{title}</h1>
+            {mode !== "verify" && (
+              <p className="mt-1 text-sm leading-5 [@media(max-height:430px)]:sr-only text-[var(--app-muted)]">
+                {registration ? "We’ll send you a code to create your notebook." : "Sign in to open your notebook."}
+              </p>
+            )}
+          </div>
           {children}
         </div>
       </section>
-
-      <div className="auth-art" aria-hidden="true">
-        <img
-          src={import.meta.env.BASE_URL + "illustrations/auth-notebook.jpg"}
-          alt=""
-          width={1122}
-          height={1402}
-        />
-      </div>
     </main>
   );
 }

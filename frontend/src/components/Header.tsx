@@ -1,7 +1,8 @@
 import { useLocation } from "react-router-dom";
 import { Select, SelectItem } from "@heroui/react";
-import { ChevronDown, FilterIcon, Grid3x2Icon, Keyboard, LayoutGridIcon, SearchIcon, X } from "lucide-react";
+import { ChevronDown, FilterIcon, Grid3x2Icon, LayoutGridIcon, SearchIcon, X } from "lucide-react";
 
+import AccountMenu from "./navigation/AccountMenu";
 import SyncStatus from "@/components/SyncStatus";
 import { useAppearance } from "@/contexts/AppearanceContext";
 import { useNoteFilters } from "@/contexts/NoteFiltersContext";
@@ -17,6 +18,10 @@ const routeLabels: Record<string, string> = {
   "/tags": "Tags",
   "/create": "New note",
   "/settings": "Settings",
+  "/tasks": "Tasks",
+  "/templates": "Templates",
+  "/sketch": "Sketch",
+  "/welcome": "Welcome",
 };
 
 const pinnedKey = "__pinned__";
@@ -29,6 +34,8 @@ export default function Header() {
   const { gridLayout, setGridLayout } = useAppearance();
   const { data: tags = [] } = useTags();
   const pageLabel = routeLabels[location.pathname] ?? "Notes";
+  const library = location.pathname === "/notes";
+  const showGrid = ["/notes", "/favorites", "/archive", "/home"].includes(location.pathname);
   const filterItems: FilterItem[] = [
     { key: pinnedKey, label: "Pinned" },
     ...tags.map((tag) => ({ key: `${tagPrefix}${tag.id}`, label: tag.name })),
@@ -75,14 +82,14 @@ export default function Header() {
   );
 
   return (
-    <header className="workspace-chrome fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] pt-[env(safe-area-inset-top)] min-[1101px]:left-60">
+    <header className="bg-[var(--app-surface)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:supports-backdrop-filter:bg-[color-mix(in_srgb,var(--app-surface)_90%,transparent)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:backdrop-blur-lg fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] pt-[env(safe-area-inset-top)] min-[1101px]:left-60">
       <div className="hidden h-14 items-center gap-3 px-6 min-[1101px]:flex">
         <span className="w-24 text-sm font-medium text-[var(--app-text)]">{pageLabel}</span>
-        <div className="flex h-8 max-w-md flex-1 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] px-2.5 focus-within:border-[var(--app-text)]">
+        {library && <div className="flex h-8 max-w-md flex-1 items-center rounded-[var(--app-radius-control)] bg-[var(--app-raised)] px-2.5 focus-within:bg-[var(--app-focus-soft)]">
           <SearchIcon className="shrink-0 text-[var(--app-muted)]" size={15} strokeWidth={1.6} />
           <input
             aria-label="Search notes"
-            className="min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-[var(--app-faint)]"
+            className="min-w-0 flex-1 bg-transparent px-2 text-sm caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-faint)]"
             placeholder="Search notes"
             type="search"
             value={search}
@@ -93,9 +100,9 @@ export default function Header() {
               <X size={14} strokeWidth={1.6} />
             </button>
           )}
-        </div>
-        {filter}
-        <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] p-0.5">
+        </div>}
+        {library && filter}
+        {showGrid && <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] p-0.5">
           <button
             aria-label="Comfortable grid"
             aria-pressed={gridLayout === "comfortable"}
@@ -114,17 +121,8 @@ export default function Header() {
           >
             <Grid3x2Icon size={15} strokeWidth={1.6} />
           </button>
-        </div>
-        <button
-          className="ml-auto flex h-8 items-center gap-1.5 rounded-[var(--app-radius-control)] px-2 text-xs text-[var(--app-muted)] hover:bg-[var(--app-raised)]"
-          type="button"
-          onClick={openCommandPalette}
-        >
-          <Keyboard size={14} strokeWidth={1.6} />
-          <span>Commands</span>
-          <kbd className="rounded border border-[var(--app-control)] px-1 py-0.5 text-[11px]">⌘K</kbd>
-        </button>
-        <SyncStatus />
+        </div>}
+        <div className="ml-auto"><SyncStatus /></div>
       </div>
 
       <div className="flex h-14 items-center gap-2 px-4 min-[1101px]:hidden">
@@ -138,6 +136,7 @@ export default function Header() {
         >
           <SearchIcon size={16} strokeWidth={1.6} />
         </button>
+        <AccountMenu compact />
       </div>
     </header>
   );

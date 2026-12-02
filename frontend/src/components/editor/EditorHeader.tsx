@@ -1,3 +1,4 @@
+import { secondaryButton } from "@/styles/buttons";
 import { ArrowLeft, Pin, Trash2, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,11 +7,12 @@ import { Note } from "@/types";
 import { deleteNote, updateNote } from "@/api/notes.api";
 
 interface Props {
+  children?: React.ReactNode;
   note: Note;
   isSaving: boolean;
 }
 
-const EditorHeader = ({ note, isSaving }: Props) => {
+const EditorHeader = ({ note, isSaving, children }: Props) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -31,15 +33,17 @@ const EditorHeader = ({ note, isSaving }: Props) => {
   });
 
   return (
-    <header className="flex items-center justify-between p-5">
+    <header className="mb-3 flex items-center gap-3 border-b border-[var(--app-rule)] px-5 py-2">
       <button
         aria-label="Go back"
-        className="secondary-button p-3"
+        className={secondaryButton + " p-3"}
         onClick={() => navigate(-1)}
       >
         <ArrowLeft size={20} />
       </button>
 
+      {children}
+      <span className="min-w-0 flex-1 truncate text-sm text-[var(--app-muted)]">{note.title || "Untitled note"}</span>
       <div className="flex items-center gap-2">
         {isSaving && (
           <span className="flex items-center gap-1 text-xs text-[var(--app-muted)]">
@@ -53,7 +57,7 @@ const EditorHeader = ({ note, isSaving }: Props) => {
           aria-pressed={note.isPinned}
           className={note.isPinned
             ? "rounded-[var(--app-radius-control)] border border-[var(--app-focus)] bg-[var(--app-focus-soft)] p-3 text-[var(--app-focus)]"
-            : "secondary-button p-3"}
+            : secondaryButton + " p-3"}
           type="button"
           onClick={() => togglePin()}
         >
@@ -62,7 +66,7 @@ const EditorHeader = ({ note, isSaving }: Props) => {
 
         <button
           aria-label="Delete note"
-          className="secondary-button p-3 hover:text-[var(--app-negative)]"
+          className={secondaryButton + " p-3 hover:text-[var(--app-negative)]"}
           onClick={() => {
             if (confirm("Delete this note? This cannot be undone.")) remove();
           }}

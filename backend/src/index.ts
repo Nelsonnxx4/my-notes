@@ -29,9 +29,8 @@ const DEFAULT_ALLOWED_ORIGINS = [
 const normalizeOrigin = (origin: string) => origin.trim().replace(/\/$/, "");
 
 const configuredOrigins =
-	process.env.CORS_ORIGIN?.split(",")
-		.map(normalizeOrigin)
-		.filter(Boolean) ?? [];
+	process.env.CORS_ORIGIN?.split(",").map(normalizeOrigin).filter(Boolean) ??
+	[];
 
 const allowedOrigins = new Set([
 	...DEFAULT_ALLOWED_ORIGINS.map(normalizeOrigin),
@@ -78,7 +77,9 @@ app.get("/healthz", (_req, res) => {
 
 app.get("/readyz", async (_req, res) => {
 	const ready = await isReady();
-	res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "unavailable" });
+	res
+		.status(ready ? 200 : 503)
+		.json({ status: ready ? "ready" : "unavailable" });
 });
 
 app.use(globalLimiter);

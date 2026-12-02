@@ -15,7 +15,7 @@ const FavoritesPage: React.FC = () => {
       : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-32">
+    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
       <motion.div
         animate={{ opacity: 1, scale: 1 }}
         className="mb-8"
@@ -24,7 +24,7 @@ const FavoritesPage: React.FC = () => {
       >
         <div className="flex items-center gap-2 mb-1">
           <Star className="h-5 w-5 text-[var(--app-positive)]" strokeWidth={1.5} />
-          <h1 className="text-2xl font-bold text-[var(--app-text)]">Favourites</h1>
+          <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Favourites</h1>
         </div>
         <p className="text-[var(--app-muted)] text-sm">
           {notes.length} favourited note{notes.length !== 1 ? "s" : ""}
@@ -60,7 +60,7 @@ const FavoritesPage: React.FC = () => {
 
             >
               <NoteCard
-                color={hashColor(note.title)}
+                color={hashColor(note.id)}
                 content={note.content ?? ""}
                 isFavorite={note.isFavorite}
                 isPinned={note.isPinned}

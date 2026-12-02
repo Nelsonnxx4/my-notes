@@ -5,19 +5,20 @@ import {
   HomeIcon,
   PenIcon,
   PlusIcon,
-  SettingsIcon,
+  Search,
   TagIcon,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-import { useAuth } from "@/contexts/AuthContext";
-import { displayNameKey } from "@/lib/authSession";
+import AccountMenu from "./AccountMenu";
+import { creativeRoutes } from "./creativeRoutes";
+import { openCommandPalette } from "@/lib/appEvents";
 import BrandMark from "@/components/BrandMark";
 
 const primaryNavigation = [
   { icon: HomeIcon, label: "Home", path: "/home" },
-  { icon: PlusIcon, label: "New note", path: "/create" },
   { icon: PenIcon, label: "All notes", path: "/notes" },
+  ...creativeRoutes,
   { icon: BookmarkIcon, label: "Favourites", path: "/favorites" },
   { icon: ArchiveIcon, label: "Archive", path: "/archive" },
   { icon: FolderIcon, label: "Folders", path: "/folders" },
@@ -27,16 +28,12 @@ const primaryNavigation = [
 function navigationClass(isActive: boolean) {
   return `flex h-9 items-center gap-2 rounded-[var(--app-radius-control)] px-3 text-sm transition-colors ${
     isActive
-      ? "bg-[var(--app-active)] text-[var(--app-text)]"
+      ? "bg-[var(--app-active)] font-bold text-[var(--app-text)]"
       : "text-[var(--app-muted)] hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
   }`;
 }
 
 const Sidebar: React.FC = () => {
-  const { user } = useAuth();
-  const emailPrefix = user?.email?.split("@")[0] ?? "User";
-  const displayName = (user ? localStorage.getItem(displayNameKey(user.id)) : null) ?? emailPrefix;
-
   return (
     <aside className="sticky top-0 z-40 hidden h-screen w-60 shrink-0 flex-col border-r border-[var(--app-border)] bg-[var(--app-ground)] overflow-y-auto p-3 min-[1101px]:flex">
       <div className="flex h-11 items-center gap-2 px-2">
@@ -46,7 +43,9 @@ const Sidebar: React.FC = () => {
         </span>
       </div>
 
-      <nav aria-label="Main navigation" className="mt-7 space-y-1">
+      <button type="button" aria-label="Search notes and commands" aria-haspopup="dialog" onClick={openCommandPalette} className="mt-3 flex w-full shrink-0 items-center gap-2 rounded-lg bg-[var(--app-active)] px-3 py-3 text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]"><Search size={18} />Search</button>
+      <NavLink to="/create" className="mt-2 mb-5 inline-flex min-h-10 w-fit items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-ink hover:brightness-105"><PlusIcon size={17} />New note</NavLink>
+      <nav aria-label="Main navigation" className="space-y-1">
         {primaryNavigation.map(({ icon: Icon, label, path }) => (
           <NavLink
             key={path}
@@ -60,21 +59,7 @@ const Sidebar: React.FC = () => {
       </nav>
 
       <div className="mt-auto border-t border-[var(--app-rule)] pt-3">
-        <NavLink
-          className={({ isActive }) => navigationClass(isActive)}
-          to="/settings"
-        >
-          <SettingsIcon size={16} strokeWidth={1.6} />
-          <span>Settings</span>
-        </NavLink>
-        <div className="mt-4 flex items-center gap-2 px-2">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--app-active)] text-xs font-semibold text-[var(--app-text)]">
-            {displayName.charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0 truncate text-xs text-[var(--app-muted)]">
-            {user?.email ?? ""}
-          </span>
-        </div>
+        <AccountMenu />
       </div>
     </aside>
   );

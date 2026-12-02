@@ -18,12 +18,14 @@ export const useCreateTag = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    networkMode: "always",
     mutationFn: async (name: string) => {
-      const { data } = await api.post("/tags", { name });
+      const { data } = await api.post<Tag>("/tags", { name }, { timeout: 15000 });
 
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (tag) => {
+      queryClient.setQueryData<Tag[]>(["tags"], (tags = []) => [...tags.filter(item => item.id !== tag.id), tag]);
       queryClient.invalidateQueries({ queryKey: ["tags"] });
     },
   });
@@ -41,6 +43,8 @@ export const useDeleteTag = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tags"] });
       queryClient.invalidateQueries({ queryKey: ["notes"] });
+      queryClient.invalidateQueries({ queryKey: ["note"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
     },
   });
 };

@@ -9,6 +9,31 @@ import TaskItem from "@tiptap/extension-task-item";
 
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 
+const NoteTaskItem = TaskItem.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      "data-task-due": { default: null, keepOnSplit: false },
+    };
+  },
+});
+
+const editorClasses = [
+  "space-y-4",
+  "caret-[var(--app-focus)] focus:outline-none! focus-visible:outline-none!",
+  "[&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold",
+  "[&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold",
+  "[&_ul]:list-disc",
+  "[&_ol]:list-decimal [&_ol]:pl-6",
+  "[&_ul]:pl-6",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-[var(--app-control)] [&_blockquote]:pl-4 [&_blockquote]:text-[var(--app-muted)]",
+  "[&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-ink [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-sm [&_pre]:text-paper",
+  "[&_img]:max-w-full [&_img]:rounded-xl",
+  "[&_a]:text-[var(--app-focus)] [&_a]:underline",
+  "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-[var(--app-faint)] [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]",
+  "min-h-[58vh] w-full pb-28 text-[length:var(--editor-font-size,1rem)] leading-8 text-[var(--app-text)]",
+].join(" ");
+
 interface Props {
   defaultContent?: string;
   onChange: (html: string) => void;
@@ -35,9 +60,9 @@ const NoteContentEditor: React.FC<Props> = ({
         linkOnPaste: true,
         protocols: ["http", "https", "mailto"],
       }),
-      Image.configure({ allowBase64: false }),
+      Image.configure({ allowBase64: true }),
       TaskList,
-      TaskItem.configure({ nested: true }),
+      NoteTaskItem.configure({ nested: true }),
     ],
     content: sanitizeNoteHtml(defaultContent),
     editorProps: {
@@ -46,8 +71,7 @@ const NoteContentEditor: React.FC<Props> = ({
         "aria-multiline": "true",
         role: "textbox",
         "data-note-editor": "true",
-        class:
-          "min-h-[58vh] w-full pb-28 text-[length:var(--editor-font-size,1rem)] leading-8 text-[var(--app-text)]",
+        class: editorClasses,
       },
     },
     onUpdate: ({ editor: activeEditor }) => {

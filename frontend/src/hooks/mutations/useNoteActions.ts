@@ -10,6 +10,9 @@ export const useDeleteNote = () => {
     mutationFn: (id: string) => deleteNote(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      queryClient.invalidateQueries({ queryKey: ["tags"] });
+      queryClient.invalidateQueries({ queryKey: ["folders"] });
       broadcastNotesChanged();
     },
   });
@@ -22,7 +25,7 @@ export const useArchiveNote = () => {
     mutationFn: (id: string) => updateNote(id, { is_archived: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
-      queryClient.invalidateQueries({ queryKey: ["notes", "archived"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
       broadcastNotesChanged();
     },
   });
@@ -35,7 +38,7 @@ export const useUnarchiveNote = () => {
     mutationFn: (id: string) => updateNote(id, { is_archived: false }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
-      queryClient.invalidateQueries({ queryKey: ["notes", "archived"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
       broadcastNotesChanged();
     },
   });

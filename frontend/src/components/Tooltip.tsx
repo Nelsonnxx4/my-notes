@@ -39,6 +39,15 @@ const Tooltip: React.FC<TooltipProps> = ({ label, children }) => {
     }, 900);
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [open]);
+
   return (
     <span
       className="relative inline-flex"
@@ -48,7 +57,7 @@ const Tooltip: React.FC<TooltipProps> = ({ label, children }) => {
       onMouseLeave={hide}
     >
       {children}
-      <span className="ui-tooltip" data-open={open} role="tooltip">
+      <span aria-hidden={!open} className="invisible absolute bottom-full left-1/2 z-80 -translate-x-1/2 origin-bottom scale-95 rounded-md border border-[var(--app-border)] bg-[var(--app-text)] px-2 py-1 text-[11px] leading-none whitespace-nowrap text-[var(--app-ground)] opacity-0 transition data-[open=true]:visible data-[open=true]:scale-100 data-[open=true]:opacity-100" data-open={open} role="tooltip">
         {label}
       </span>
     </span>

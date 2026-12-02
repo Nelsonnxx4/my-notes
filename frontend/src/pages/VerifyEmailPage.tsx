@@ -1,3 +1,4 @@
+import { primaryButton } from "@/styles/buttons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -60,7 +61,7 @@ export default function VerifyEmailPage() {
     try {
       const credentials = await verifyEmailCode(email, code);
       setCredentials(credentials);
-      navigate("/home", { replace: true });
+      navigate("/home", { replace: true, state: { welcome: mode === "signup" } });
     } catch (failure) {
       setError({ ...emailCodeError(failure, "Could not verify the passcode. Try again."), invalidCode: true });
       inputRef.current?.focus();
@@ -99,19 +100,19 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthLayout title="Check your email">
-      <p id="code-description" className="auth-code-description">
+      <p id="code-description" className="-mt-3.5 mb-6 text-center wrap-anywhere text-[var(--app-muted)] [&_strong]:text-[var(--app-text)]">
         We sent a six-digit passcode to <strong>{maskEmail(email)}</strong>.
       </p>
 
-      <form className="auth-code-form" onSubmit={handleVerify}>
-        <div className="auth-code-entry">
+      <form className="grid gap-4" onSubmit={handleVerify}>
+        <div className="group relative">
           <input
             ref={inputRef}
             aria-label="Six-digit passcode"
             aria-describedby={error ? "code-description code-error" : "code-description"}
             aria-invalid={error?.invalidCode || undefined}
             autoComplete="one-time-code"
-            className="auth-code-input"
+            className="absolute inset-0 z-1 size-full cursor-text opacity-0"
             inputMode="numeric"
             name="code"
             readOnly={Boolean(pending)}
@@ -125,9 +126,10 @@ export default function VerifyEmailPage() {
             }}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
           />
-          <div className="auth-code-slots" aria-hidden="true">
+          <div className="grid grid-cols-6 gap-[clamp(.25rem,1.5vw,.625rem)]" aria-hidden="true">
             {Array.from({ length: CODE_LENGTH }, (_, index) => (
               <span
+                className="grid min-h-[clamp(3.25rem,11vw,4.5rem)] place-items-center rounded-xl border border-[var(--app-control)] bg-[var(--app-surface)] text-[clamp(1.4rem,5vw,2rem)] font-bold tabular-nums data-[filled=true]:bg-[var(--app-raised)] group-focus-within:data-[active=true]:outline-2 group-focus-within:data-[active=true]:outline-[var(--app-focus)] group-focus-within:data-[active=true]:empty:after:h-[1.25em] group-focus-within:data-[active=true]:empty:after:w-px group-focus-within:data-[active=true]:empty:after:bg-current"
                 key={index}
                 data-active={index === Math.min(caret, CODE_LENGTH - 1)}
                 data-filled={Boolean(code[index])}
@@ -139,13 +141,13 @@ export default function VerifyEmailPage() {
         </div>
 
         {error && (
-          <p id="code-error" className="auth-code-error" role="alert">
+          <p id="code-error" className="flex items-start gap-2 text-sm text-[var(--app-negative)]" role="alert">
             <AlertCircle className="shrink-0" size={16} />
             {error.message}
           </p>
         )}
         <button
-          className="primary-button auth-submit"
+          className={primaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"}
           disabled={Boolean(pending) || code.length !== CODE_LENGTH}
           type="submit"
         >
@@ -154,7 +156,7 @@ export default function VerifyEmailPage() {
         </button>
       </form>
 
-      <div className="auth-code-actions">
+      <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm *:inline-flex *:min-h-11 *:items-center *:text-[var(--app-focus)] [&_a:hover]:underline [&_button:enabled:hover]:underline [&_button:disabled]:text-[var(--app-muted)]">
         <button disabled={Boolean(pending) || wait > 0} type="button" onClick={handleResend}>
           {pending === "resend" ? "Sending?" : wait > 0 ? "Resend in " + wait + "s" : "Resend code"}
         </button>
@@ -162,7 +164,7 @@ export default function VerifyEmailPage() {
           Change email address
         </Link>
       </div>
-      {status && <p className="auth-code-status" role="status">{status}</p>}
+      {status && <p className="mt-1.5 text-center text-sm text-[var(--app-muted)]" role="status">{status}</p>}
     </AuthLayout>
   );
 }

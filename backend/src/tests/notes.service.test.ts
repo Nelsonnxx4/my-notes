@@ -1,4 +1,4 @@
-import { createNote, getNotesByUser } from "../services/notes.service";
+import { createNote, getNotesByUser, updateNote } from "../services/notes.service";
 import prisma from "../config/prisma";
 
 jest.mock("../config/prisma", () => ({
@@ -7,6 +7,8 @@ jest.mock("../config/prisma", () => ({
 		$transaction: jest.fn((run) => run(prisma)),
 		notes: {
 			create: jest.fn(),
+			findUnique: jest.fn(),
+			update: jest.fn(),
 			findMany: jest.fn(),
 		},
 	},
@@ -14,6 +16,8 @@ jest.mock("../config/prisma", () => ({
 
 const mockNotes = prisma.notes as unknown as {
 	create: jest.Mock;
+	findUnique: jest.Mock;
+	update: jest.Mock;
 	findMany: jest.Mock;
 };
 
@@ -38,6 +42,16 @@ test("createNote returns a formatted note with tags array", async () => {
 
 	expect(note["title"]).toBe("Test");
 	expect(note["tags"]).toEqual([{ id: 1, name: "work" }]);
+});
+
+test("rejects a task change when the note has been edited since it was read", async () => {
+	mockNotes.findUnique.mockResolvedValue({ id: baseNote.id });
+	mockNotes.update.mockRejectedValueOnce({ code: "P2025" });
+	const change = { content: "<p>Updated</p>", expected_updated_at: baseNote.updatedAt.toISOString() };
+	await expect(updateNote(baseNote.id, baseNote.userId, change)).rejects.toMatchObject({ status: 409 });
+	expect(mockNotes.update).toHaveBeenCalledWith(expect.objectContaining({
+		where: { id: baseNote.id, userId: baseNote.userId, updatedAt: baseNote.updatedAt },
+	}));
 });
 
 test("getNotesByUser returns formatted notes for a user", async () => {

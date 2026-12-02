@@ -26,6 +26,7 @@ export const createNoteSchema = z.object({
 
 export const updateNoteSchema = z
 	.object({
+		expected_updated_at: z.string().datetime().optional(),
 		title: z.string().min(1).max(255).optional(),
 		content: z.string().optional(),
 		is_pinned: z.boolean().optional(),
@@ -34,7 +35,7 @@ export const updateNoteSchema = z
 		tag_ids: z.array(z.number().int().positive()).optional(),
 		folder_id: z.string().trim().min(1).nullable().optional(),
 	})
-	.refine((data) => Object.keys(data).length > 0, {
+	.refine((data) => Object.keys(data).some(key => key !== "expected_updated_at"), {
 		message: "At least one field must be provided",
 	});
 

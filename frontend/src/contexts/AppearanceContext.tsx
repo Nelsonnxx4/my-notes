@@ -29,12 +29,6 @@ interface AppearanceContextValue extends AppearanceState {
   setGridLayout: (g: GridLayout) => void;
 }
 
-const FONT_SIZE_MAP: Record<FontSize, string> = {
-  sm: "0.875rem",
-  md: "1rem",
-  lg: "1.125rem",
-};
-
 export function applyTheme(t: Theme) {
   const root = document.documentElement;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -56,10 +50,7 @@ function applyThemeWithoutTransitions(t: Theme) {
 }
 
 function applyFontSize(s: FontSize) {
-  document.documentElement.style.setProperty(
-    "--editor-font-size",
-    FONT_SIZE_MAP[s],
-  );
+  document.documentElement.dataset.editorSize = s;
 }
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);

@@ -1,4 +1,5 @@
 const OPEN_COMMAND_PALETTE_EVENT = "notlify:open-command-palette";
+export const OPEN_SHORTCUT_HELP = "notlify:open-shortcut-help";
 
 export function openCommandPalette() {
   window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT));

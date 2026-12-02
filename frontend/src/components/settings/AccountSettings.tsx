@@ -1,16 +1,10 @@
+import { primaryButton } from "@/styles/buttons";
 import { useState } from "react";
 import { Check, LogOut } from "lucide-react";
-import { Input } from "@heroui/react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { displayNameKey } from "@/lib/authSession";
-
-const inputClasses = {
-  inputWrapper:
-    "outline-none px-3 py-2 rounded-lg border border-[var(--app-control)] bg-[var(--app-raised)] focus-within:ring-1 focus-within:ring-[var(--app-focus)] transition",
-  input: "text-sm outline-none",
-};
 
 const AccountSettings = () => {
   const { user, logout } = useAuth();
@@ -40,64 +34,42 @@ const AccountSettings = () => {
   return (
     <div className="w-full space-y-6">
       <div>
-        <h3 className="text-base font-semibold text-[var(--app-text)] mb-4">Profile</h3>
-
-        <div className="flex items-center gap-4 mb-6">
-          <div className="relative">
-            <div className="h-16 w-16 rounded-full bg-[var(--app-focus-soft)] ring-2 ring-[var(--app-control)] flex items-center justify-center text-[var(--app-text)] text-xl font-bold select-none">
-              {name.charAt(0).toUpperCase()}
-            </div>
-            <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-[var(--app-positive)] border-2 border-[var(--app-surface)]" />
+        <div className="mb-6 flex items-center gap-3 border-b border-[var(--app-rule)] pb-5">
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--app-focus-soft)] text-lg font-semibold text-[var(--app-focus)]">{(name.trim() || emailPrefix).charAt(0).toUpperCase()}</span>
+          <div className="min-w-0">
+            <h3 className="truncate font-semibold">{name.trim() || emailPrefix}</h3>
+            <p className="text-sm break-all text-[var(--app-muted)]">{user?.email}</p>
           </div>
         </div>
 
-        <div className="space-y-3">
-          <Input
-            classNames={inputClasses}
-            aria-label="Display name"
+        <form className="max-w-md space-y-3" onSubmit={event => { event.preventDefault(); save(); }}>
+          <label htmlFor="settings-display-name" className="block text-sm font-semibold">Display name</label>
+          <input
+            className="min-h-11 w-full rounded-lg border border-[var(--app-control)] bg-[var(--app-raised)] px-3 text-base focus-visible:outline-[var(--app-focus)] md:text-sm"
+            id="settings-display-name"
             placeholder="Display name"
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setSaved(false); setName(e.target.value); }}
           />
-          <Input
-            classNames={inputClasses}
-            description="Your sign-in email — cannot be changed here."
-            isReadOnly
-            aria-label="Email"
-            placeholder="Email"
-            type="email"
-            value={user?.email ?? ""}
-          />
-        </div>
 
-        <button
-          className={`mt-4 flex items-center gap-2 px-4 py-2 text-sm cursor-pointer w-full sm:w-auto ${
-            saved
-              ? "rounded-xl bg-[var(--app-raised)] text-[var(--app-positive)] border border-[var(--app-control)]"
-              : "primary-button"
-          }`}
-          onClick={save}
-        >
-          {saved && <Check size={14} strokeWidth={2.5} />}
-          {saved ? "Saved" : "Save changes"}
-        </button>
+          <button className={primaryButton + " flex min-h-11 items-center gap-2 px-4 text-sm"} type="submit">
+            {saved && <Check size={14} strokeWidth={2.5} />}
+            {saved ? "Saved" : "Save changes"}
+          </button>
+        </form>
       </div>
 
       <hr className="border-[var(--app-rule)]" />
 
-      <div>
-        <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">Account</h3>
-        <div className="space-y-1">
-          <button
-            className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm text-[var(--app-negative)] hover:bg-[var(--app-danger-soft)] transition cursor-pointer"
-            onClick={handleSignOut}
-          >
-            <LogOut size={15} strokeWidth={1.5} />
-            Sign out
-          </button>
-        </div>
-      </div>
+      <button
+        type="button"
+        className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-[var(--app-raised)]"
+        onClick={handleSignOut}
+      >
+        <LogOut size={15} strokeWidth={1.5} />
+        Sign out
+      </button>
     </div>
   );
 };

@@ -12,13 +12,19 @@ import FavoritesPage from "./pages/FavoritesPage";
 import ArchivePage from "./pages/ArchivePage";
 import TagsPage from "./pages/TagsPage";
 import HomePage from "./pages/HomePage";
+import SketchPage from "./pages/SketchPage";
+import TasksPage from "./pages/TasksPage";
+import TemplatesPage from "./pages/TemplatesPage";
+import WelcomePage from "./pages/WelcomePage";
 import FolderPage from "./pages/FolderPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 import ResponsiveLayout from "@/app/layouts/ResponsiveLayout";
+import RouteAccessibility from "@/components/RouteAccessibility";
 
 const RootLayout = () => (
   <Provider>
+    <RouteAccessibility />
     <Outlet />
   </Provider>
 );
@@ -49,6 +55,10 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: "/home", element: <HomePage /> },
+          { path: "/tasks", element: <TasksPage /> },
+          { path: "/sketch", element: <SketchPage /> },
+          { path: "/templates", element: <TemplatesPage /> },
+          { path: "/welcome", element: <WelcomePage /> },
           { path: "/folders", element: <FolderPage /> },
           { path: "/notes", element: <NotesPage /> },
           { path: "/notes/:id", element: <NoteDetailsPage /> },

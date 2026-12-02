@@ -4,6 +4,81 @@ import { expect, sampleNote, test } from "./fixtures";
 const noteTitle = (page: Page) =>
   page.getByRole("textbox", { name: /note title/i }).or(page.getByPlaceholder(/untitled note/i));
 
+test("opens the account card and follows its settings link", async ({ page, api }, testInfo) => {
+  await api.signIn(page);
+  await page.goto("/home");
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByText("writer@example.test", { exact: true })).toBeVisible();
+  await testInfo.attach("account-card", { body: await page.screenshot(), contentType: "image/png" });
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+});
+
+test("saves a font with one note and preserves offline font changes", async ({ page, api, context }, testInfo) => {
+  api.notes = [sampleNote("Another note")];
+  await api.signIn(page);
+  await page.goto("/create");
+  const picker = page.getByRole("combobox", { name: "Note font" });
+  await picker.selectOption("georgia");
+  await noteTitle(page).fill("Font study");
+  const body = page.getByRole("textbox", { name: "Note content" });
+  await body.fill("Keep this paragraph.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/notes\/created-2$/);
+  await expect(picker).toHaveValue("georgia");
+  await expect(body).toHaveCSS("font-family", /Georgia/);
+  await testInfo.attach("note-editor", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+  await context.setOffline(true);
+  try {
+    await picker.selectOption("mono");
+    await expect(page.getByRole("status").filter({ hasText: "Saved on this device" })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect.poll(() => api.notes[1].content).toContain('data-note-font="mono"');
+  await page.reload();
+  await expect(picker).toHaveValue("mono");
+  await expect(body).toHaveText("Keep this paragraph.");
+  await page.goto("/notes/sample-note");
+  await expect(picker).toHaveValue("inter");
+});
+
+test("shows readable excerpts and checklist states in the notes grid", async ({ page, api }, testInfo) => {
+  api.notes = [
+    { ...sampleNote("Studio visit", "<p>Light &amp; colour in the print studio.</p>"), tags: [{ id: 1, name: "Design" }] },
+    sampleNote("Before the review", '<ul data-type="taskList"><li><input type="checkbox" checked><p>Gather references</p></li><li><input type="checkbox"><p>Share sketches</p></li></ul>', "review"),
+  ];
+  await api.signIn(page);
+  await page.goto("/notes");
+  await expect(page.getByText("Light & colour in the print studio.")).toBeVisible();
+  await expect(page.getByText("#Design")).toBeVisible();
+  await expect(page.getByText("Gather references")).toHaveCSS("text-decoration-line", "line-through");
+  await expect(page.getByText("Share sketches")).toHaveCSS("text-decoration-line", "none");
+  const sidebar = page.getByRole("navigation", { name: "Main navigation" });
+  if (await sidebar.isVisible()) {
+    await expect(sidebar.getByRole("link", { name: "All notes" })).toHaveCSS("box-shadow", "none");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await testInfo.attach("notes-grid", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+});
+
+test("resumes the featured note from the home workspace", async ({ page, api }, testInfo) => {
+  api.notes = [
+    sampleNote("Sketchbook for a quieter interface", "<p>Notes from the first design review.</p>"),
+    sampleNote("Reading list", "<p>Books to come back to this winter.</p>", "reading-list"),
+  ];
+  await api.signIn(page);
+  await page.goto("/home");
+  const resume = page.getByRole("button", { name: "Resume note" });
+  await expect(resume).toBeVisible();
+  await expect(resume).toHaveCSS("color", "rgb(25, 26, 35)");
+  await expect(page.getByRole("heading", { name: /^Recent / })).toHaveText(["Recent notes", "Recent folders"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await testInfo.attach("home", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+  await resume.click();
+  await expect(noteTitle(page)).toHaveValue("Sketchbook for a quieter interface");
+});
+
 test("creates, opens, and deletes a note from the notes list", async ({ page, api }) => {
   await api.signIn(page);
   await page.goto("/notes");
@@ -88,7 +163,7 @@ test("opens and dismisses the command palette with keyboard focus returned", asy
   api.notes = [sampleNote("Workshop notes")];
   await page.goto("/notes");
 
-  const trigger = page.getByRole("button", { name: /^(commands|open command palette)/i });
+  const trigger = page.getByRole("button", { name: /^(search notes and commands|open command palette)/i });
   const palette = page.getByRole("dialog", { name: /command palette/i });
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -106,9 +181,10 @@ test("shows additional destinations in mobile navigation", async ({ page, api },
 
   await page.getByRole("button", { name: "More", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "More", exact: true });
-  for (const destination of ["Folders", "Tags", "Archive", "Settings"]) {
+  for (const destination of ["Folders", "Tags", "Archive", "Templates", "Sketch", "Tasks"]) {
     await expect(menu.getByRole("link", { name: destination, exact: true })).toBeVisible();
   }
+  await expect(menu.getByRole("link", { name: "Settings" })).toHaveCount(0);
   await menu.getByRole("link", { name: "Folders", exact: true }).click();
   await expect(page).toHaveURL(/\/folders$/);
   await expect(menu).toBeHidden();

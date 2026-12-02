@@ -1,5 +1,7 @@
+import { primaryButton } from "@/styles/buttons";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useFolders } from "@/hooks/useFolder";
 import { Plus, Loader2, NotebookText } from "lucide-react";
 
 import NoteCard from "@/components/notes/NoteCard";
@@ -15,6 +17,11 @@ const GRID_COLS = {
 
 const NotesPage = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const folderId = params.get("folder");
+  const { data: folders } = useFolders();
+  const folder = folders?.find(item => item.id === folderId);
+  const newNotePath = folderId ? "/create?folder=" + encodeURIComponent(folderId) : "/create";
   const { search, filters } = useNoteFilters();
   const { data: allNotes = [], isLoading } = useNotes(
     search || filters.tagId !== undefined
@@ -26,21 +33,22 @@ const NotesPage = () => {
   );
   const { compactMode, gridLayout } = useAppearance();
 
-  const notes = filters.pinned ? allNotes.filter((n) => n.isPinned) : allNotes;
+  const notes = allNotes.filter(note => (!filters.pinned || note.isPinned) && (!folderId || note.folderId === folderId));
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-32">
+    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--app-text)]">All Notes</h1>
+          {folderId && <Link to="/folders" className="text-sm text-[var(--app-focus)] underline">Folders</Link>}
+          <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">{folderId ? folder?.name ?? "Folder notes" : "All Notes"}</h1>
           <p className="text-sm text-[var(--app-muted)] mt-0.5">
             {notes.length} note{notes.length !== 1 ? "s" : ""}
           </p>
         </div>
         <button
-          className="primary-button flex items-center gap-1.5 px-4 py-2 text-sm cursor-pointer"
+          className={primaryButton + " flex items-center gap-1.5 px-4 py-2 text-sm cursor-pointer"}
           type="button"
-          onClick={() => navigate("/create")}
+          onClick={() => navigate(newNotePath)}
         >
           <Plus size={15} strokeWidth={2} />
           New note
@@ -75,7 +83,7 @@ const NotesPage = () => {
             <button
               className="mt-4 text-[var(--app-positive)] text-sm font-medium hover:underline"
               type="button"
-              onClick={() => navigate("/create")}
+              onClick={() => navigate(newNotePath)}
             >
               Create your first note →
             </button>
@@ -96,7 +104,7 @@ const NotesPage = () => {
 
             >
               <NoteCard
-                color={hashColor(note.title)}
+                color={hashColor(note.id)}
                 content={note.content ?? ""}
                 isFavorite={note.isFavorite}
                 isPinned={note.isPinned}

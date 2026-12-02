@@ -1,8 +1,13 @@
-import { useId } from "react";
+import { noteFonts, readNoteDocument } from "@/lib/noteDocument";
+import { SpiralNotebook } from "trazo-stickers";
+import { useMemo } from "react";
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
 import {
   Archive,
   ArchiveRestore,
+  CheckSquare,
+  Clock3,
+  Square,
   MoreHorizontalIcon,
   Pencil,
   Pin,
@@ -19,6 +24,7 @@ import {
 } from "@/hooks/mutations/useNoteActions";
 import { useToggleFavorite } from "@/hooks/useFavorites";
 import type { Tag } from "@/types";
+import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 
 interface NoteCardProps {
   noteId: string;
@@ -41,7 +47,25 @@ function timeAgo(iso: string): string {
   const hours = Math.floor(minutes / 60);
 
   if (hours < 24) return hours + "h ago";
-  return Math.floor(hours / 24) + "d ago";
+  if (hours < 168) return Math.floor(hours / 24) + "d ago";
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function readPreview(content: string) {
+  const template = document.createElement("template");
+  const { font, html } = readNoteDocument(content);
+  const spaced = html.replace(/<\/(p|li|h[23]|div)>|<br\s*\/?>/gi, "$& ");
+  template.innerHTML = sanitizeNoteHtml(spaced);
+  const fragment = template.content;
+  const first = fragment.firstElementChild;
+  const tasks = first?.matches('ul[data-type="taskList"]')
+    ? Array.from(first.children).slice(0, 2).map(item => ({
+        label: item.textContent?.trim() || "Untitled task",
+        checked: Boolean(item.querySelector("input[checked]")),
+      }))
+    : [];
+  const sketch = fragment.querySelector<HTMLImageElement>('img[alt="Sketch"][src^="data:image/"]')?.getAttribute("src");
+  return { font, tasks, sketch, text: fragment.textContent?.replace(/\s+/g, " ").trim() };
 }
 
 const NoteCard: React.FC<NoteCardProps> = ({
@@ -55,7 +79,6 @@ const NoteCard: React.FC<NoteCardProps> = ({
   isArchived = false,
   updatedAt,
 }) => {
-  const titleId = useId();
   const navigate = useNavigate();
   const { mutate: deleteNote } = useDeleteNote();
   const { mutate: archiveNote } = useArchiveNote();
@@ -64,41 +87,46 @@ const NoteCard: React.FC<NoteCardProps> = ({
   const notePath = "/notes/" + noteId;
   const noteTitle = title.trim() || "Untitled note";
   const tag = tags?.[0]?.name;
-  const plainText = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const preview = useMemo(() => readPreview(content), [content]);
   const FavoriteAction = isFavorite ? StarOff : Star;
   const ArchiveAction = isArchived ? ArchiveRestore : Archive;
 
   return (
     <article
-      className="relative min-w-0 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[var(--app-control)]"
+      className="relative h-full min-w-0 rounded-2xl border border-[var(--app-control)] bg-[var(--app-surface)] shadow-[0_2px_0_var(--app-border)] transition-shadow hover:shadow-md focus-within:border-[var(--app-focus)]"
       data-note-tone={color}
     >
-      <Link
-        aria-labelledby={titleId}
-        className="flex min-h-56 flex-col gap-3 rounded-[var(--app-radius-card)] p-4"
-        to={notePath}
-      >
-        <p className="h-6 truncate pr-[5.5rem] text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--app-muted)]">
-          {tag ? "#" + tag : "Note"}
-        </p>
+      <div className="flex h-full min-h-52 flex-col rounded-2xl px-5 pb-3 pt-4">
+        <span aria-hidden="true" className={`inline-flex h-9 w-12 items-center justify-center rounded-t-lg rounded-br-lg ${color}`}>
+          <SpiralNotebook size={32} rotate={-7} />
+        </span>
         <h3
-          className="line-clamp-2 break-words text-lg font-semibold tracking-[-0.02em] text-[var(--app-text)]"
-          id={titleId}
+          className={noteFonts[preview.font].className + " mt-3 line-clamp-2 break-words text-2xl leading-tight font-semibold tracking-[-0.02em] text-[var(--app-text)]"}
         >
-          {noteTitle}
+          <Link to={notePath} className="after:absolute after:inset-0 after:rounded-2xl">{noteTitle}</Link>
         </h3>
-        <p className="line-clamp-3 break-words text-sm leading-6 text-[var(--app-muted)]">
-          {plainText || "No preview yet."}
-        </p>
-        {updatedAt && (
-          <time
-            className="mt-auto border-t border-[var(--app-rule)] pt-3 text-xs text-[var(--app-muted)]"
-            dateTime={updatedAt}
-          >
-            Updated {timeAgo(updatedAt)}
-          </time>
-        )}
-      </Link>
+        <div className={noteFonts[preview.font].className + " my-3 min-h-12 bg-[repeating-linear-gradient(transparent_0_23px,var(--app-rule)_23px_24px)] text-sm leading-6 text-[var(--app-muted)]"}>
+          {preview.tasks.length ? preview.tasks.map((task, index) => {
+            const Mark = task.checked ? CheckSquare : Square;
+            return (
+              <div key={index} className="flex items-center gap-2">
+                <Mark aria-label={task.checked ? "Completed" : "Open task"} size={14} className="shrink-0" />
+                <span className={task.checked ? "truncate line-through" : "truncate"}>{task.label}</span>
+              </div>
+            );
+          }) : preview.sketch ? (
+            <img src={preview.sketch} alt="Sketch preview" loading="lazy" className="h-24 w-full rounded-lg bg-white object-contain" />
+          ) : <p className="line-clamp-2 break-words">{preview.text}</p>}
+        </div>
+        <div className="mt-auto flex min-h-7 items-center justify-between gap-2 text-xs text-[var(--app-muted)]">
+          {updatedAt && (
+            <time dateTime={updatedAt} title={new Date(updatedAt).toLocaleString()} className="flex shrink-0 items-center gap-1.5">
+              <Clock3 aria-hidden="true" size={13} /><span className="sr-only">Updated </span>{timeAgo(updatedAt)}
+            </time>
+          )}
+          {tag && <span className="truncate rounded-md bg-[var(--app-raised)] px-2 py-1">#{tag}</span>}
+        </div>
+      </div>
       <div className="absolute right-2.5 top-2 flex items-center gap-1 text-[var(--app-muted)]">
         {isPinned && <Pin aria-label="Pinned" size={14} strokeWidth={1.5} />}
         {isFavorite && <Star aria-label="Favourite" size={14} strokeWidth={1.5} />}
@@ -109,7 +137,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
           <DropdownTrigger>
             <button
               aria-label="Note options"
-              className="grid size-10 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
+              className="grid size-11 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
               type="button"
             >
               <MoreHorizontalIcon aria-hidden="true" size={18} strokeWidth={1.5} />

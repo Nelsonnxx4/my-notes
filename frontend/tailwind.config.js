@@ -25,10 +25,12 @@ export default {
         Text: "#111827",
       },
       colors: {
-        primary: "#7c3aed",
+        primary: "#10b981",
+        ink: "#191a23",
+        paper: "#f3f3f3",
       },
       fontFamily: {
-        sans: ["Raleway", "Roboto", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "sans-serif"],
       },
     },
   },

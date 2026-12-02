@@ -1,3 +1,4 @@
+import { noteFonts, type NoteFont } from "@/lib/noteDocument";
 import type { Editor } from "@tiptap/react";
 
 import {
@@ -15,6 +16,8 @@ import Tooltip from "@/components/Tooltip";
 
 interface EditorToolbarProps {
   editor: Editor | null;
+  font: NoteFont;
+  onFontChange: (font: NoteFont) => void;
 }
 
 interface Tool {
@@ -63,7 +66,7 @@ const tools: Tool[] = [
   },
 ];
 
-const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
+const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChange }) => {
   if (!editor) return null;
 
   const setLink = () => {
@@ -79,15 +82,19 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
     const url = window.prompt("Paste an image URL (https only)", "https://");
 
     if (!url || !/^https:\/\//i.test(url)) return;
-    editor.chain().focus().setImage({ src: url, alt: "" }).run();
+    const alt = window.prompt("Describe the image for readers who cannot see it. Leave blank for a decorative image.", "");
+    if (alt !== null) editor.chain().focus().setImage({ src: url, alt }).run();
   };
 
   return (
     <div
       aria-label="Formatting controls"
-      className="workspace-editor-toolbar fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[var(--app-radius-card)] border border-[var(--app-control)] p-1.5"
+      className="sticky top-14 z-30 mb-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm"
       role="toolbar"
     >
+      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] px-2 text-sm text-[var(--app-text)]">
+        {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
+      </select>
       {tools.map(({ label, icon: Icon, active, execute }) => {
         const isActive = active(editor);
 
