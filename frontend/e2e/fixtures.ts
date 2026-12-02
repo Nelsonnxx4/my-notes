@@ -5,6 +5,13 @@ const user = { id: "browser-user", email: "writer@example.test" };
 const token = "browser-test-session";
 const code = "123456";
 
+export const googleScriptUrl = "https://accounts.google.com/gsi/client";
+const googleScript = `window.google = { accounts: { oauth2: {
+  initTokenClient({ callback }) {
+    return { requestAccessToken() { callback({ access_token: "browser-google-token" }); } };
+  }
+} } };`;
+
 export function sampleNote(title: string, content = "<p>Draft body</p>", id = "sample-note"): Note {
   return {
     id,
@@ -56,6 +63,11 @@ class TestApi {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const method = request.method();
+    if (method === "POST" && path === "/api/auth/google") {
+      const valid = request.postDataJSON().accessToken === "browser-google-token";
+      await route.fulfill(valid ? { json: { user, token } } : { status: 400, json: { message: "Invalid Google credentials." } });
+      return;
+    }
     if (method === "POST" && path === "/api/auth/email-code") {
       const body = request.postDataJSON() as { email: string };
       this.codeRequests.push(body.email);
@@ -167,6 +179,7 @@ class TestApi {
 export const test = base.extend<{ api: TestApi }>({
   api: [async ({ context }, use) => {
     const api = new TestApi();
+    await context.route(googleScriptUrl, route => route.fulfill({ contentType: "application/javascript", body: googleScript }));
     await context.route((url) => url.pathname.startsWith("/api/"), (route) => api.handle(route));
     await use(api);
   }, { auto: true }],

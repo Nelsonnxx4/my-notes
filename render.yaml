@@ -5,7 +5,7 @@ services:
     rootDir: backend
     buildCommand: if [ -d backend ]; then cd backend; fi && npm install --include=dev && npx prisma generate && npm run build
     startCommand: if [ -d backend ]; then cd backend; fi && npm start
-    healthCheckPath: /
+    healthCheckPath: /readyz
     envVars:
       - key: NODE_VERSION
         value: 20.19.0

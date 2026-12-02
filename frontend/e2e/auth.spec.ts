@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, googleScriptUrl, test } from "./fixtures";
 
 const email = "writer@example.test";
 
@@ -35,7 +35,42 @@ test("requires sign-in before showing notes and redirects direct passcode visits
   await expect(page).toHaveURL(/\/auth\/login$/);
   await page.goto("/auth/verify");
   await expect(page).toHaveURL(/\/auth\/login$/);
-  await expect(page.getByRole("button", { name: /continue with google/i })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /continue with google/i })).toBeEnabled();
+});
+
+test("enables Google after initialization and signs in on the first click", async ({ page }) => {
+  let releaseScript!: () => void;
+  const gate = new Promise<void>(resolve => { releaseScript = resolve; });
+  await page.route(googleScriptUrl, async route => { await gate; await route.fallback(); });
+  await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  try {
+    await expect(google).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Next" })).toBeEnabled();
+  } finally {
+    releaseScript();
+  }
+  await expect(google).toBeEnabled();
+  await google.click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
+});
+
+test("can retry a failed Google script without losing the email draft", async ({ page }) => {
+  await page.route(googleScriptUrl, route => route.abort(), { times: 1 });
+  await page.goto("/auth/signup");
+  await expect(page.getByText("Google sign-in couldn’t load.", { exact: false })).toBeVisible();
+  const address = page.getByRole("textbox", { name: "Email address" });
+  await address.fill(email);
+  await expect(page.getByRole("button", { name: "Next" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+  await page.getByRole("button", { name: "Retry Google sign-in" }).click();
+  await expect(address).toHaveValue(email);
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toBeEnabled();
+  await google.click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("signs in using a passcode and supports requesting a replacement", async ({ page, api }) => {

@@ -23,9 +23,9 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
   ],
   webServer: {
-    command: "npm run build && npm run preview -- --host 127.0.0.1 --port 5186 --strictPort",
+    command: "npm run build -- --outDir node_modules/.cache/playwright-dist && npm run preview -- --outDir node_modules/.cache/playwright-dist --host 127.0.0.1 --port 5186 --strictPort",
     url: baseURL,
-    env: { VITE_API_URL: "/api", VITE_GOOGLE_CLIENT_ID: "" },
+    env: { VITE_API_URL: "/api", VITE_GOOGLE_CLIENT_ID: "browser-test-client" },
     reuseExistingServer: false,
     timeout: 300_000,
   },

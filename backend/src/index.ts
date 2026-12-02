@@ -101,6 +101,11 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 if (process.env.NODE_ENV !== "test") {
+	const missingAuthSettings = ["JWT_SECRET", "REDIS_URL", "RESEND_API_KEY", "AUTH_EMAIL_FROM"]
+		.filter((key) => !process.env[key]?.trim());
+	if (missingAuthSettings.length) {
+		console.warn("Email sign-in is missing configuration: " + missingAuthSettings.join(", "));
+	}
 	app.listen(PORT, () => {
 		console.log(`🚀 Server running on port ${PORT}`);
 	});
