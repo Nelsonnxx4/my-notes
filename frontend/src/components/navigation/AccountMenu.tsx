@@ -60,7 +60,10 @@ export default function AccountMenu({
     >
       <span
         aria-hidden="true"
-        className={"pointer-events-none absolute top-1/2 -translate-y-1/2 " + (compact ? "left-1.5" : "left-2")}
+        className={
+          "pointer-events-none absolute top-1/2 -translate-y-1/2 " +
+          (compact ? "left-1.5" : "left-2")
+        }
       >
         {avatar}
       </span>

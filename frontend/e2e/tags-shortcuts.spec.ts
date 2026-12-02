@@ -1,6 +1,9 @@
 import { expect, sampleNote, test } from "./fixtures";
 
-test("favorites, archives, restores, and unfavorites a note", async ({ page, api }) => {
+test("favorites, archives, restores, and unfavorites a note", async ({
+  page,
+  api,
+}) => {
   api.notes = [sampleNote("Interview notes")];
   await api.signIn(page);
   const note = page.getByRole("link", { name: "Interview notes", exact: true });

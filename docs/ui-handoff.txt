@@ -2,10 +2,11 @@ Not-lify frontend handoff
 30 November 2026
 
 Stopping point
-The Tailwind migration is implemented in the local working tree on main.
-The production build was previewed locally. Port 4173 was reachable when
-this handoff was saved. The next step is the user's visual review.
-Open http://127.0.0.1:4173/ on this machine.
+Open http://127.0.0.1:4174/demo on this machine for the signed-in workspace.
+This local preview uses sample data held in memory by the preview server.
+Click the avatar for Settings, Help (keyboard shortcuts), and Sign out.
+In a new or saved note, choose Add tag to find, create, or remove tags.
+The workspace also includes folders, tasks, templates, sketch, and welcome.
 
 Design decisions
 Use the project's Accent200 (#10B981) for primary actions, #191A23 for ink,
@@ -21,11 +22,14 @@ reading order. The linked AdiKodez X post was unavailable for comparison.
 
 Verification
 The production build succeeded. All 14 frontend unit tests passed.
-Playwright reported 30 passes and two platform-specific skips across
-desktop Chromium and mobile WebKit. Both home screenshots were inspected.
-Coverage included opening the featured note, changing theme, keyboard
-navigation, note creation and deletion, and syncing offline edits.
-Browser tests used a mocked API. Live Google sign-in remains unverified.
+All nine backend tests passed. The browser suite passed 62 tests across
+desktop Chromium and mobile WebKit, with two platform-specific skips.
+It uses a mocked API and covers editor tags, offline sync,
+account actions, keyboard shortcuts, templates, tasks, sketch and welcome.
+Local axe scans of 17 screens found no A/AA rule violations or horizontal
+overflow at 1280px in light mode and 320px in dark mode. Full accessibility
+conformance needs manual assistive technology testing. Live Google sign-in
+and email delivery remain unverified.
 
 To reproduce from the repository root in PowerShell
   cd frontend
@@ -43,6 +47,6 @@ frontend/playwright-report/index.html and select the test named
 
 Repository state
 The redesign and this handoff are saved locally as uncommitted changes.
-HEAD at handoff was 3d80328 (Google sign-in transaction fix).
+HEAD at handoff was 70168b2.
 backend/src/index.ts already had a separate formatting change before the
 UI work began. Keep that in mind when selecting files for a frontend commit.
