@@ -28,19 +28,19 @@ interface PaletteItem {
   run: () => void;
 }
 
-function noteText(html: string | null) {
+const noteText = (html: string | null) => {
   const node = document.createElement("div");
 
   node.innerHTML = sanitizeNoteHtml(html ?? "");
 
   return node.textContent?.replace(/\s+/g, " ").trim() ?? "";
-}
+};
 
-export default function CommandPalette() {
+const CommandPalette = () => {
   const navigate = useNavigate();
-  const { data: notes = [] } = useNotes();
   const { flush, state, pendingCount } = useSyncStatus();
   const [isOpen, setIsOpen] = useState(false);
+  const { data: notes = [] } = useNotes(undefined, isOpen);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpTrigger = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
@@ -188,7 +188,7 @@ export default function CommandPalette() {
           aria-autocomplete="list"
           aria-controls={listboxId}
           aria-expanded={isOpen}
-          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-sm text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-faint)]"
+          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-faint)] min-[1101px]:text-sm"
           id="command-search"
           placeholder="Search notes or run a command"
           role="combobox"
@@ -214,7 +214,7 @@ export default function CommandPalette() {
         />
         <button
           aria-label="Close command palette"
-          className="grid size-10 shrink-0 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
+          className="grid size-11 shrink-0 place-items-center rounded-[var(--app-radius-control)] hover:bg-[var(--app-raised)]"
           type="button"
           onClick={close}
         >
@@ -274,4 +274,6 @@ export default function CommandPalette() {
     </WorkspaceDialog>
     </>
   );
-}
+};
+
+export default CommandPalette;

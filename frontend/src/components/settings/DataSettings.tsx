@@ -8,13 +8,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { deleteNote } from "@/api/notes.api";
 
-function stripHtml(html: string): string {
+const stripHtml = (html: string): string => {
   return (
     new DOMParser().parseFromString(html, "text/html").body.textContent ?? ""
   );
-}
+};
 
-function noteToMarkdown(note: Note): string {
+const noteToMarkdown = (note: Note): string => {
   const title = `# ${note.title}`;
   const tags =
     note.tags && note.tags.length > 0
@@ -24,9 +24,9 @@ function noteToMarkdown(note: Note): string {
   const updated = `_Updated: ${new Date(note.updatedAt).toLocaleString()}_`;
 
   return [title, tags, body, updated].filter(Boolean).join("\n\n");
-}
+};
 
-function download(filename: string, content: string, mime: string) {
+const download = (filename: string, content: string, mime: string) => {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -35,7 +35,7 @@ function download(filename: string, content: string, mime: string) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
+};
 
 const DataSettings = () => {
   const { data: notes = [], isLoading } = useNotes();
@@ -43,21 +43,21 @@ const DataSettings = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  function exportMarkdown() {
+  const exportMarkdown = () => {
     const content = notes.map(noteToMarkdown).join("\n\n---\n\n");
 
     download("my-notes.md", content, "text/markdown");
-  }
+  };
 
-  function exportText() {
+  const exportText = () => {
     const content = notes
       .map((n) => `${n.title}\n\n${stripHtml(n.content ?? "")}`)
       .join("\n\n---\n\n");
 
     download("my-notes.txt", content, "text/plain");
-  }
+  };
 
-  function exportJson() {
+  const exportJson = () => {
     const payload = notes.map((n) => ({
       id: n.id,
       title: n.title,
@@ -75,9 +75,9 @@ const DataSettings = () => {
       JSON.stringify(payload, null, 2),
       "application/json",
     );
-  }
+  };
 
-  async function handleDeleteAll() {
+  const handleDeleteAll = async () => {
     setDeleting(true);
     try {
       await Promise.all(notes.map((n) => deleteNote(n.id)));
@@ -86,7 +86,7 @@ const DataSettings = () => {
       setDeleting(false);
       setShowConfirm(false);
     }
-  }
+  };
 
   const exportOptions = [
     { fmt: "Markdown (.md)", desc: "Best for most apps", fn: exportMarkdown },

@@ -23,13 +23,13 @@ const groups = [
   },
 ];
 
-export default function ShortcutHelp({
+const ShortcutHelp = ({
   isOpen,
   onClose,
 }: {
   isOpen: boolean;
   onClose: () => void;
-}) {
+}) => {
   return (
     <WorkspaceDialog
       isOpen={isOpen}
@@ -76,4 +76,6 @@ export default function ShortcutHelp({
       </div>
     </WorkspaceDialog>
   );
-}
+};
+
+export default ShortcutHelp;

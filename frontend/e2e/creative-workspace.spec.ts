@@ -6,9 +6,9 @@ test("browses templates and starts editable notes from either picker", async ({
 }) => {
   await api.signIn(page);
   await page.goto("/templates");
-  await expect(page.getByRole("article")).toHaveCount(6);
+  await expect(page.getByRole("article")).toHaveCount(15);
   await page.getByRole("button", { name: "Work", exact: true }).click();
-  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("article")).toHaveCount(5);
   await page.getByRole("button", { name: "Select template" }).first().click();
   const modal = page.getByRole("dialog", { name: "Select template" });
   await modal.getByRole("button", { name: "School", exact: true }).click();

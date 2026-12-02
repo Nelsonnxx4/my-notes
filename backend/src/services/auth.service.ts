@@ -10,7 +10,7 @@ const safeUserFields = { id: true, email: true, createdAt: true } as const;
 export const accountFields = { ...safeUserFields, googleId: true } as const;
 type UserStore = Pick<Prisma.TransactionClient, "user">;
 
-export async function loginUser({ email, password }: LoginDTO) {
+export const loginUser = async ({ email, password }: LoginDTO) => {
 	const user = await prisma.user.findUnique({ where: { email } });
 
 	if (!user || !await bcrypt.compare(password, user.password)) {
@@ -18,9 +18,9 @@ export async function loginUser({ email, password }: LoginDTO) {
 	}
 
 	return issueSession(user);
-}
+};
 
-export async function findEmailAccount(db: UserStore, email: string) {
+export const findEmailAccount = async (db: UserStore, email: string) => {
 	const matches = await db.user.findMany({
 		where: { email: { equals: email, mode: "insensitive" } },
 		select: accountFields,
@@ -31,23 +31,31 @@ export async function findEmailAccount(db: UserStore, email: string) {
 	}
 
 	return matches[0] ?? null;
-}
+};
 
-export async function createEmailAccount(db: UserStore, email: string, googleId?: string) {
+export const resolveEmailAccount = async (db: UserStore, email: string, googleId?: string) => {
+	const existing = await findEmailAccount(db, email);
+	if (existing) return { user: existing, isNewAccount: false };
+
 	const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
-	return db.user.upsert({
-		where: { email },
-		update: { email },
-		create: { email, password, googleId },
+	const [created] = await db.user.createManyAndReturn({
+		data: [{ email, password, googleId }],
+		skipDuplicates: true,
 		select: accountFields,
 	});
-}
+	if (created) return { user: created, isNewAccount: true };
+	const user = await findEmailAccount(db, email) ?? (googleId
+		? await db.user.findUnique({ where: { googleId }, select: accountFields })
+		: null);
+	if (!user) throw new HttpError(409, "Please try signing in again.");
+	return { user, isNewAccount: false };
+};
 
-export async function signInWithVerifiedEmail(email: string) {
-	const user = await findEmailAccount(prisma, email) ?? await createEmailAccount(prisma, email);
-	return issueSession(user);
-}
+export const signInWithVerifiedEmail = async (email: string) => {
+	const { user, isNewAccount } = await resolveEmailAccount(prisma, email);
+	return { ...issueSession(user), isNewAccount };
+};
 
-export function getUserById(id: string) {
+export const getUserById = (id: string) => {
 	return prisma.user.findUnique({ where: { id }, select: safeUserFields });
-}
+};

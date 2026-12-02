@@ -6,7 +6,7 @@ const sizes: { id: FontSize; label: string }[] = [
   { id: "sm", label: "Small" }, { id: "md", label: "Medium" }, { id: "lg", label: "Large" },
 ];
 
-function ThemePreview({ dark }: { dark: boolean }) {
+const ThemePreview = ({ dark }: { dark: boolean }) => {
   return (
     <span aria-hidden="true" className={"mt-2 flex aspect-[1.85] overflow-hidden rounded-md border " + (dark ? "border-[#3d3e46] bg-ink" : "border-[#d7dbd8] bg-paper")}>
       <span className={"flex w-[27%] flex-col gap-1.5 px-[5%] py-[7%] " + (dark ? "bg-[#2c2d35] text-[#6e707a]" : "bg-white text-[#c8cdca]")}>
@@ -19,14 +19,14 @@ function ThemePreview({ dark }: { dark: boolean }) {
       </span>
     </span>
   );
-}
+};
 
-export default function AppearanceSettings({ editor }: { editor: boolean }) {
+const AppearanceSettings = ({ editor }: { editor: boolean }) => {
   const appearance = useAppearance();
 
-  function themeRadio(id: Theme) {
+  const themeRadio = (id: Theme) => {
     return <input type="radio" name="workspace-theme" checked={appearance.theme === id} onChange={() => appearance.setTheme(id)} className="size-4 shrink-0 accent-[var(--app-focus)]" />;
-  }
+  };
 
   if (editor) return (
     <>
@@ -69,4 +69,6 @@ export default function AppearanceSettings({ editor }: { editor: boolean }) {
       </SettingField>
     </>
   );
-}
+};
+
+export default AppearanceSettings;

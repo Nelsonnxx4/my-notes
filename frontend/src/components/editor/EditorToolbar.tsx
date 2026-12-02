@@ -89,10 +89,10 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
   return (
     <div
       aria-label="Formatting controls"
-      className="sticky top-14 z-30 mb-4 flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm"
+      className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 mb-2 flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm"
       role="toolbar"
     >
-      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] px-2 text-sm text-[var(--app-text)]">
+      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] px-2 text-sm text-[var(--app-text)] pointer-coarse:h-11 pointer-coarse:text-base">
         {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
       </select>
       {tools.map(({ label, icon: Icon, active, execute }) => {
@@ -103,7 +103,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
             <button
               aria-label={label}
               aria-pressed={isActive}
-              className={`grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] transition-colors ${
+              className={`grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] transition-colors pointer-coarse:size-11 ${
                 isActive
                   ? "bg-[var(--app-active)] text-[var(--app-text)]"
                   : "text-[var(--app-muted)] hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
@@ -124,7 +124,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
       <Tooltip label="Add link">
         <button
           aria-label="Add link"
-          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
+          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)] pointer-coarse:size-11"
           type="button"
           onClick={setLink}
           onMouseDown={(event) => event.preventDefault()}
@@ -135,7 +135,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
       <Tooltip label="Insert image">
         <button
           aria-label="Insert image from URL"
-          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
+          className="grid size-9 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] transition-colors hover:bg-[var(--app-raised)] hover:text-[var(--app-text)] pointer-coarse:size-11"
           type="button"
           onClick={insertImage}
           onMouseDown={(event) => event.preventDefault()}

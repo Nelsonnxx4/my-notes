@@ -1,7 +1,7 @@
 import { readNoteDocument, writeNoteDocument } from "./noteDocument";
 import { sanitizeNoteHtml } from "./sanitizeHtml";
 
-function taskDocument(content: string | null) {
+const taskDocument = (content: string | null) => {
   const { font, html } = readNoteDocument(content ?? "");
   const template = document.createElement("template");
   template.innerHTML = sanitizeNoteHtml(html);
@@ -11,9 +11,9 @@ function taskDocument(content: string | null) {
     ),
   ];
   return { template, items, font };
-}
+};
 
-export function listTasks(content: string | null) {
+export const listTasks = (content: string | null) => {
   if (!content?.includes("taskList")) return [];
   return taskDocument(content).items.map((item, index) => ({
     index,
@@ -30,7 +30,7 @@ export function listTasks(content: string | null) {
         ),
       ),
   }));
-}
+};
 
 export type TaskEdit =
   | { add: string }
@@ -38,7 +38,7 @@ export type TaskEdit =
   | { index: number; due: string }
   | { remove: number };
 
-export function editTasks(content: string | null, edit: TaskEdit) {
+export const editTasks = (content: string | null, edit: TaskEdit) => {
   const { template, items, font } = taskDocument(content);
   if ("add" in edit) {
     let list = template.content.querySelector('ul[data-type="taskList"]');
@@ -70,4 +70,4 @@ export function editTasks(content: string | null, edit: TaskEdit) {
       ?.toggleAttribute("checked", edit.checked);
   }
   return writeNoteDocument(font, template.innerHTML);
-}
+};

@@ -19,17 +19,17 @@ const acknowledged = new Map<string, string>();
 const keyFor = (userId: string, noteId: string) => JSON.stringify([userId, noteId]);
 let channel: BroadcastChannel | undefined;
 
-function getChannel() {
+const getChannel = () => {
   if (typeof BroadcastChannel === "undefined") return undefined;
   return channel ??= new BroadcastChannel(QUEUE_CHANGED_EVENT);
-}
+};
 
-function notifyQueueChanged(userId: string) {
+const notifyQueueChanged = (userId: string) => {
   getChannel()?.postMessage(userId);
   window.dispatchEvent(new CustomEvent(QUEUE_CHANGED_EVENT, { detail: userId }));
-}
+};
 
-function openDatabase(): Promise<IDBDatabase> {
+const openDatabase = (): Promise<IDBDatabase> => {
   return new Promise((resolve, reject) => {
     const request = window.indexedDB.open(DATABASE_NAME, 2);
     request.onerror = () => reject(request.error);
@@ -55,12 +55,12 @@ function openDatabase(): Promise<IDBDatabase> {
       resolve(request.result);
     };
   });
-}
+};
 
-async function transaction<T>(
+const transaction = async <T>(
   mode: IDBTransactionMode,
   action: (store: IDBObjectStore, result: (value: T) => void) => void,
-): Promise<T> {
+): Promise<T> => {
   const database = await openDatabase();
   try {
     return await new Promise<T>((resolve, reject) => {
@@ -73,9 +73,9 @@ async function transaction<T>(
   } finally {
     database.close();
   }
-}
+};
 
-export async function queueNoteUpdate(userId: string, noteId: string, payload: UpdateNotePayload) {
+export const queueNoteUpdate = async (userId: string, noteId: string, payload: UpdateNotePayload) => {
   const key = keyFor(userId, noteId);
   const draft = {
     userId, noteId, payload, updatedAt: Date.now(),
@@ -104,9 +104,9 @@ export async function queueNoteUpdate(userId: string, noteId: string, payload: U
   }
   notifyQueueChanged(userId);
   return result;
-}
+};
 
-export async function getQueuedNoteUpdates(userId: string): Promise<PendingNoteUpdate[]> {
+export const getQueuedNoteUpdates = async (userId: string): Promise<PendingNoteUpdate[]> => {
   let stored: PendingNoteUpdate[] = [];
   try {
     stored = await transaction("readonly", (store, finish) => {
@@ -129,9 +129,9 @@ export async function getQueuedNoteUpdates(userId: string): Promise<PendingNoteU
     });
   }
   return [...updates.values()].sort((a, b) => a.updatedAt - b.updatedAt);
-}
+};
 
-export async function acknowledgeNoteUpdate(draft: PendingNoteUpdate): Promise<void> {
+export const acknowledgeNoteUpdate = async (draft: PendingNoteUpdate): Promise<void> => {
   const { userId, noteId, revision, durable } = draft;
   const key = keyFor(userId, noteId);
   if (fallbackQueue.get(key)?.revision === revision) fallbackQueue.delete(key);
@@ -150,9 +150,9 @@ export async function acknowledgeNoteUpdate(draft: PendingNoteUpdate): Promise<v
     }
   }
   notifyQueueChanged(userId);
-}
+};
 
-export function listenForQueuedNoteChanges(userId: string, listener: () => void) {
+export const listenForQueuedNoteChanges = (userId: string, listener: () => void) => {
   const ownEvent = (event: Event) => {
     if ((event as CustomEvent<string>).detail === userId) listener();
   };
@@ -166,4 +166,4 @@ export function listenForQueuedNoteChanges(userId: string, listener: () => void)
     activeChannel?.removeEventListener("message", otherTab);
     window.removeEventListener(QUEUE_CHANGED_EVENT, ownEvent);
   };
-}
+};

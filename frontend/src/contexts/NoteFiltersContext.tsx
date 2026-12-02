@@ -21,7 +21,7 @@ interface NoteFiltersContextValue {
 
 const NoteFiltersContext = createContext<NoteFiltersContextValue | null>(null);
 
-export function NoteFiltersProvider({ children }: { children: ReactNode }) {
+export const NoteFiltersProvider = ({ children }: { children: ReactNode }) => {
   const [search, setSearchState] = useState("");
   const [filters, setFiltersState] = useState<NoteFilters>({});
 
@@ -39,11 +39,11 @@ export function NoteFiltersProvider({ children }: { children: ReactNode }) {
       {children}
     </NoteFiltersContext.Provider>
   );
-}
+};
 
-export function useNoteFilters() {
+export const useNoteFilters = () => {
   const ctx = useContext(NoteFiltersContext);
   if (!ctx)
     throw new Error("useNoteFilters must be used within NoteFiltersProvider");
   return ctx;
-}
+};

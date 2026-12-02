@@ -1,3 +1,5 @@
+import { BookStack } from "trazo-stickers";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Archive, Loader2 } from "lucide-react";
 
@@ -41,8 +43,9 @@ const ArchivePage: React.FC = () => {
         </div>
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center py-24 text-center">
-          <Archive className="text-[var(--app-faint)] mb-4" size={48} strokeWidth={1} />
+          <BookStack aria-hidden="true" className="mb-4 size-24" rotate={-6} />
           <p className="text-[var(--app-muted)] text-sm">No archived notes.</p>
+          <Link to="/notes" className="mt-3 text-sm font-semibold text-[var(--app-focus)] hover:underline">Choose a note to archive</Link>
         </div>
       ) : (
         <section

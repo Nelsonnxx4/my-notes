@@ -38,6 +38,36 @@ test("requires sign-in before showing notes and redirects direct passcode visits
   await expect(page.getByRole("button", { name: /continue with google/i })).toBeEnabled();
 });
 
+test("dismisses a failed login and returns focus to email", async ({ page, api }) => {
+  api.codeReply = { status: 500, json: { message: "Internal Server Error" } };
+  await page.goto("/auth/login");
+  const address = page.getByRole("textbox", { name: "Email address" });
+  await address.fill(email);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("alert")).toContainText("Could not send a passcode");
+  await page.getByRole("button", { name: "Dismiss sign-in error" }).click();
+  await expect(address).toBeFocused();
+  await expect(address).toHaveValue(email);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("welcomes new Google accounts even from login and skips returning accounts on signup", async ({ page, api }) => {
+  api.isNewAccount = true;
+  await page.goto("/auth/login");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  const dialog = page.getByRole("dialog", { name: "Welcome", exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(dialog.getByText("What will you use your notebook for?")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => localStorage.clear());
+  api.isNewAccount = false;
+  await page.goto("/auth/signup");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(dialog).toHaveCount(0);
+});
+
 test("enables Google after initialization and signs in on the first click", async ({ page }) => {
   let releaseScript!: () => void;
   const gate = new Promise<void>(resolve => { releaseScript = resolve; });
@@ -74,6 +104,7 @@ test("can retry a failed Google script without losing the email draft", async ({
 });
 
 test("signs in using a passcode and supports requesting a replacement", async ({ page, api }) => {
+  api.isNewAccount = true;
   api.resendAfter = 60;
   await page.clock.install();
   await page.goto("/auth/signup");

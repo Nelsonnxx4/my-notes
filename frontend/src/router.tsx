@@ -1,31 +1,35 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 
 import { Provider } from "./provider";
 import ProtectedRoute from "./pages/ProtectedRoute/ProtectedRoute";
-import AuthPage from "./pages/AuthPage";
-import VerifyEmailPage from "./pages/VerifyEmailPage";
-import NoteDetailsPage from "./pages/NoteDetailsPage";
-import SettingsPage from "./pages/SettingsPage";
-import CreateNotesPage from "./pages/CreateNotePage";
-import NotesPage from "./pages/NotesPage";
-import FavoritesPage from "./pages/FavoritesPage";
-import ArchivePage from "./pages/ArchivePage";
-import TagsPage from "./pages/TagsPage";
-import HomePage from "./pages/HomePage";
-import SketchPage from "./pages/SketchPage";
-import TasksPage from "./pages/TasksPage";
-import TemplatesPage from "./pages/TemplatesPage";
-import WelcomePage from "./pages/WelcomePage";
-import FolderPage from "./pages/FolderPage";
-import NotFoundPage from "./pages/NotFoundPage";
-
-import ResponsiveLayout from "@/app/layouts/ResponsiveLayout";
 import RouteAccessibility from "@/components/RouteAccessibility";
+import RouteLoading from "@/components/RouteLoading";
+
+const ResponsiveLayout = lazy(() => import("./app/layouts/ResponsiveLayout"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const NoteDetailsPage = lazy(() => import("./pages/NoteDetailsPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const CreateNotesPage = lazy(() => import("./pages/CreateNotePage"));
+const NotesPage = lazy(() => import("./pages/NotesPage"));
+const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
+const ArchivePage = lazy(() => import("./pages/ArchivePage"));
+const TagsPage = lazy(() => import("./pages/TagsPage"));
+const HomePage = lazy(() => import("./pages/HomePage"));
+const SketchPage = lazy(() => import("./pages/SketchPage"));
+const TasksPage = lazy(() => import("./pages/TasksPage"));
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
+const WelcomePage = lazy(() => import("./pages/WelcomePage"));
+const FolderPage = lazy(() => import("./pages/FolderPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 const RootLayout = () => (
   <Provider>
     <RouteAccessibility />
-    <Outlet />
+    <Suspense fallback={<RouteLoading fullScreen />}>
+      <Outlet />
+    </Suspense>
   </Provider>
 );
 

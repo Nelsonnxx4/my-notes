@@ -2,7 +2,7 @@ import { Check, CloudOff, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { useSyncStatus } from "@/contexts/SyncStatusContext";
 
-export default function SyncStatus() {
+const SyncStatus = () => {
   const { state, pendingCount, flush } = useSyncStatus();
   const config = {
     saved: { label: "Saved", icon: Check },
@@ -28,4 +28,6 @@ export default function SyncStatus() {
   ) : (
     <span className="px-2 py-1 text-xs text-[var(--app-muted)]">{status}</span>
   );
-}
+};
+
+export default SyncStatus;

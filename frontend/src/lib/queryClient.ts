@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
-export function createQueryClient() {
+export const createQueryClient = () => {
   return new QueryClient({
     defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
   });
-}
+};

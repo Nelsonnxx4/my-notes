@@ -3,19 +3,19 @@ const EVENT_NAME = "notlify:notes-changed";
 
 let channel: BroadcastChannel | null = null;
 
-function getChannel() {
+const getChannel = () => {
   if (typeof BroadcastChannel === "undefined") return null;
   channel ??= new BroadcastChannel(CHANNEL_NAME);
 
   return channel;
-}
+};
 
-export function broadcastNotesChanged() {
+export const broadcastNotesChanged = () => {
   getChannel()?.postMessage({ type: "notes-changed", sentAt: Date.now() });
   window.dispatchEvent(new Event(EVENT_NAME));
-}
+};
 
-export function listenForNoteChanges(listener: () => void) {
+export const listenForNoteChanges = (listener: () => void) => {
   const onMessage = () => listener();
   const activeChannel = getChannel();
   activeChannel?.addEventListener("message", onMessage);
@@ -25,4 +25,4 @@ export function listenForNoteChanges(listener: () => void) {
     activeChannel?.removeEventListener("message", onMessage);
     window.removeEventListener(EVENT_NAME, listener);
   };
-}
+};

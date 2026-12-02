@@ -19,7 +19,7 @@ const sections = [
 type Section = typeof sections[number]["id"];
 const navigationButton = "flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--app-focus)]";
 
-export default function SettingsPage() {
+const SettingsPage = () => {
   const { closeSettings } = useOutletContext<{ closeSettings: () => void }>();
   const location = useLocation();
   const [selected, setSelected] = useState<Section>(location.state?.section === "account" ? "account" : "application");
@@ -75,11 +75,13 @@ export default function SettingsPage() {
           </div>
         ) : (
           <div role="status" className="flex-1 px-6 py-10 text-sm">
-            <p className="font-semibold">No settings found</p>
+            <SpiralNotebook aria-hidden="true" size={56} className="mb-3" /><p className="font-semibold">No settings found</p>
             <button type="button" className="mt-2 min-h-11 text-[var(--app-focus)] underline" onClick={() => setSearch("")}>Clear search</button>
           </div>
         )}
       </div>
     </div>
   );
-}
+};
+
+export default SettingsPage;

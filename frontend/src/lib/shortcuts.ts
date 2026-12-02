@@ -9,9 +9,9 @@ export const workspaceShortcuts = {
   help: { label: "Show keyboard shortcuts", keys: [platformModifier, "/"] },
 } as const;
 
-export function workspaceShortcut(
+export const workspaceShortcut = (
   event: KeyboardEvent,
-): keyof typeof workspaceShortcuts | undefined {
+): keyof typeof workspaceShortcuts | undefined => {
   if (
     event.defaultPrevented ||
     event.repeat ||
@@ -36,4 +36,4 @@ export function workspaceShortcut(
     if (event.code === "KeyN") return "create";
     if (event.code === "KeyL") return "notes";
   }
-}
+};

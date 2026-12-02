@@ -7,7 +7,7 @@ export const noteFonts = {
 export type NoteFont = keyof typeof noteFonts;
 
 // Font is document formatting. Older notes contain only the editor's HTML.
-export function readNoteDocument(content: string) {
+export const readNoteDocument = (content: string) => {
   for (const font of ["georgia", "mono"] as const) {
     const opening = '<div data-note-font="' + font + '">';
     if (content.startsWith(opening) && content.endsWith("</div>")) {
@@ -15,10 +15,10 @@ export function readNoteDocument(content: string) {
     }
   }
   return { font: "inter" as const, html: content };
-}
+};
 
-export function writeNoteDocument(font: NoteFont, html: string) {
+export const writeNoteDocument = (font: NoteFont, html: string) => {
   return font === "inter"
     ? html
     : '<div data-note-font="' + font + '">' + html + "</div>";
-}
+};

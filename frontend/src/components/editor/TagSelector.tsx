@@ -11,11 +11,11 @@ interface Props {
   attached?: Tag[];
 }
 
-export default function TagSelector({
+const TagSelector = ({
   selected,
   onChange,
   attached = [],
-}: Props) {
+}: Props) => {
   const { data: tags = [], isError, refetch } = useTags();
   const create = useCreateTag();
   const [open, setOpen] = useState(false);
@@ -28,22 +28,22 @@ export default function TagSelector({
   const exact = matches.find(
     (tag) => tag.name.toLowerCase() === name.toLowerCase(),
   );
-  function add(tag: Tag) {
+  const add = (tag: Tag) => {
     if (!selected.includes(tag.id)) onChange([...selected, tag.id]);
     setQuery("");
     input.current?.focus();
-  }
-  function submit(e: FormEvent) {
+  };
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name || create.isPending) return;
     if (exact) add(exact);
     else create.mutate(name, { onSuccess: add });
-  }
-  function close() {
+  };
+  const close = () => {
     setOpen(false);
     setQuery("");
     create.reset();
-  }
+  };
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button
@@ -169,4 +169,6 @@ export default function TagSelector({
       </WorkspaceDialog>
     </div>
   );
-}
+};
+
+export default TagSelector;

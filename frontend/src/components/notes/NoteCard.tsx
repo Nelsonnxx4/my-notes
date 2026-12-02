@@ -38,7 +38,7 @@ interface NoteCardProps {
   updatedAt?: string;
 }
 
-function timeAgo(iso: string): string {
+const timeAgo = (iso: string): string => {
   const diff = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diff / 60_000);
 
@@ -49,9 +49,9 @@ function timeAgo(iso: string): string {
   if (hours < 24) return hours + "h ago";
   if (hours < 168) return Math.floor(hours / 24) + "d ago";
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
+};
 
-function readPreview(content: string) {
+const readPreview = (content: string) => {
   const template = document.createElement("template");
   const { font, html } = readNoteDocument(content);
   const spaced = html.replace(/<\/(p|li|h[23]|div)>|<br\s*\/?>/gi, "$& ");
@@ -66,7 +66,7 @@ function readPreview(content: string) {
     : [];
   const sketch = fragment.querySelector<HTMLImageElement>('img[alt="Sketch"][src^="data:image/"]')?.getAttribute("src");
   return { font, tasks, sketch, text: fragment.textContent?.replace(/\s+/g, " ").trim() };
-}
+};
 
 const NoteCard: React.FC<NoteCardProps> = ({
   noteId,

@@ -37,6 +37,7 @@ class TestApi {
   verifyRequests: { email: string; code: string }[] = [];
   patches: { id: string; changes: UpdateNotePayload }[] = [];
   sessionAvailable = true;
+  isNewAccount = false;
   resendAfter = 0;
   codeReply?: ApiReply;
   private patchGate?: Promise<void>;
@@ -65,7 +66,7 @@ class TestApi {
     const method = request.method();
     if (method === "POST" && path === "/api/auth/google") {
       const valid = request.postDataJSON().accessToken === "browser-google-token";
-      await route.fulfill(valid ? { json: { user, token } } : { status: 400, json: { message: "Invalid Google credentials." } });
+      await route.fulfill(valid ? { json: { user, token, isNewAccount: this.isNewAccount } } : { status: 400, json: { message: "Invalid Google credentials." } });
       return;
     }
     if (method === "POST" && path === "/api/auth/email-code") {
@@ -78,7 +79,7 @@ class TestApi {
       const body = request.postDataJSON() as { email: string; code: string };
       this.verifyRequests.push(body);
       if (body.code === code && this.codeRequests.includes(body.email)) {
-        await route.fulfill({ json: { user: { ...user, email: body.email }, token } });
+        await route.fulfill({ json: { user: { ...user, email: body.email }, token, isNewAccount: this.isNewAccount } });
       } else {
         await route.fulfill({ status: 400, json: { message: "That code is invalid or has expired." } });
       }

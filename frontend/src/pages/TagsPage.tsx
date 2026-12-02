@@ -20,7 +20,7 @@ const colours = [
 ] as const;
 type TagStyle = { colour: number; parent: number | null };
 
-export default function TagsPage() {
+const TagsPage = () => {
   const { data: tags = [], isLoading, isError } = useTags();
   const create = useCreateTag();
   const remove = useDeleteTag();
@@ -41,7 +41,7 @@ export default function TagsPage() {
   const [parent, setParent] = useState("");
   const [colour, setColour] = useState(0);
   const field = useRef<HTMLInputElement>(null);
-  function add() {
+  const add = () => {
     if (!name.trim() || create.isPending) return;
     create.mutate(name.trim(), {
       onSuccess: (tag) => {
@@ -54,7 +54,7 @@ export default function TagsPage() {
         setOpen(false);
       },
     });
-  }
+  };
   const visible = tags.filter((t) =>
     t.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -98,7 +98,7 @@ export default function TagsPage() {
         <p role="status">Loading tags…</p>
       ) : (
         !visible.length && (
-          <p className="py-12 text-[var(--app-muted)]">
+          <p className="flex flex-col items-center gap-4 py-12 text-center text-[var(--app-muted)]"><Hashtag aria-hidden="true" size={84} />
             {search
               ? "No matching tags."
               : "Create a tag to group notes by topic."}
@@ -251,4 +251,6 @@ export default function TagsPage() {
       </WorkspaceDialog>
     </main>
   );
-}
+};
+
+export default TagsPage;

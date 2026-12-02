@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { CategoryFilter, TemplatePicker } from "@/components/TemplatePicker";
 import { templates, type Category, type NoteTemplate } from "@/lib/templates";
 
-export default function TemplatesPage() {
+const TemplatesPage = () => {
   const navigate = useNavigate();
   const [category, setCategory] = useState<Category>("All");
   const [picked, setPicked] = useState<NoteTemplate | null>(null);
@@ -62,4 +62,6 @@ export default function TemplatesPage() {
       )}
     </main>
   );
-}
+};
+
+export default TemplatesPage;

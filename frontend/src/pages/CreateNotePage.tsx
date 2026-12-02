@@ -22,7 +22,7 @@ const pickerOption = "flex min-h-11 w-full items-center justify-between gap-2 ro
 const pickerInput = "min-h-11 min-w-0 flex-1 rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-ground)] px-2 text-sm";
 const pickerAdd = primaryButton + " rounded-lg! grid size-11 shrink-0 place-items-center";
 
-function parseStats(html: string) {
+const parseStats = (html: string) => {
   const text =
     new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -31,7 +31,7 @@ function parseStats(html: string) {
     (html.match(/<br|<\/p>|<\/li>|<\/h[1-6]>/gi) ?? []).length + 1,
   );
   return { words, chars: text.length, lines };
-}
+};
 
 const CreateNotesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -85,15 +85,15 @@ const CreateNotesPage: React.FC = () => {
     });
   };
 
-  function changePicker(type: "folder", open: boolean) {
+  const changePicker = (type: "folder", open: boolean) => {
     setPickerError(null);
     setPicker((current) => open ? type : current === type ? null : current);
-  }
+  };
 
   const selectedFolder = folders.find((folder) => folder.id === selectedFolderId);
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-36 pt-20 sm:px-6 min-[1101px]:pb-24" onKeyDownCapture={event => {
+    <main className="mx-auto flex min-h-svh max-w-4xl flex-col px-4 pb-[4.25rem] pt-16 sm:px-6 min-[1101px]:pb-4" onKeyDownCapture={event => {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
         && !event.repeat && !event.nativeEvent.isComposing && !document.querySelector("dialog[open], [role=dialog][aria-modal=true]")) {
         event.preventDefault();
@@ -101,7 +101,7 @@ const CreateNotesPage: React.FC = () => {
         handleSubmit();
       }
     }}>
-      <header className="mb-6 flex items-center justify-between gap-3">
+      <header className="mb-2 flex items-center justify-between gap-3">
         <button
           aria-label="Go back"
           className={secondaryButton + " grid size-11 shrink-0 place-items-center"}
@@ -122,7 +122,7 @@ const CreateNotesPage: React.FC = () => {
         </button>
       </header>
 
-      <div className="space-y-4">
+      <div className="flex flex-1 flex-col gap-2 [@media(max-height:600px)]:gap-1">
         {error && (
           <p className="rounded-[var(--app-radius-control)] bg-[var(--app-danger-soft)] px-3 py-2 text-sm text-[var(--app-negative)]" role="alert">
             {error}
@@ -199,10 +199,10 @@ const CreateNotesPage: React.FC = () => {
 
         {editor && editor.isEmpty && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)]">
-            <span>Start with</span>
-            <button type="button" className={secondaryButton + " inline-flex min-h-10 items-center gap-2 px-3"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
-            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
-            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
+            <span className="max-sm:sr-only">Start with</span>
+            <button type="button" className={secondaryButton + " inline-flex min-h-10 items-center gap-2 px-3 hover:bg-[var(--app-focus-soft)]"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
+            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
+            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
           </div>
         )}
         <EditorToolbar editor={editor} font={font} onFontChange={setFont} />
@@ -211,13 +211,14 @@ const CreateNotesPage: React.FC = () => {
           editor?.commands.setContent(t.html, { emitUpdate: true });
           setSelecting(false);
         }}/>}
-        <div className={noteFonts[font].className}>
+        <div className={"relative flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&_.tiptap]:flex-1 " + noteFonts[font].className}>
+          {editor?.isEmpty && !title && <OpenBook aria-hidden="true" className="pointer-events-none absolute right-3 bottom-0 size-14 opacity-75 sm:size-20" rotate={-8} />}
           <textarea
             aria-label="Note title"
-            className="w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] sm:text-4xl"
+            className="field-sizing-content w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] sm:text-4xl"
             maxLength={255}
             placeholder="Untitled note"
-            rows={2}
+            rows={1}
             value={title}
             onChange={(event) => {
               setError(null);

@@ -44,24 +44,24 @@ const consumeCode = `
 	return 0
 `;
 
-function codeKey(email: string, secret: string) {
+const codeKey = (email: string, secret: string) => {
 	const recipient = createHmac("sha256", secret).update("email-code:" + email).digest("hex");
 	return "auth:email:{" + recipient + "}";
-}
+};
 
-function codeDigest(email: string, code: string, secret: string) {
+const codeDigest = (email: string, code: string, secret: string) => {
 	return createHmac("sha256", secret).update("email-code:" + email + ":" + code).digest("hex");
-}
+};
 
-async function evalCode(script: string, keys: string[], args: string[]) {
+const evalCode = async (script: string, keys: string[], args: string[]) => {
 	try {
 		return Number(await redisClient.eval(script, { keys, arguments: args }));
 	} catch {
 		throw new HttpError(503, "Passcode service is temporarily unavailable.");
 	}
-}
+};
 
-export async function sendEmailCode(email: string) {
+export const sendEmailCode = async (email: string) => {
 	const secret = process.env.JWT_SECRET;
 	const apiKey = process.env.RESEND_API_KEY;
 	const from = process.env.AUTH_EMAIL_FROM;
@@ -112,9 +112,9 @@ export async function sendEmailCode(email: string) {
 	if (!activated) return { status: "unavailable" } as const;
 
 	return { status: "sent", retryAfter: RESEND_SECONDS } as const;
-}
+};
 
-export async function verifyEmailCode(email: string, code: string) {
+export const verifyEmailCode = async (email: string, code: string) => {
 	const secret = process.env.JWT_SECRET;
 
 	if (!secret || !redisClient.isReady) return null;
@@ -123,4 +123,4 @@ export async function verifyEmailCode(email: string, code: string) {
 		codeDigest(email, code, secret), String(MAX_ATTEMPTS),
 	]);
 	return result === 1;
-}
+};

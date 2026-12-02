@@ -5,7 +5,7 @@ import { createHmac } from "node:crypto";
 jest.mock("../config/prisma", () => ({
 	__esModule: true,
 	default: {
-		user: { findUnique: jest.fn(), findMany: jest.fn(), upsert: jest.fn() },
+		user: { findUnique: jest.fn(), findMany: jest.fn(), createManyAndReturn: jest.fn() },
 	},
 }));
 
@@ -60,6 +60,7 @@ test("sends a passcode, returns no secret, and issues a session only after verif
 
 		const verified = await verify().send({ email, code });
 		expect(verified.status).toBe(200);
+		expect(verified.body.isNewAccount).toBe(false);
 		expect(verified.headers["cache-control"]).toBe("no-store");
 		expect(jwt.verify(verified.body.token, process.env.JWT_SECRET!)).toMatchObject({ id: user.id, email });
 
@@ -81,5 +82,14 @@ test("rejects malformed codes and password-only registration", async () => {
 	expect(redisEval).not.toHaveBeenCalled();
 	const signup = await request(app).post("/api/auth/signup").send({ email, password: "unused" });
 	expect(signup.status).toBe(410);
-	expect(prisma.user.upsert).not.toHaveBeenCalled();
+	expect(prisma.user.createManyAndReturn).not.toHaveBeenCalled();
+});
+
+test.each([true, false])("reports whether this verification inserted the account (%s)", async (inserted) => {
+	redisEval.mockResolvedValueOnce(1);
+	jest.mocked(prisma.user.findMany).mockResolvedValueOnce([]).mockResolvedValue([user] as never);
+	jest.mocked(prisma.user.createManyAndReturn).mockResolvedValue((inserted ? [user] : []) as never);
+	const result = await verify().send({ email, code: "123456" });
+	expect(result.status).toBe(200);
+	expect(result.body.isNewAccount).toBe(inserted);
 });

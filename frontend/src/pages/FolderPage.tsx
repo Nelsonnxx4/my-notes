@@ -5,73 +5,10 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FolderPlusIcon, Loader2, Check, X } from "lucide-react";
 
-import FolderCard from "@/components/folders/FolderCard";
+import FolderCard, { FOLDER_COLORS } from "@/components/folders/FolderCard";
 import { useNoteFilters } from "@/contexts/NoteFiltersContext";
 import { useFolders, useCreateFolder } from "@/hooks/useFolder";
-
-export const FOLDER_COLORS = [
-  {
-    bg: "bg-[#fc843e18]",
-    text: "text-[#c45a1a]",
-    border: "border-[#fc843e50]",
-    icon: "text-[#fc843e]",
-  },
-  {
-    bg: "bg-[#D7B0CB18]",
-    text: "text-[#9b5c88]",
-    border: "border-[#D7B0CB50]",
-    icon: "text-[#c47fb0]",
-  },
-  {
-    bg: "bg-[#926bf418]",
-    text: "text-[#6b3fcf]",
-    border: "border-[#926bf450]",
-    icon: "text-[#926bf4]",
-  },
-  {
-    bg: "bg-[#D1F5E0]",
-    text: "text-[#2e8b57]",
-    border: "border-[#D1F5E050]",
-    icon: "text-[#5fcf8a]",
-  },
-  {
-    bg: "bg-[#FFE4D6]",
-    text: "text-[#c4601a]",
-    border: "border-[#FFE4D650]",
-    icon: "text-[#f0944d]",
-  },
-  {
-    bg: "bg-[#f6ec3318]",
-    text: "text-[#a08a00]",
-    border: "border-[#f6ec3350]",
-    icon: "text-[#d4c220]",
-  },
-  {
-    bg: "bg-[#E03F4018]",
-    text: "text-[#b52b2b]",
-    border: "border-[#E03F4050]",
-    icon: "text-[#e05c5c]",
-  },
-  {
-    bg: "bg-[#bfdbfe]",
-    text: "text-[#1e40af]",
-    border: "border-[#93c5fd50]",
-    icon: "text-[#3b82f6]",
-  },
-];
-
-function hashIndex(str: string, len: number): number {
-  let hash = 0;
-
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
-  }
-
-  return Math.abs(hash) % len;
-}
+import { hashIndex } from "@/utils/noteColors";
 
 const FolderPage: React.FC = () => {
   const { clearFilters } = useNoteFilters();
@@ -114,7 +51,7 @@ const FolderPage: React.FC = () => {
           <Loader2 className="animate-spin text-[var(--app-muted)]" size={24} />
         </div>
       ) : (
-        <section className={folders.length ? "flex flex-wrap items-start gap-3" : "grid min-h-[50svh] place-items-center"}>
+        <section className={folders.length ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]" : "grid min-h-[50svh] place-items-center"}>
           <AnimatePresence>
             {folders.map((folder, i) => {
               const colorScheme =
@@ -191,7 +128,7 @@ const FolderPage: React.FC = () => {
             ) : (
               <button
                 aria-label="New folder"
-                className="flex min-h-35 min-w-35 cursor-pointer flex-col items-center justify-center rounded-[var(--app-radius-card)] border border-dashed border-[var(--app-control)] bg-[var(--app-raised)] p-4 text-[var(--app-muted)] transition-colors duration-150 hover:border-[var(--app-muted)] hover:bg-[var(--app-surface)] md:min-h-50 md:min-w-50"
+                className="flex h-full min-h-32 w-full cursor-pointer flex-col items-center justify-center rounded-[var(--app-radius-card)] border border-dashed border-[var(--app-control)] bg-[var(--app-raised)] p-4 text-[var(--app-muted)] transition-colors duration-150 hover:border-[var(--app-muted)] hover:bg-[var(--app-surface)]"
                 type="button"
                 onClick={() => setIsAdding(true)}
               >

@@ -15,7 +15,7 @@ declare global {
 	}
 }
 
-export async function protect(req: Request, res: Response, next: NextFunction) {
+export const protect = async (req: Request, res: Response, next: NextFunction) => {
 	const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "")?.[1];
 	if (!token) {
 		res.status(401).json({ message: "No token provided" });
@@ -31,4 +31,4 @@ export async function protect(req: Request, res: Response, next: NextFunction) {
 	req.user = { id: session.id, email: session.email };
 	req.authSession = { token, expiresAt: session.exp };
 	next();
-}
+};

@@ -2,14 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronUp, CircleHelp, LogOut, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { displayNameKey } from "@/lib/authSession";
+import { displayNameFromEmail } from "@/lib/authSession";
 import { OPEN_SHORTCUT_HELP } from "@/lib/appEvents";
 
-export default function AccountMenu({
+const AccountMenu = ({
   compact = false,
 }: {
   compact?: boolean;
-}) {
+}) => {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -32,10 +32,7 @@ export default function AccountMenu({
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
-  const name =
-    (user && localStorage.getItem(displayNameKey(user.id))) ||
-    user?.email.split("@")[0] ||
-    "Account";
+  const name = displayNameFromEmail(user?.email);
   const avatar = (
     <span
       aria-hidden="true"
@@ -83,7 +80,7 @@ export default function AccountMenu({
       >
         {!compact && (
           <>
-            <span className="min-w-0 flex-1 truncate text-left font-medium">
+            <span className="min-w-0 flex-1 break-words text-left font-medium">
               {name}
             </span>
             <ChevronUp size={15} />
@@ -104,10 +101,7 @@ export default function AccountMenu({
           <div className="mb-1 flex items-center gap-3 border-b border-[var(--app-rule)] px-3 py-3">
             {avatar}
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="truncate text-xs text-[var(--app-muted)]">
-                {user?.email}
-              </p>
+              <p className="break-words text-sm font-semibold">{name}</p>
             </div>
           </div>
           <Link
@@ -149,4 +143,6 @@ export default function AccountMenu({
       )}
     </div>
   );
-}
+};
+
+export default AccountMenu;

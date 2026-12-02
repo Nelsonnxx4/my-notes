@@ -8,6 +8,7 @@ interface User {
 }
 
 interface AuthResponse {
+  isNewAccount: boolean;
   user: User;
   token: string;
 }
@@ -24,13 +25,15 @@ export const verifyEmailCode = async (email: string, code: string) => {
   return data;
 };
 
-export function emailCodeError(error: unknown, fallback: string) {
+export const emailCodeError = (error: unknown, fallback: string) => {
   const data = isAxiosError<{ message?: string; retryAfter?: number }>(error)
     ? error.response?.data
     : undefined;
 
-  return { message: data?.message ?? fallback, retryAfter: data?.retryAfter };
-}
+  const message = typeof data?.message === "string" ? data.message.trim() : "";
+  const genericError = /^(internal server error|validation error|request failed with status code \d+)\.?$/i.test(message);
+  return { message: message && !genericError ? message : fallback, retryAfter: data?.retryAfter };
+};
 
 export const googleAuthApi = async (
   accessToken: string,
@@ -42,14 +45,14 @@ export const googleAuthApi = async (
   return data;
 };
 
-export async function logoutApi(token: string): Promise<void> {
+export const logoutApi = async (token: string): Promise<void> => {
   await axios.post("/auth/logout", undefined, {
     baseURL: api.defaults.baseURL,
     withCredentials: api.defaults.withCredentials,
     headers: { Authorization: "Bearer " + token },
     timeout: 5_000,
   });
-}
+};
 
 export const getMeApi = async (): Promise<User> => {
   const { data } = await api.get<User>("/auth/me");

@@ -15,15 +15,15 @@ type VerificationState = {
   retryAt: number;
 };
 
-function maskEmail(email: string) {
+const maskEmail = (email: string) => {
   const at = email.lastIndexOf("@");
   const domain = email.slice(at + 1);
   const suffix = domain.slice(domain.lastIndexOf("."));
 
   return email[0] + "***@" + domain[0] + "***" + suffix;
-}
+};
 
-export default function VerifyEmailPage() {
+const VerifyEmailPage = () => {
   const { state } = useLocation();
   const challenge = state as VerificationState | null;
   const [code, setCode] = useState("");
@@ -51,7 +51,7 @@ export default function VerifyEmailPage() {
 
   const { email, mode } = challenge;
 
-  async function handleVerify(event: FormEvent<HTMLFormElement>) {
+  const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending || code.length !== CODE_LENGTH) return;
 
@@ -61,16 +61,16 @@ export default function VerifyEmailPage() {
     try {
       const credentials = await verifyEmailCode(email, code);
       setCredentials(credentials);
-      navigate("/home", { replace: true, state: { welcome: mode === "signup" } });
+      navigate("/home", { replace: true, state: { welcome: credentials.isNewAccount } });
     } catch (failure) {
       setError({ ...emailCodeError(failure, "Could not verify the passcode. Try again."), invalidCode: true });
       inputRef.current?.focus();
     } finally {
       setPending(null);
     }
-  }
+  };
 
-  async function handleResend() {
+  const handleResend = async () => {
     if (pending || retryAt > Date.now()) return;
 
     setError(null);
@@ -90,17 +90,17 @@ export default function VerifyEmailPage() {
     } finally {
       setPending(null);
     }
-  }
+  };
 
-  function startCooldown(seconds: number) {
+  const startCooldown = (seconds: number) => {
     const receivedAt = Date.now();
     setNow(receivedAt);
     setRetryAt(receivedAt + seconds * 1000);
-  }
+  };
 
   return (
     <AuthLayout title="Check your email">
-      <p id="code-description" className="-mt-3.5 mb-6 text-center wrap-anywhere text-[var(--app-muted)] [&_strong]:text-[var(--app-text)]">
+      <p id="code-description" className="-mt-2 mb-5 text-center wrap-anywhere text-[var(--app-muted)] sm:mb-6 [&_strong]:text-[var(--app-text)]">
         We sent a six-digit passcode to <strong>{maskEmail(email)}</strong>.
       </p>
 
@@ -112,7 +112,7 @@ export default function VerifyEmailPage() {
             aria-describedby={error ? "code-description code-error" : "code-description"}
             aria-invalid={error?.invalidCode || undefined}
             autoComplete="one-time-code"
-            className="absolute inset-0 z-1 size-full cursor-text opacity-0"
+            className="absolute inset-0 z-1 size-full cursor-text text-base opacity-0"
             inputMode="numeric"
             name="code"
             readOnly={Boolean(pending)}
@@ -167,4 +167,6 @@ export default function VerifyEmailPage() {
       {status && <p className="mt-1.5 text-center text-sm text-[var(--app-muted)]" role="status">{status}</p>}
     </AuthLayout>
   );
-}
+};
+
+export default VerifyEmailPage;

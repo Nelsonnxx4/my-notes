@@ -26,19 +26,19 @@ interface SyncStatusContextValue {
 const SyncStatusContext = createContext<SyncStatusContextValue | null>(null);
 const AUTOSAVE_DELAY_MS = 800;
 
-function statusForDrafts(drafts: PendingNoteUpdate[]): SyncState {
+const statusForDrafts = (drafts: PendingNoteUpdate[]): SyncState => {
   if (drafts.some((draft) => !draft.durable)) return "temporary";
   if (drafts.length) return "queued";
   return navigator.onLine ? "saved" : "offline";
-}
+};
 
-function withDraft(note: Note, draft?: UpdateNotePayload, knownTags: Tag[] = []): Note {
+const withDraft = (note: Note, draft?: UpdateNotePayload, knownTags: Tag[] = []): Note => {
   const available = new Map([...note.tags, ...knownTags].map(tag => [tag.id, tag]));
   const tags = draft?.tag_ids?.flatMap(id => available.get(id) ?? []) ?? note.tags;
   return { ...note, tags, title: draft?.title ?? note.title, content: draft?.content ?? note.content };
-}
+};
 
-export function SyncStatusProvider({ children }: { children: ReactNode }) {
+export const SyncStatusProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
   const { user, token } = useAuth();
   const userId = user?.id;
@@ -196,10 +196,10 @@ export function SyncStatusProvider({ children }: { children: ReactNode }) {
     state, pendingCount, flush, saveDraft,
   ]);
   return <SyncStatusContext.Provider value={value}>{children}</SyncStatusContext.Provider>;
-}
+};
 
-export function useSyncStatus() {
+export const useSyncStatus = () => {
   const context = useContext(SyncStatusContext);
   if (!context) throw new Error("useSyncStatus must be used within SyncStatusProvider");
   return context;
-}
+};

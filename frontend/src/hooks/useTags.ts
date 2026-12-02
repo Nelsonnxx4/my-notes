@@ -4,9 +4,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/api/axios";
 
-export const useTags = () =>
+export const useTags = (enabled = true) =>
   useQuery<Tag[]>({
     queryKey: ["tags"],
+    enabled,
     queryFn: async () => {
       const { data } = await api.get("/tags");
 

@@ -23,20 +23,20 @@ const noteForUser = (userId: string) => ({
 
 type NoteWithTags = Prisma.NotesGetPayload<{ select: ReturnType<typeof noteForUser> }>;
 
-function formatNote({ noteTags, folder, ...note }: NoteWithTags) {
+const formatNote = ({ noteTags, folder, ...note }: NoteWithTags) => {
 	return {
 		...note,
 		folderId: folder?.userId === note.userId ? note.folderId : null,
 		tags: noteTags.map(({ tag }) => tag),
 	};
-}
+};
 
-async function validateRelations(
+const validateRelations = async (
 	db: Prisma.TransactionClient,
 	userId: string,
 	folderId: string | null | undefined,
 	tagIds: number[] | undefined,
-) {
+) => {
 	if (folderId && !await db.folder.findUnique({ where: { id: folderId, userId }, select: { id: true } })) {
 		throw new HttpError(400, "The selected folder or tags are unavailable.");
 	}
@@ -46,9 +46,9 @@ async function validateRelations(
 			throw new HttpError(400, "The selected folder or tags are unavailable.");
 		}
 	}
-}
+};
 
-export async function getNotesByUser(userId: string, search?: string, tagId?: number) {
+export const getNotesByUser = async (userId: string, search?: string, tagId?: number) => {
 	const notes = await prisma.notes.findMany({
 		where: {
 			userId,
@@ -66,38 +66,38 @@ export async function getNotesByUser(userId: string, search?: string, tagId?: nu
 	});
 
 	return notes.map(formatNote);
-}
+};
 
-export async function getNoteById(noteId: string, userId: string) {
+export const getNoteById = async (noteId: string, userId: string) => {
 	const note = await prisma.notes.findUnique({
 		where: { id: noteId, userId },
 		select: noteForUser(userId),
 	});
 	return note ? formatNote(note) : null;
-}
+};
 
-export async function getArchivedNotes(userId: string) {
+export const getArchivedNotes = async (userId: string) => {
 	const notes = await prisma.notes.findMany({
 		where: { userId, isArchived: true },
 		select: noteForUser(userId),
 		orderBy: { updatedAt: "desc" },
 	});
 	return notes.map(formatNote);
-}
+};
 
-export async function getFavoriteNotes(userId: string) {
+export const getFavoriteNotes = async (userId: string) => {
 	const notes = await prisma.notes.findMany({
 		where: { userId, isFavorite: true, isArchived: false },
 		select: noteForUser(userId),
 		orderBy: { updatedAt: "desc" },
 	});
 	return notes.map(formatNote);
-}
+};
 
-export async function createNote(
+export const createNote = async (
 	userId: string,
 	{ title, content, tag_ids, folder_id }: CreateNoteDTO,
-) {
+) => {
 	const tagIds = [...new Set(tag_ids)];
 	const note = await prisma.$transaction(async (tx) => {
 		await validateRelations(tx, userId, folder_id, tagIds);
@@ -116,13 +116,13 @@ export async function createNote(
 	});
 
 	return formatNote(note);
-}
+};
 
-export async function updateNote(
+export const updateNote = async (
 	noteId: string,
 	userId: string,
 	{ title, content, is_pinned, is_archived, is_favorite, tag_ids, folder_id, expected_updated_at }: UpdateNoteDTO,
-) {
+) => {
 	const tagIds = tag_ids && [...new Set(tag_ids)];
 	const note = await prisma.$transaction(async (tx) => {
 		const where = { id: noteId, userId };
@@ -155,9 +155,9 @@ export async function updateNote(
 	});
 
 	return note ? formatNote(note) : null;
-}
+};
 
-export async function deleteNote(noteId: string, userId: string) {
+export const deleteNote = async (noteId: string, userId: string) => {
 	const deleted = await prisma.notes.deleteMany({ where: { id: noteId, userId } });
 	return deleted.count === 1;
-}
+};

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 const SYNC_INTERVAL_MS = 30_000;
 
-export function useAutoSync() {
+export const useAutoSync = () => {
   const queryClient = useQueryClient();
   const [autoSync, setAutoSync] = useState(
     () => localStorage.getItem("app:autoSync") !== "false",
@@ -26,4 +26,4 @@ export function useAutoSync() {
     }, SYNC_INTERVAL_MS);
     return () => clearInterval(id);
   }, [autoSync, queryClient]);
-}
+};

@@ -5,8 +5,8 @@ import { api } from "./axios";
 export const getNotes = async (params?: {
   q?: string;
   tag?: number;
-}): Promise<Note[]> => {
-  const { data } = await api.get<Note[]>("/notes", { params });
+}, signal?: AbortSignal): Promise<Note[]> => {
+  const { data } = await api.get<Note[]>("/notes", { params, signal });
 
   return data;
 };

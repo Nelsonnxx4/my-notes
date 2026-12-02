@@ -12,21 +12,41 @@ import { useCreateFolder } from "@/hooks/useFolder";
 import { useAuth } from "@/contexts/AuthContext";
 import { primaryButton } from "@/styles/buttons";
 
-export function WelcomeTour({ onClose }: { onClose: () => void }) {
+export const WelcomeTour = ({ onClose }: { onClose: () => void }) => {
   const [step, setStep] = useState(0);
   const [useCase, setUseCase] = useState("Life");
   const [name, setName] = useState("");
   const create = useCreateFolder();
   const { user } = useAuth();
-  function finish() {
+  const finish = () => {
     if (user) localStorage.setItem("app:welcomed:" + user.id, "true");
     onClose();
-  }
+  };
   const suggestions: Record<string, string> = {
     Life: "Personal notebook",
     School: "Class notebook",
     Work: "Work notebook",
   };
+  if (step === 0) {
+    return (
+      <div className="grid overflow-hidden bg-ink text-paper sm:grid-cols-[.82fr_1.18fr]">
+        <div aria-hidden="true" className="grid h-32 grid-cols-3 gap-3 overflow-hidden bg-[#faf8ef] sm:h-auto sm:min-h-96 sm:grid-cols-2 sm:grid-rows-2 sm:gap-5">
+          <span className="rounded-br-[75%] bg-[#9fd54e]" />
+          <span className="rounded-bl-[75%] bg-[#797ee9]" />
+          <span className="grid place-items-center rounded-t-full bg-[#f6bece]">
+            <SpiralNotebook className="w-3/4 max-w-32" rotate={-12} />
+          </span>
+          <span className="hidden rounded-tl-[75%] bg-[#f5bd40] sm:block" />
+        </div>
+        <div className="relative flex min-h-64 flex-col items-center justify-center px-6 py-14 text-center sm:px-10">
+          <button onClick={finish} className="absolute top-1 right-2 min-h-11 px-3 text-sm text-zinc-300 hover:underline">Skip</button>
+          <h2 className="text-sm font-semibold tracking-wide text-zinc-300">Welcome to Not-lify</h2>
+          <p className="my-6 max-w-[13em] text-[clamp(1.8rem,4vw,2.6rem)] leading-tight font-semibold tracking-tight">A notebook for your ideas, sketches and plans.</p>
+          <button className={primaryButton + " min-h-11 w-full max-w-48 px-6"} onClick={() => setStep(1)}>Continue</button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="relative grid overflow-hidden bg-[var(--app-surface)] sm:grid-cols-[.85fr_1.15fr]">
       <div
@@ -70,24 +90,6 @@ export function WelcomeTour({ onClose }: { onClose: () => void }) {
             Skip
           </button>
         </div>
-        {step === 0 && (
-          <>
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Welcome to Not-lify
-            </h1>
-            <p className="mt-3 mb-7 text-sm text-[var(--app-muted)]">
-              Give your notes, sketches and tasks a place of their own.
-            </p>
-            <button
-              className={
-                primaryButton + " mt-auto flex min-h-11 items-center gap-2 px-5"
-              }
-              onClick={() => setStep(1)}
-            >
-              Continue <ArrowRight size={16} />
-            </button>
-          </>
-        )}
         {step === 1 && (
           <>
             <h2 className="text-2xl font-semibold tracking-tight">
@@ -160,9 +162,9 @@ export function WelcomeTour({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-}
+};
 
-export default function WelcomePage() {
+const WelcomePage = () => {
   const navigate = useNavigate();
   return (
     <main className="grid min-h-dvh place-items-center px-4 pt-20 pb-24">
@@ -171,4 +173,6 @@ export default function WelcomePage() {
       </section>
     </main>
   );
-}
+};
+
+export default WelcomePage;

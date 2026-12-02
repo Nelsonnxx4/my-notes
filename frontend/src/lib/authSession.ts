@@ -1,13 +1,13 @@
 const SESSION_CHANGED = "notlify:session-changed";
 
-export function clearSession(token: string) {
+export const clearSession = (token: string) => {
   if (localStorage.getItem("token") !== token) return;
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   window.dispatchEvent(new Event(SESSION_CHANGED));
-}
+};
 
-export function listenForSessionChanges(listener: () => void) {
+export const listenForSessionChanges = (listener: () => void) => {
   const onStorage = (event: StorageEvent) => {
     if (event.key === "token" || event.key === null) listener();
   };
@@ -17,6 +17,10 @@ export function listenForSessionChanges(listener: () => void) {
     window.removeEventListener(SESSION_CHANGED, listener);
     window.removeEventListener("storage", onStorage);
   };
-}
+};
 
-export const displayNameKey = (userId: string) => "app:displayName:" + userId;
+export const displayNameFromEmail = (email?: string) => {
+  const local = email?.split("@")[0]?.split("+")[0] ?? "";
+  const name = local.replace(/[._-]+/g, " ").trim();
+  return name.replace(/(?:^| )\p{L}/gu, letter => letter.toLocaleUpperCase()) || "Account";
+};

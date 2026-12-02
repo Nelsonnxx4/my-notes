@@ -17,21 +17,21 @@ declare module "@react-types/shared" {
   }
 }
 
-function SessionQueries({ children }: { children: ReactNode }) {
+const SessionQueries = ({ children }: { children: ReactNode }) => {
   const [client] = useState(createQueryClient);
   return (
     <QueryClientProvider client={client}>
       <SyncStatusProvider>{children}</SyncStatusProvider>
     </QueryClientProvider>
   );
-}
+};
 
-function SessionBoundary({ children }: { children: ReactNode }) {
+const SessionBoundary = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   return <SessionQueries key={user ? "user:" + user.id : "guest"}>{children}</SessionQueries>;
-}
+};
 
-export function Provider({ children }: { children: React.ReactNode }) {
+export const Provider = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
 
   return (
@@ -47,4 +47,4 @@ export function Provider({ children }: { children: React.ReactNode }) {
       </AppearanceProvider>
     </AuthProvider>
   );
-}
+};

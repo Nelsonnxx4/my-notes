@@ -17,7 +17,7 @@ DOMPurify.addHook("afterSanitizeAttributes", node => {
  * Notes are rich text, not arbitrary HTML. Keeping this allow-list in one place
  * means pasted content and server responses pass through the same safety boundary.
  */
-export function sanitizeNoteHtml(html: string): string {
+export const sanitizeNoteHtml = (html: string): string => {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: [
       "p",
@@ -43,4 +43,4 @@ export function sanitizeNoteHtml(html: string): string {
     ALLOWED_ATTR: ["href", "target", "rel", "src", "alt", "type", "checked", "data-type", "data-checked", "data-task-due", "data-note-font"],
     ALLOW_DATA_ATTR: false,
   });
-}
+};

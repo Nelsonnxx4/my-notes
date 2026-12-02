@@ -20,9 +20,9 @@ const moreLinks = [
   { path: "/archive", icon: Archive, label: "Archive" },
 ];
 
-const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px]";
+const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px]";
 const navColor = (active: boolean) => active
-  ? "font-semibold text-[var(--app-focus)] shadow-[inset_0_2px_var(--color-primary)]"
+  ? "bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
   : "text-[var(--app-muted)]";
 
 const BottomNavbar = () => {
@@ -45,9 +45,9 @@ const BottomNavbar = () => {
     <>
       <nav
         aria-label="Mobile navigation"
-        className="bg-[var(--app-surface)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:supports-backdrop-filter:bg-[color-mix(in_srgb,var(--app-surface)_90%,transparent)] [@media(prefers-reduced-transparency:no-preference)_and_(prefers-contrast:no-preference)]:backdrop-blur-lg fixed inset-x-0 bottom-0 z-50 border-t border-[var(--app-border)] px-2 pb-[env(safe-area-inset-bottom)] min-[1101px]:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--app-border)] bg-[var(--app-surface)] pb-[env(safe-area-inset-bottom)] pl-[max(.5rem,env(safe-area-inset-left))] pr-[max(.5rem,env(safe-area-inset-right))] min-[1101px]:hidden"
       >
-        <div className="flex h-16 items-stretch justify-between">
+        <div className="mx-auto flex h-16 max-w-xl items-stretch justify-between gap-1 py-1.5">
           {links.map(({ path, icon: Icon, label, accent }) => (
             <NavLink
               key={path}
@@ -61,7 +61,7 @@ const BottomNavbar = () => {
               >
                 <Icon aria-hidden="true" size={accent ? 18 : 17} strokeWidth={1.7} />
               </span>
-              <span className="truncate">{label}</span>
+              <span className="max-w-full truncate">{label}</span>
             </NavLink>
           ))}
           <button
@@ -79,7 +79,7 @@ const BottomNavbar = () => {
         </div>
       </nav>
       <WorkspaceDialog
-        className="top-auto! bottom-[max(.75rem,env(safe-area-inset-bottom))]! max-w-[30rem]"
+        className="top-auto! bottom-[max(.75rem,env(safe-area-inset-bottom))]! max-h-[calc(100dvh-max(.75rem,env(safe-area-inset-bottom))-max(.75rem,env(safe-area-inset-top)))]! max-w-[30rem] overscroll-contain"
         initialFocusRef={firstLinkRef}
         isOpen={moreOpen}
         title="More"
@@ -96,19 +96,19 @@ const BottomNavbar = () => {
             <X aria-hidden="true" size={19} />
           </button>
         </div>
-        <nav aria-label="More destinations" className="p-2">
+        <nav aria-label="More destinations" className="grid grid-cols-2 gap-1 p-2">
           {moreLinks.map(({ path, icon: Icon, label }, index) => (
             <NavLink
               key={path}
               ref={index === 0 ? firstLinkRef : undefined}
               className={({ isActive }) =>
-                "flex min-h-11 items-center gap-3 rounded-[var(--app-radius-control)] px-3 text-sm " +
+                "flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--app-radius-control)] px-2.5 text-sm " +
                 (isActive ? "bg-[var(--app-active)] font-semibold" : "hover:bg-[var(--app-raised)]")
               }
               to={path}
               onClick={() => setMoreOpen(false)}
             >
-              <Icon aria-hidden="true" size={17} strokeWidth={1.7} />
+              <Icon aria-hidden="true" className="shrink-0" size={17} strokeWidth={1.7} />
               {label}
             </NavLink>
           ))}

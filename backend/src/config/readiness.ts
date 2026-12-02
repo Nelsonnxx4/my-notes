@@ -2,7 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import prisma from "./prisma";
 import redisClient from "./redis";
 
-export async function isReady() {
+export const isReady = async () => {
 	if (!process.env.JWT_SECRET || !redisClient.isReady) return false;
 
 	const timer = new AbortController();
@@ -16,4 +16,4 @@ export async function isReady() {
 	} finally {
 		timer.abort();
 	}
-}
+};

@@ -23,7 +23,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readSession(): Credentials | null {
+const readSession = (): Credentials | null => {
   const token = localStorage.getItem("token");
   const raw = localStorage.getItem("user");
   if (!token || !raw) return null;
@@ -33,9 +33,9 @@ function readSession(): Credentials | null {
   } catch {
     return null;
   }
-}
+};
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState(readSession);
   const [logoutNotice, setLogoutNotice] = useState<string | null>(null);
   useEffect(() => listenForSessionChanges(() => setSession(readSession())), []);
@@ -72,10 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
+};
 
-export function useAuth() {
+export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used within <AuthProvider>");
   return context;
-}
+};

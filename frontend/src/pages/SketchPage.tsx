@@ -1,3 +1,4 @@
+import { YellowPencil } from "trazo-stickers";
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -30,7 +31,7 @@ const tools = [
 const iconButton =
   "grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--app-active)] disabled:opacity-35";
 
-function paint(canvas: HTMLCanvasElement, strokes: Stroke[], paper: Paper) {
+const paint = (canvas: HTMLCanvasElement, strokes: Stroke[], paper: Paper) => {
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, width, height);
   ctx.lineCap = "round";
@@ -61,9 +62,9 @@ function paint(canvas: HTMLCanvasElement, strokes: Stroke[], paper: Paper) {
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, width, height);
   ctx.globalCompositeOperation = "source-over";
-}
+};
 
-export default function SketchPage() {
+const SketchPage = () => {
   const navigate = useNavigate();
   const save = useCreateNote();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -84,14 +85,14 @@ export default function SketchPage() {
     if (canvas.current) paint(canvas.current, strokes, paper);
   }, [strokes, paper]);
 
-  function point(e: PointerEvent<HTMLCanvasElement>): Point {
+  const point = (e: PointerEvent<HTMLCanvasElement>): Point => {
     const box = e.currentTarget.getBoundingClientRect();
     return {
       x: ((e.clientX - box.left) * width) / box.width,
       y: ((e.clientY - box.top) * height) / box.height,
     };
-  }
-  function start(e: PointerEvent<HTMLCanvasElement>) {
+  };
+  const start = (e: PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0 || drawing.current || save.isPending) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drawing.current = {
@@ -99,21 +100,21 @@ export default function SketchPage() {
       stroke: { color, width: size, tool, points: [point(e)] },
     };
     paint(e.currentTarget, [...strokes, drawing.current.stroke], paper);
-  }
-  function move(e: PointerEvent<HTMLCanvasElement>) {
+  };
+  const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const current = drawing.current;
     if (current?.pointer !== e.pointerId) return;
     current.stroke.points.push(point(e));
     paint(e.currentTarget, [...strokes, current.stroke], paper);
-  }
-  function finish(e: PointerEvent<HTMLCanvasElement>) {
+  };
+  const finish = (e: PointerEvent<HTMLCanvasElement>) => {
     const current = drawing.current;
     if (current?.pointer !== e.pointerId) return;
     drawing.current = null;
     setStrokes((old) => [...old, current.stroke]);
     setRedo([]);
-  }
-  function submit() {
+  };
+  const submit = () => {
     if (!canvas.current || !strokes.length || save.isPending) return;
     const output = document.createElement("canvas");
     output.width = width;
@@ -131,7 +132,7 @@ export default function SketchPage() {
       title: title.trim() || "Untitled sketch",
       content: '<img alt="Sketch" src="' + image + '">',
     });
-  }
+  };
 
   return (
     <main className="flex min-h-dvh flex-col pt-16 pb-24 min-[1101px]:pb-4">
@@ -256,7 +257,8 @@ export default function SketchPage() {
               ))}
             </select>
           </aside>
-          <div className="min-w-0 flex-1 overflow-auto p-3 sm:p-6">
+          <div className="relative min-w-0 flex-1 overflow-auto p-3 sm:p-6">
+            {!strokes.length && <div className="pointer-events-none absolute top-8 left-8 flex items-center gap-2 rounded-lg bg-white px-2 py-1 text-sm text-zinc-700 sm:top-10 sm:left-10"><YellowPencil aria-hidden="true" size={32} />Draw your first stroke</div>}
             <canvas
               ref={canvas}
               aria-label="Sketch canvas"
@@ -344,4 +346,6 @@ export default function SketchPage() {
       </WorkspaceDialog>
     </main>
   );
-}
+};
+
+export default SketchPage;

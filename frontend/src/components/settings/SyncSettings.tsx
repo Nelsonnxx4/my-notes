@@ -8,7 +8,7 @@ import { useSyncStatus } from "@/contexts/SyncStatusContext";
 import SettingField from "./ui/SettingsField";
 import Toggle from "./ui/Toggle";
 
-export default function SyncSettings() {
+const SyncSettings = () => {
   const queryClient = useQueryClient();
   const { state, flush } = useSyncStatus();
   const [refreshing, setRefreshing] = useState(false);
@@ -16,13 +16,13 @@ export default function SyncSettings() {
     () => localStorage.getItem("app:autoSync") !== "false",
   );
 
-  function updateAutoSync(enabled: boolean) {
+  const updateAutoSync = (enabled: boolean) => {
     setAutoSync(enabled);
     localStorage.setItem("app:autoSync", String(enabled));
     window.dispatchEvent(new CustomEvent("app:autoSync", { detail: enabled }));
-  }
+  };
 
-  async function syncNow() {
+  const syncNow = async () => {
     setRefreshing(true);
     try {
       await flush();
@@ -32,7 +32,7 @@ export default function SyncSettings() {
     } finally {
       setRefreshing(false);
     }
-  }
+  };
 
   const busy = refreshing || state === "saving";
   return (
@@ -57,4 +57,6 @@ export default function SyncSettings() {
       </button>
     </div>
   );
-}
+};
+
+export default SyncSettings;

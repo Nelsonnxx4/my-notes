@@ -4,10 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { getNotes, getNote, getArchivedNotes } from "@/api/notes.api";
 
-export const useNotes = (params?: { q?: string; tag?: number }) =>
+export const useNotes = (params?: { q?: string; tag?: number }, enabled = true) =>
   useQuery<Note[]>({
     queryKey: ["notes", params],
-    queryFn: () => getNotes(params),
+    queryFn: ({ signal }) => getNotes(params, signal),
+    enabled,
   });
 
 export const useNote = (noteId: string) =>

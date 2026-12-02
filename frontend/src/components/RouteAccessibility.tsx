@@ -19,7 +19,7 @@ const titles: Record<string, string> = {
   "/auth/verify": "Verify your email",
 };
 
-export default function RouteAccessibility() {
+const RouteAccessibility = () => {
   const { pathname } = useLocation();
   const previous = useRef(pathname);
   const title =
@@ -55,4 +55,6 @@ export default function RouteAccessibility() {
     };
   }, []);
   return null;
-}
+};
+
+export default RouteAccessibility;

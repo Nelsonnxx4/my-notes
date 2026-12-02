@@ -9,14 +9,14 @@ interface WorkspaceDialogProps {
   initialFocusRef?: RefObject<HTMLElement>;
 }
 
-export default function WorkspaceDialog({
+const WorkspaceDialog = ({
   title,
   isOpen,
   onClose,
   children,
   className,
   initialFocusRef,
-}: WorkspaceDialogProps) {
+}: WorkspaceDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -51,4 +51,6 @@ export default function WorkspaceDialog({
       </div>
     </dialog>
   );
-}
+};
+
+export default WorkspaceDialog;

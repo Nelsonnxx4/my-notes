@@ -17,7 +17,7 @@ interface SessionClaims {
 
 const unavailable = () => new HttpError(503, "Sign-in is temporarily unavailable. Try again.");
 
-export function issueSession(user: SessionUser) {
+export const issueSession = (user: SessionUser) => {
 	const secret = process.env.JWT_SECRET;
 	if (!secret || !redisClient.isReady) throw unavailable();
 
@@ -28,9 +28,9 @@ export function issueSession(user: SessionUser) {
 	});
 
 	return { user: { id: user.id, email: user.email, createdAt: user.createdAt }, token };
-}
+};
 
-export function readSession(token: string): SessionClaims | null {
+export const readSession = (token: string): SessionClaims | null => {
 	const secret = process.env.JWT_SECRET;
 	if (!secret) throw unavailable();
 
@@ -49,22 +49,22 @@ export function readSession(token: string): SessionClaims | null {
 		return null;
 	}
 	return null;
-}
+};
 
-function revokedKey(token: string) {
+const revokedKey = (token: string) => {
 	return "auth:revoked:" + createHash("sha256").update(token).digest("hex");
-}
+};
 
-export async function isSessionRevoked(token: string) {
+export const isSessionRevoked = async (token: string) => {
 	if (!redisClient.isReady) throw unavailable();
 	try {
 		return (await redisClient.get(revokedKey(token))) === "1";
 	} catch {
 		throw unavailable();
 	}
-}
+};
 
-export async function revokeSession(token: string, expiresAt: number) {
+export const revokeSession = async (token: string, expiresAt: number) => {
 	if (!redisClient.isReady) throw unavailable();
 	const ttl = expiresAt - Math.floor(Date.now() / 1000);
 	if (ttl <= 0) return;
@@ -74,4 +74,4 @@ export async function revokeSession(token: string, expiresAt: number) {
 	} catch {
 		throw unavailable();
 	}
-}
+};

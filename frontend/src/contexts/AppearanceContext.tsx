@@ -29,16 +29,16 @@ interface AppearanceContextValue extends AppearanceState {
   setGridLayout: (g: GridLayout) => void;
 }
 
-export function applyTheme(t: Theme) {
+export const applyTheme = (t: Theme) => {
   const root = document.documentElement;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark = t === "dark" || (t === "system" && prefersDark);
 
   root.classList.toggle("dark", isDark);
   root.setAttribute("data-theme", isDark ? "dark" : "light");
-}
+};
 
-function applyThemeWithoutTransitions(t: Theme) {
+const applyThemeWithoutTransitions = (t: Theme) => {
   const root = document.documentElement;
 
   root.classList.add("theme-switching");
@@ -47,15 +47,15 @@ function applyThemeWithoutTransitions(t: Theme) {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => root.classList.remove("theme-switching"));
   });
-}
+};
 
-function applyFontSize(s: FontSize) {
+const applyFontSize = (s: FontSize) => {
   document.documentElement.dataset.editorSize = s;
-}
+};
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
-export function AppearanceProvider({ children }: { children: ReactNode }) {
+export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setThemeState] = useState<Theme>(
     () => (localStorage.getItem("app:theme") as Theme) ?? "light",
   );
@@ -145,13 +145,13 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       {children}
     </AppearanceContext.Provider>
   );
-}
+};
 
-export function useAppearance() {
+export const useAppearance = () => {
   const ctx = useContext(AppearanceContext);
 
   if (!ctx)
     throw new Error("useAppearance must be used within AppearanceProvider");
 
   return ctx;
-}
+};

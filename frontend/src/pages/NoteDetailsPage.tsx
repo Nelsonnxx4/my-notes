@@ -23,10 +23,11 @@ import ColorPicker from "@/components/editor/ColorPicker";
 import { useNote, useNotes } from "@/hooks/queries/useNotes";
 import { useAutoSaveNote } from "@/hooks/mutations/useAutoSaveNote";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import { useAuth } from "@/contexts/AuthContext";
 import { getQueuedNoteUpdates } from "@/lib/offlineMutationQueue";
 
-function parseStats(html: string) {
+const parseStats = (html: string) => {
   const text =
     new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -35,9 +36,9 @@ function parseStats(html: string) {
     (html.match(/<br|<\/p>|<\/li>|<\/h[1-6]>/gi) ?? []).length + 1,
   );
   return { words, chars: text.length, lines };
-}
+};
 
-function NoteLoading() {
+const NoteLoading = () => {
   return (
     <main
       className="flex min-h-screen items-center justify-center bg-[var(--app-ground)]"
@@ -51,9 +52,9 @@ function NoteLoading() {
       <span className="sr-only">Loading note</span>
     </main>
   );
-}
+};
 
-function NoteEditor({
+const NoteEditor = ({
   note,
   draft,
   noteId,
@@ -61,7 +62,7 @@ function NoteEditor({
   note: Note;
   draft: UpdateNotePayload;
   noteId: string;
-}) {
+}) => {
   const { save, isSaving } = useAutoSaveNote();
   const { showWordCount, lineNumbers } = useAppearance();
   const [title, setTitle] = useState(draft.title ?? note.title);
@@ -71,22 +72,24 @@ function NoteEditor({
   );
   const draftDocument = useRef({ ...initial });
   const [font, setFont] = useState(initial.font);
-  const { data: notes = [] } = useNotes();
-  const listItems = useMemo(() => notes.map(item => {
+  const [showList, setShowList] = useState(true);
+  const wideViewport = useMediaQuery("(min-width: 80rem)");
+  const listVisible = showList && wideViewport;
+  const { data: notes } = useNotes(undefined, listVisible);
+  const listItems = useMemo(() => listVisible ? (notes ?? []).map(item => {
     const fragment = document.createElement("template");
     fragment.innerHTML = sanitizeNoteHtml((item.content ?? "").replace(/<\/(p|li|div)>|<br\s*\/?>/gi, "$& "));
     return { ...item, excerpt: fragment.content.textContent?.trim() };
-  }), [notes]);
-  const [showList, setShowList] = useState(true);
+  }) : [], [listVisible, notes]);
   const [bgColor, setBgColor] = useState("#FFFFFF");
   const [stats, setStats] = useState(() => parseStats(initial.html));
   const [editor, setEditor] = useState<Editor | null>(null);
 
   return (
     <main
-      className="min-h-screen bg-[var(--app-ground)] pb-24 pt-14 lg:pb-12"
+      className="flex min-h-svh flex-col bg-[var(--app-ground)] pb-20 pt-14 min-[1101px]:pb-2"
     >
-      <div className={`mx-auto grid max-w-[110rem] gap-2 md:p-2 ${showList ? "xl:grid-cols-[minmax(14rem,24%)_minmax(0,1fr)]" : ""}`}>
+      <div className={`mx-auto grid w-full max-w-[110rem] flex-1 gap-2 md:p-2 ${showList ? "xl:grid-cols-[minmax(14rem,24%)_minmax(0,1fr)]" : ""}`}>
         <aside
           aria-label="Notebook notes"
           id="notebook-list" className={`hidden self-start px-2 xl:sticky xl:top-16 xl:max-h-[calc(100svh-4rem)] xl:overflow-y-auto ${showList ? "xl:block" : ""}`}
@@ -95,7 +98,7 @@ function NoteEditor({
             to="/notes"
             className="my-4 flex items-center gap-2 font-semibold"
           >
-            <SpiralNotebook size={28} /> All notes <span className="text-xs font-normal text-[var(--app-muted)]">{notes.length}</span>
+            <SpiralNotebook size={28} /> All notes <span className="text-xs font-normal text-[var(--app-muted)]">{listItems.length}</span>
           </Link>
           {listItems.map((item) => (
             <Link
@@ -110,12 +113,12 @@ function NoteEditor({
             </Link>
           ))}
         </aside>
-        <section className={`min-w-0 rounded-xl border border-[var(--app-border)] shadow-sm ${bgColor === "#FFFFFF" ? "bg-[var(--app-surface)]" : colorOptions.find(option => option.value === bgColor)?.surface}`}>
+        <section className={`flex min-w-0 flex-col rounded-xl border border-[var(--app-border)] shadow-sm ${bgColor === "#FFFFFF" ? "bg-[var(--app-surface)]" : colorOptions.find(option => option.value === bgColor)?.surface}`}>
           <EditorHeader isSaving={isSaving} note={note}>
             <button type="button" aria-label="Show notebook list" aria-controls="notebook-list" aria-expanded={showList} onClick={() => setShowList(!showList)} className="hidden size-10 place-items-center rounded-md hover:bg-[var(--app-raised)] xl:grid">{showList ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</button>
           </EditorHeader>
 
-          <div className="mx-auto max-w-4xl px-5">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 pb-3">
             <TagSelector selected={tagIds} attached={note.tags} onChange={ids => {
               setTagIds(ids);
               void save(noteId, { tag_ids: ids });
@@ -132,7 +135,7 @@ function NoteEditor({
                 });
               }}
             />
-            <div className={noteFonts[font].className}>
+            <div className={"flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&_.tiptap]:flex-1 " + noteFonts[font].className}>
               <NoteTitleInput
                 value={title}
                 onChange={(value) => {
@@ -179,9 +182,9 @@ function NoteEditor({
       </div>
     </main>
   );
-}
+};
 
-function NoteDetails({ noteId }: { noteId: string }) {
+const NoteDetails = ({ noteId }: { noteId: string }) => {
   const { data: note, isLoading, isError, refetch } = useNote(noteId);
   const { user } = useAuth();
   const userId = user?.id;
@@ -209,7 +212,9 @@ function NoteDetails({ noteId }: { noteId: string }) {
   if (!note) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--app-ground)] p-5 text-[var(--app-muted)]">
+        <SpiralNotebook aria-hidden="true" size={76} />
         <p>{isError ? "Could not load this note." : "Note not found."}</p>
+        {!isError && <Link className={secondaryButton + " px-4 py-2"} to="/create">Create a note</Link>}
         {isError && (
           <button
             className={secondaryButton + " px-4 py-2"}
@@ -224,9 +229,11 @@ function NoteDetails({ noteId }: { noteId: string }) {
   }
 
   return <NoteEditor noteId={noteId} note={note} draft={draft} />;
-}
+};
 
-export default function NoteDetailsPage() {
+const NoteDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   return id ? <NoteDetails key={id} noteId={id} /> : null;
-}
+};
+
+export default NoteDetailsPage;

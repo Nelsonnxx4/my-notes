@@ -2,20 +2,21 @@ import { BookStack, OpenBook, YellowPencil } from "trazo-stickers";
 import { primaryButton } from "@/styles/buttons";
 import { ArrowRight, Loader2, PenLine } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
-import { WelcomeTour } from "./WelcomePage";
 
 import NoteCard from "@/components/notes/NoteCard";
-import FolderCard from "@/components/folders/FolderCard";
+import FolderCard, { FOLDER_COLORS } from "@/components/folders/FolderCard";
 import { useNoteFilters } from "@/contexts/NoteFiltersContext";
-import { FOLDER_COLORS } from "@/pages/FolderPage";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useFolders } from "@/hooks/useFolder";
 import { useAuth } from "@/contexts/AuthContext";
-import { displayNameKey } from "@/lib/authSession";
+import { displayNameFromEmail } from "@/lib/authSession";
 import { hashColor, hashIndex } from "@/utils/noteColors";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import RouteLoading from "@/components/RouteLoading";
+
+const WelcomeTour = lazy(() => import("./WelcomePage").then(({ WelcomeTour }) => ({ default: WelcomeTour })));
 
 const now = new Date();
 const hour = now.getHours();
@@ -29,7 +30,7 @@ const SectionHeader: React.FC<{ label: string; to: string }> = ({
   <div className="mb-4 flex items-center justify-between">
     <h2 className="text-base font-semibold text-[var(--app-text)]">{label}</h2>
     <Link
-      className="flex items-center gap-1 text-sm font-medium text-[var(--app-muted)] hover:text-[var(--app-text)]"
+      className="flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--app-muted)] hover:text-[var(--app-text)]"
       to={to}
     >
       View all <ArrowRight size={13} strokeWidth={2} />
@@ -62,8 +63,7 @@ const HomePage: React.FC = () => {
     gridLayout === "compact"
       ? "grid-cols-1 md:grid-cols-3 lg:grid-cols-4"
       : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
-  const emailPrefix = user?.email?.split("@")[0] ?? "there";
-  const displayName = (user ? localStorage.getItem(displayNameKey(user.id)) : null) ?? emailPrefix;
+  const displayName = displayNameFromEmail(user?.email);
   const latestNote = recentNotes[0];
   const notePreview = latestNote?.content
     ?.replace(/<[^>]*>/g, " ")
@@ -71,8 +71,8 @@ const HomePage: React.FC = () => {
     .trim();
 
   return (
-    <main className="min-h-screen px-4 pb-28 pt-20 md:px-6 md:pb-12 md:pt-20 xl:px-10">
-      <div className="motion-safe:transition-[opacity,scale] motion-safe:duration-300 motion-safe:starting:scale-[.97] motion-safe:starting:opacity-0 mb-8">
+    <main className="min-h-svh px-4 pb-28 pt-19 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
+      <div className="mb-5 sm:mb-8">
         <p className="mb-1 text-sm text-[var(--app-muted)]">
           {now.toLocaleDateString("en-US", {
             weekday: "long",
@@ -85,27 +85,29 @@ const HomePage: React.FC = () => {
         </h1>
       </div>
 
-      <section className="relative isolate overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] motion-safe:transition-[opacity,scale] motion-safe:duration-300 motion-safe:starting:scale-[.97] motion-safe:starting:opacity-0 motion-safe:delay-75 mb-10">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-1/3 overflow-hidden bg-[#ddf2e6] sm:block">
-          <BookStack className="absolute top-1/2 left-1/2 h-auto w-3/4 -translate-1/2" rotate={-8} />
-          <YellowPencil className="absolute right-1 bottom-1 size-14" rotate={15} />
+      <section className="relative isolate mb-6 overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10">
+        <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-15 w-24 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:inset-y-0 sm:h-auto sm:w-1/3 sm:rounded-none">
+          <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-3/4" rotate={-8} />
+          <YellowPencil className="absolute right-1 bottom-1 size-6 sm:size-14" rotate={15} />
         </div>
         <div className="w-full p-[clamp(1.25rem,3vw,2.5rem)] sm:w-2/3">
-          <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-200 uppercase"><PenLine size={15} /> {latestNote ? "Continue writing" : "Your notebook"}</p>
-          <h2 className="my-4 line-clamp-2 text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.05] font-medium tracking-tight wrap-anywhere">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
+          {latestNote && <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-200 uppercase"><PenLine size={15} />Continue writing</p>}
+          <h2 className="mb-4 line-clamp-2 text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.05] font-medium tracking-tight wrap-anywhere sm:my-4">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
           {notePreview && <p className="mb-6 truncate text-zinc-300">{notePreview}</p>}
-          <button className={primaryButton + " inline-flex min-h-11 items-center gap-3 px-5 text-sm"} onClick={() => navigate(latestNote ? `/notes/${latestNote.id}` : "/create")}>
-            {latestNote ? "Resume note" : "Create a note"} <ArrowRight size={16} />
-          </button>
-          {!latestNote && <Link to="/folders" className="ml-4 inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button className={primaryButton + " inline-flex min-h-11 items-center gap-3 px-5 text-sm"} onClick={() => navigate(latestNote ? `/notes/${latestNote.id}` : "/create")}>
+              {latestNote ? "Resume note" : "Create a note"} <ArrowRight size={16} />
+            </button>
+            {!latestNote && <Link to="/folders" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
+          </div>
         </div>
       </section>
 
-      <Link to="/welcome" className="mb-5 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
-      {tour && <WorkspaceDialog title="Welcome" isOpen className="w-[min(46rem,calc(100%-1rem))]!" onClose={() => {
+      <Link to="/welcome" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
+      {tour && <WorkspaceDialog title="Welcome" isOpen className="inset-y-0! my-auto h-fit max-h-[calc(100dvh-2rem)]! w-[min(56rem,calc(100%-2rem))]! backdrop:backdrop-blur-sm" onClose={() => {
         if (user) localStorage.setItem("app:welcomed:" + user.id, "true");
         setTour(false);
-      }}><WelcomeTour onClose={() => setTour(false)}/></WorkspaceDialog>}
+      }}><Suspense fallback={<RouteLoading />}><WelcomeTour onClose={() => setTour(false)}/></Suspense></WorkspaceDialog>}
 
       {(isLoading || recentNotes.length > 0) && <SectionHeader label="Recent notes" to="/notes" />}
 
@@ -141,12 +143,13 @@ const HomePage: React.FC = () => {
       <div className="mt-10">
         <SectionHeader label="Recent folders" to="/folders" />
         <section
-          className={`flex flex-wrap mb-10 ${compactMode ? "gap-1.5" : "gap-3"}`}
+          className={`mb-10 grid grid-cols-2 sm:flex sm:flex-wrap ${compactMode ? "gap-1.5" : "gap-3"}`}
         >
           {recentFolders.length === 0 ? (
-            <p className="py-2 text-sm text-[var(--app-muted)]">
-              No folders yet.
-            </p>
+            <Link to="/folders" className="col-span-full flex items-center gap-4 rounded-xl border border-dashed border-[var(--app-control)] px-4 py-3 hover:bg-[var(--app-raised)]">
+              <BookStack aria-hidden="true" size={48} rotate={-5} />
+              <span className="text-sm font-medium">Create your first folder</span>
+            </Link>
           ) : (
             recentFolders.map((folder) => (
               <Link key={folder.id} to={"/notes?folder=" + encodeURIComponent(folder.id)} onClick={clearFilters} className="block rounded-xl">

@@ -4,11 +4,28 @@ import { expect, sampleNote, test } from "./fixtures";
 const noteTitle = (page: Page) =>
   page.getByRole("textbox", { name: /note title/i }).or(page.getByPlaceholder(/untitled note/i));
 
+test("fits the empty editor and sidebar in the viewport", async ({ page, api }, testInfo) => {
+  await api.signIn(page);
+  const desktop = testInfo.project.name === "desktop-chromium";
+  await page.setViewportSize(desktop ? { width: 1280, height: 600 } : { width: 375, height: 667 });
+  await page.goto("/create");
+  await expect(page.getByRole("textbox", { name: "Note content" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  if (!desktop) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
+  }
+  if (desktop) {
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    expect(await nav.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("opens the account card and follows its settings link", async ({ page, api }, testInfo) => {
   await api.signIn(page);
   await page.goto("/home");
   await page.getByRole("button", { name: "Account menu" }).click();
-  await expect(page.getByText("writer@example.test", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Account" }).getByText("Writer", { exact: true })).toBeVisible();
   await testInfo.attach("account-card", { body: await page.screenshot(), contentType: "image/png" });
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
@@ -188,6 +205,33 @@ test("shows additional destinations in mobile navigation", async ({ page, api },
   await menu.getByRole("link", { name: "Folders", exact: true }).click();
   await expect(page).toHaveURL(/\/folders$/);
   await expect(menu).toBeHidden();
+});
+
+test("searches and filters the note library at 320 pixels", async ({ page, api }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await api.signIn(page);
+  api.notes = [
+    { ...sampleNote("Field notebook", "<p>Workshop notes</p>", "field"), isPinned: true },
+    sampleNote("Reading list", "<p>Books for later</p>", "reading"),
+  ];
+  await page.goto("/notes");
+
+  const search = page.getByRole("searchbox", { name: "Search notes" });
+  await expect(page.getByRole("link", { name: "Reading list" })).toBeVisible();
+  await search.fill("Field");
+  await expect(page.getByRole("link", { name: "Reading list" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Field notebook" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(page.getByRole("link", { name: "Reading list" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Filter notes" }).click();
+  const filterPanel = page.getByRole("dialog", { name: "Filter notes" });
+  await expect(filterPanel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.getByRole("checkbox", { name: "Pinned" }).check();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("link", { name: "Reading list" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Field notebook" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("keeps the active editor mounted when desktop switches to mobile", async ({ page, context, api }, testInfo) => {

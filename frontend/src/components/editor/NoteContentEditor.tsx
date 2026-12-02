@@ -31,7 +31,7 @@ const editorClasses = [
   "[&_img]:max-w-full [&_img]:rounded-xl",
   "[&_a]:text-[var(--app-focus)] [&_a]:underline",
   "[&_.is-editor-empty:first-child]:before:pointer-events-none [&_.is-editor-empty:first-child]:before:float-left [&_.is-editor-empty:first-child]:before:h-0 [&_.is-editor-empty:first-child]:before:text-[var(--app-faint)] [&_.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]",
-  "min-h-[58vh] w-full pb-28 text-[length:var(--editor-font-size,1rem)] leading-8 text-[var(--app-text)]",
+  "min-h-12 w-full break-words pb-3 text-[length:var(--editor-font-size,1rem)] leading-8 text-[var(--app-text)]",
 ].join(" ");
 
 interface Props {

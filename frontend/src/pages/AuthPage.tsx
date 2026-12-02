@@ -1,7 +1,7 @@
 import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
 import { Button, Form } from "@heroui/react";
 import { GoogleOAuthProvider, useGoogleLogin, useGoogleOAuth } from "@react-oauth/google";
 
@@ -22,17 +22,13 @@ interface GoogleSignInProps {
   onError: (message: string | null) => void;
 }
 
-function GoogleSignIn({ isDisabled, onAccessToken, onError }: GoogleSignInProps) {
+const GoogleSignIn = ({ isDisabled, onAccessToken, onError }: GoogleSignInProps) => {
   const { scriptLoadedSuccessfully } = useGoogleOAuth();
   const [ready, setReady] = useState(false);
   const login = useGoogleLogin({
     scope: "openid email profile",
     onSuccess: (response) => void onAccessToken(response.access_token),
-    onError: (response) =>
-      onError(
-        response.error_description ??
-          "Google sign-in failed. Please try again or use email.",
-      ),
+    onError: () => onError("Try Google again or enter your email for a passcode."),
     onNonOAuthError: (error) =>
       onError(
         error.type === "popup_closed"
@@ -49,15 +45,15 @@ function GoogleSignIn({ isDisabled, onAccessToken, onError }: GoogleSignInProps)
   };
 
   return <GoogleSignInButton isDisabled={isDisabled || !ready} onPress={startGoogleLogin} />;
-}
+};
 
-function GoogleSignInButton({
+const GoogleSignInButton = ({
   isDisabled,
   onPress,
 }: {
   isDisabled: boolean;
   onPress?: () => void;
-}) {
+}) => {
   return (
     <Button
       className={secondaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"}
@@ -69,7 +65,7 @@ function GoogleSignInButton({
       Continue with Google
     </Button>
   );
-}
+};
 
 const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const isSignUp = mode === "signup";
@@ -111,7 +107,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       const result = await googleAuthApi(accessToken);
 
       setCredentials(result);
-      navigate("/home", { replace: true, state: { welcome: isSignUp } });
+      navigate("/home", { replace: true, state: { welcome: result.isNewAccount } });
     } catch (error) {
       const { message } = emailCodeError(error, "Try Google again or enter your email for a passcode.");
       setFormError(message === "Invalid Google credentials." || message === "Validation error"
@@ -132,12 +128,16 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       )}
 
       {formError && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-md border-s-[3px] border-[var(--app-negative)] bg-[var(--app-danger-soft)] px-4 py-3 text-sm wrap-anywhere [&_svg]:mt-0.5 [&_svg]:shrink-0 [&_svg]:text-[var(--app-negative)]" role="alert">
-          <AlertCircle aria-hidden="true" size={18} />
-          <div>
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] py-3 ps-3 pe-1 text-start text-sm leading-5">
+          <AlertCircle aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-[var(--app-negative)]" />
+          <div className="min-w-0 flex-1 wrap-anywhere" role="alert">
             <strong>{isSignUp ? "Couldn't continue sign-up" : "Couldn't sign in"}</strong>
             <p>{formError}</p>
           </div>
+          <button type="button" aria-label="Dismiss sign-in error" className="-my-2 grid size-10 shrink-0 place-items-center rounded-lg" onClick={() => {
+            setFormError(null);
+            document.getElementById("email")?.focus();
+          }}><X aria-hidden="true" size={16} /></button>
         </div>
       )}
 

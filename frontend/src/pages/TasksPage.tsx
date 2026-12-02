@@ -17,7 +17,7 @@ import { editTasks, listTasks, type TaskEdit } from "@/lib/noteTasks";
 import { primaryButton } from "@/styles/buttons";
 import type { Note } from "@/types";
 
-function localDay(offset: number) {
+const localDay = (offset: number) => {
   const date = new Date();
   date.setDate(date.getDate() + offset);
   return [
@@ -25,9 +25,9 @@ function localDay(offset: number) {
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
-}
+};
 
-export default function TasksPage() {
+const TasksPage = () => {
   const { data: notes = [], isLoading, isError } = useNotes();
   const cache = useQueryClient();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -305,4 +305,6 @@ export default function TasksPage() {
       </div>
     </main>
   );
-}
+};
+
+export default TasksPage;

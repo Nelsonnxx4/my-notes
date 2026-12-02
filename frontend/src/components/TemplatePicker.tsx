@@ -9,13 +9,13 @@ import {
 } from "@/lib/templates";
 import { primaryButton } from "@/styles/buttons";
 
-export function CategoryFilter({
+export const CategoryFilter = ({
   value,
   onChange,
 }: {
   value: Category;
   onChange: (value: Category) => void;
-}) {
+}) => {
   return (
     <div aria-label="Template categories" className="flex flex-wrap gap-1.5">
       {categories.map((c) => (
@@ -36,9 +36,9 @@ export function CategoryFilter({
       ))}
     </div>
   );
-}
+};
 
-export function TemplatePicker({
+export const TemplatePicker = ({
   initial,
   onChoose,
   onClose,
@@ -46,7 +46,7 @@ export function TemplatePicker({
   initial?: NoteTemplate;
   onChoose: (t: NoteTemplate) => void;
   onClose: () => void;
-}) {
+}) => {
   const [category, setCategory] = useState<Category>("All");
   const [selected, setSelected] = useState<NoteTemplate>(
     initial ?? templates[0],
@@ -80,7 +80,7 @@ export function TemplatePicker({
               setSelected(templates.find((t) => t.category === c)!);
           }}
         />
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid max-h-[42dvh] gap-2 overflow-y-auto p-1 sm:grid-cols-2">
           {visible.map((t) => (
             <button
               key={t.id}
@@ -90,7 +90,7 @@ export function TemplatePicker({
                 "flex min-h-14 items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold " +
                 (selected.id === t.id
                   ? "border-[var(--app-focus)] bg-[var(--app-focus-soft)]"
-                  : "border-[var(--app-border)]")
+                  : "border-[var(--app-border)] hover:bg-[var(--app-raised)] focus-visible:bg-[var(--app-raised)]")
               }
             >
               <t.sticker size={32} />
@@ -115,4 +115,4 @@ export function TemplatePicker({
       </div>
     </WorkspaceDialog>
   );
-}
+};
