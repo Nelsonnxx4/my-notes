@@ -37,7 +37,7 @@ export function useEditorDraft(kind: "note" | "sketch") {
     const key = concurrentChange
       ? draftKey(user!.id, crypto.randomUUID())
       : saved.current.key;
-    const original = JSON.stringify(draft);
+    const original = JSON.stringify({ ...draft, savedAt: Date.now() });
     localStorage.setItem(key, original);
     saved.current = { key, original };
     if (window.location.pathname + window.location.search === session.route) {
@@ -130,6 +130,7 @@ export default function LeaveDraftDialog({
   return (
     <WorkspaceDialog
       title={heading}
+      className="overscroll-contain max-sm:top-auto max-sm:bottom-[max(1rem,env(safe-area-inset-bottom))]"
       isOpen
       initialFocusRef={stay}
       onClose={() => {
@@ -144,7 +145,7 @@ export default function LeaveDraftDialog({
             : "Your changes will be kept with this note and synced when you’re online."}
         </p>
         {message && <p role="alert">{message}</p>}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:flex sm:flex-wrap">
           <button
             disabled={pending || working}
             className={primaryButton + " min-h-11 px-4"}

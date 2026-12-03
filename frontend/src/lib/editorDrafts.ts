@@ -31,7 +31,7 @@ export type SketchDraft = {
   size: number;
   zoom: number;
 };
-export type EditorDraft = NoteDraft | SketchDraft;
+export type EditorDraft = (NoteDraft | SketchDraft) & { savedAt?: number };
 const prefix = (userId: string) =>
   "notlify:editor-draft:" + encodeURIComponent(userId) + ":";
 export const draftKey = (userId: string, id: string) => prefix(userId) + id;
@@ -75,7 +75,7 @@ export function readDraft(key: string): EditorDraft | null {
 }
 
 export function listDrafts(userId: string) {
-  const drafts: { key: string; title: string; href: string }[] = [];
+  const drafts: { key: string; title: string; kind: EditorDraft["kind"]; savedAt: number; href: string }[] = [];
   try {
     const start = prefix(userId);
     for (const key of Object.keys(localStorage)) {
@@ -84,6 +84,8 @@ export function listDrafts(userId: string) {
       if (draft)
         drafts.push({
           key,
+          kind: draft.kind,
+          savedAt: typeof draft.savedAt === "number" && Number.isFinite(draft.savedAt) ? draft.savedAt : 0,
           title: draft.title.trim() || "Untitled " + draft.kind,
           href:
             (draft.kind === "note" ? "/create" : "/sketch") +
@@ -94,5 +96,5 @@ export function listDrafts(userId: string) {
   } catch {
     /* The workspace still works when browser storage is unavailable. */
   }
-  return drafts;
+  return drafts.sort((a, b) => b.savedAt - a.savedAt || a.title.localeCompare(b.title) || a.key.localeCompare(b.key));
 }

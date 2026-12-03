@@ -242,7 +242,12 @@ test("shows additional destinations in mobile navigation", async ({ page, api },
   await api.signIn(page);
   await page.goto("/notes");
 
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  const navbar = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(navbar).toHaveText("");
+  for (const name of ["Home", "Notes", "Create", "Favourites"]) {
+    await expect(navbar.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await navbar.getByRole("button", { name: "More", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "More", exact: true });
   for (const destination of ["Folders", "Tags", "Archive", "Templates", "Sketch", "Tasks"]) {
     await expect(menu.getByRole("link", { name: destination, exact: true })).toBeVisible();

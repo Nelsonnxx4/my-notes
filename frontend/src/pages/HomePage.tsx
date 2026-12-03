@@ -3,7 +3,7 @@ import { BookStack, OpenBook, YellowPencil } from "trazo-stickers";
 import { primaryButton } from "@/styles/buttons";
 import { ArrowRight, PenLine, Pencil } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 
 import NoteCard from "@/components/notes/NoteCard";
@@ -15,7 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { accountDisplayName } from "@/lib/authSession";
 import { hashColor, hashIndex } from "@/utils/noteColors";
 import { useAppearance } from "@/contexts/AppearanceContext";
-import { listDrafts } from "@/lib/editorDrafts";
+import DraftList from "@/components/DraftList";
 
 const WelcomeTour = lazy(() => import("./WelcomePage").then(({ WelcomeTour }) => ({ default: WelcomeTour })));
 
@@ -43,15 +43,6 @@ const HomePage: React.FC = () => {
   const { clearFilters } = useNoteFilters();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [drafts, setDrafts] = useState(() => user ? listDrafts(user.id) : []);
-  useEffect(() => {
-    if (!user) return;
-    const update = (event: StorageEvent) => {
-      if (!event.key || event.key.startsWith("notlify:editor-draft:")) setDrafts(listDrafts(user.id));
-    };
-    window.addEventListener("storage", update);
-    return () => window.removeEventListener("storage", update);
-  }, [user]);
   const location = useLocation();
   const [tour, setTour] = useState(() => Boolean(location.state?.welcome && user && !localStorage.getItem("app:welcomed:" + user.id)));
   const { data: notes = [], isLoading } = useNotes();
@@ -99,12 +90,7 @@ const HomePage: React.FC = () => {
         <Link to="/create" className="flex min-h-14 items-center gap-2 rounded-xl bg-[var(--app-focus)] px-3 text-sm font-semibold text-[var(--app-surface)]"><PenLine size={19} />Write a note</Link>
         <Link to="/sketch" className="flex min-h-14 items-center gap-2 rounded-xl bg-[var(--app-focus-soft)] px-3 text-sm font-semibold text-[var(--app-focus)]"><Pencil size={19} />Sketch</Link>
       </nav>
-      {drafts.length > 0 && <section aria-label="Drafts" className="mb-5">
-        <h2 className="mb-2 text-base font-semibold">Drafts</h2>
-        {drafts.map(draft => <Link key={draft.key} to={draft.href} className="flex min-h-11 items-center justify-between gap-2 border-b border-[var(--app-rule)] py-2">
-          <span className="truncate">{draft.title}</span><span className="text-sm text-[var(--app-focus)]">Resume</span>
-        </Link>)}
-      </section>}
+      {user && <DraftList key={user.id} userId={user.id} />}
       {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="relative isolate mb-6 overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10">
         <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-15 w-24 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:inset-y-0 sm:h-auto sm:w-1/3 sm:rounded-none">
           <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-3/4" rotate={-8} />

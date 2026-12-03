@@ -1,5 +1,51 @@
 import { expect, sampleNote, test } from "./fixtures";
 
+test("expands saved drafts and removes only the confirmed draft", async ({ page, api, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await api.signIn(page);
+  await page.goto("/home");
+  await page.evaluate(() => {
+    for (let i = 1; i <= 4; i++) {
+      localStorage.setItem("notlify:editor-draft:browser-user:" + i, JSON.stringify({
+        kind: "note", title: "Idea " + i, content: "", font: "inter", folderId: null, tagIds: [],
+        ...(i > 1 && { savedAt: i }),
+      }));
+    }
+  });
+  await page.reload();
+  const drafts = page.getByRole("region", { name: "Drafts" });
+  await expect(drafts.getByRole("link").first()).toContainText("Idea 4");
+  await expect(drafts.getByRole("link")).toHaveCount(3);
+  await drafts.getByRole("button", { name: "Show all 4 drafts" }).click();
+  const remove = drafts.getByRole("button", { name: "Discard Idea 1" });
+  await remove.click();
+  const dialog = page.getByRole("dialog", { name: "Discard draft?" });
+  if (isMobile) {
+    const keep = dialog.getByRole("button", { name: "Keep draft" });
+    const discard = dialog.getByRole("button", { name: "Discard draft", exact: true });
+    await expect(discard).toBeInViewport({ ratio: 1 });
+    const keepBox = (await keep.boundingBox())!;
+    const discardBox = (await discard.boundingBox())!;
+    expect(discardBox.y).toBeGreaterThanOrEqual(keepBox.y + keepBox.height);
+  }
+  await dialog.getByRole("button", { name: "Keep draft" }).click();
+  await remove.click();
+  await dialog.getByRole("button", { name: "Discard draft", exact: true }).click();
+  await page.reload();
+  await expect(drafts.getByRole("link")).toHaveCount(3);
+  await expect(remove).toHaveCount(0);
+  await expect(drafts.getByRole("button", { name: /Show all/ })).toHaveCount(0);
+  await drafts.getByRole("button", { name: "Discard Idea 4" }).click();
+  await page.evaluate(() => {
+    const key = "notlify:editor-draft:browser-user:4";
+    const original = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...original, title: "Updated idea" }));
+  });
+  await dialog.getByRole("button", { name: "Discard draft", exact: true }).click();
+  await expect(drafts.getByRole("alert")).toContainText("changed in another tab");
+  await expect(drafts.getByRole("link", { name: /Updated idea/ })).toBeVisible();
+});
+
 test("keeps, saves and resumes a new note across navigation and reload", async ({
   page,
   api,

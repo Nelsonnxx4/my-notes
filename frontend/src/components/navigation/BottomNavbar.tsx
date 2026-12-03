@@ -20,9 +20,9 @@ const moreLinks = [
   { path: "/archive", icon: Archive, label: "Archive" },
 ];
 
-const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-tight max-[359px]:text-[11px] max-[359px]:tracking-tight";
+const navItem = "grid min-w-0 flex-1 place-items-center rounded-xl";
 const navColor = (active: boolean) => active
-  ? "bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
+  ? "bg-[var(--app-focus-soft)] text-[var(--app-focus)]"
   : "text-[var(--app-muted)]";
 
 const BottomNavbar = () => {
@@ -61,10 +61,10 @@ const BottomNavbar = () => {
               >
                 <Icon aria-hidden="true" size={20} strokeWidth={1.7} />
               </span>
-              <span className="max-w-full truncate">{label}</span>
             </NavLink>
           ))}
           <button
+            aria-label="More"
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
             className={navItem + " " + navColor(isMoreActive)}
@@ -74,7 +74,6 @@ const BottomNavbar = () => {
             <span className="grid h-7 w-9 place-items-center">
               <Ellipsis aria-hidden="true" size={19} strokeWidth={1.7} />
             </span>
-            More
           </button>
         </div>
       </nav>
