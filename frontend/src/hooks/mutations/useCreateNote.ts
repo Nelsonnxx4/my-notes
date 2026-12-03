@@ -7,7 +7,7 @@ import { createNote } from "@/api/notes.api";
 import { broadcastNotesChanged } from "@/lib/noteEvents";
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 
-export const useCreateNote = () => {
+export const useCreateNote = (onCreated?: () => void) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -23,6 +23,7 @@ export const useCreateNote = () => {
       if (note.tags.length) void queryClient.invalidateQueries({ queryKey: ["tags"] });
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       broadcastNotesChanged();
+      onCreated?.();
       navigate(`/notes/${note.id}`);
     },
   });

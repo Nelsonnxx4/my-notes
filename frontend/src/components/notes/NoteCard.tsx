@@ -96,16 +96,16 @@ const NoteCard: React.FC<NoteCardProps> = ({
       className="relative h-full min-w-0 rounded-2xl border border-[var(--app-control)] bg-[var(--app-surface)] shadow-[0_2px_0_var(--app-border)] transition-shadow hover:shadow-md focus-within:border-[var(--app-focus)]"
       data-note-tone={color}
     >
-      <div className="flex h-full min-h-52 flex-col rounded-2xl px-5 pb-3 pt-4">
-        <span aria-hidden="true" className={`inline-flex h-9 w-12 items-center justify-center rounded-t-lg rounded-br-lg ${color}`}>
+      <div className="flex h-full flex-col rounded-2xl px-4 pb-2 pt-3 sm:min-h-52 sm:px-5 sm:pb-3 sm:pt-4">
+        <span aria-hidden="true" className={`hidden h-9 w-12 items-center justify-center rounded-t-lg rounded-br-lg sm:inline-flex ${color}`}>
           <SpiralNotebook size={32} rotate={-7} />
         </span>
         <h3
-          className={noteFonts[preview.font].className + " mt-3 line-clamp-2 break-words text-2xl leading-tight font-semibold tracking-[-0.02em] text-[var(--app-text)]"}
+          className={noteFonts[preview.font].className + " line-clamp-2 break-words pe-20 text-lg leading-tight font-semibold tracking-[-0.02em] text-[var(--app-text)] sm:mt-3 sm:pe-0 sm:text-2xl"}
         >
           <Link to={notePath} className="after:absolute after:inset-0 after:rounded-2xl">{noteTitle}</Link>
         </h3>
-        <div className={noteFonts[preview.font].className + " my-3 min-h-12 bg-[repeating-linear-gradient(transparent_0_23px,var(--app-rule)_23px_24px)] text-sm leading-6 text-[var(--app-muted)]"}>
+        <div className={noteFonts[preview.font].className + " my-2 text-sm leading-6 text-[var(--app-muted)] sm:my-3 sm:min-h-12 sm:bg-[repeating-linear-gradient(transparent_0_23px,var(--app-rule)_23px_24px)]"}>
           {preview.tasks.length ? preview.tasks.map((task, index) => {
             const Mark = task.checked ? CheckSquare : Square;
             return (

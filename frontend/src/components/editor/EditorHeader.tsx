@@ -10,15 +10,17 @@ interface Props {
   children?: React.ReactNode;
   note: Note;
   isSaving: boolean;
+  onDeleted: () => void;
 }
 
-const EditorHeader = ({ note, isSaving, children }: Props) => {
+const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { mutate: remove } = useMutation({
     mutationFn: () => deleteNote(note.id),
     onSuccess: () => {
+      onDeleted();
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       navigate(-1);
     },

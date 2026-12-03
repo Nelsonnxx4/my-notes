@@ -4,6 +4,20 @@ import { expect, sampleNote, test } from "./fixtures";
 const noteTitle = (page: Page) =>
   page.getByRole("textbox", { name: /note title/i }).or(page.getByPlaceholder(/untitled note/i));
 
+test("reveals mobile formatting while writing and returns to reading", async ({ page, api }) => {
+  await api.signIn(page);
+  api.notes = [sampleNote("Writing on a phone")];
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/notes/sample-note");
+  const bold = page.getByRole("button", { name: "Bold", exact: true });
+  await expect(page.getByRole("button", { name: "Format", exact: true })).toBeVisible();
+  await expect(bold).toBeHidden();
+  await page.getByRole("textbox", { name: "Note content" }).click();
+  await expect(bold).toBeVisible();
+  await page.getByRole("button", { name: "Done formatting" }).click();
+  await expect(bold).toBeHidden();
+});
+
 test("shows a notes skeleton until data arrives and gives the filter mouse feedback", async ({ page, api }, testInfo) => {
   await api.signIn(page);
   api.notes = [sampleNote("Field journal")];

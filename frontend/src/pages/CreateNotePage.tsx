@@ -16,6 +16,8 @@ import TagSelector from "@/components/editor/TagSelector";
 import EditorToolbar from "@/components/editor/EditorToolbar";
 import NoteContentEditor from "@/components/editor/NoteContentEditor";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import LeaveDraftDialog, { useDraftNavigation, useEditorDraft } from "@/components/LeaveDraftDialog";
+import type { NoteDraft } from "@/lib/editorDrafts";
 
 const pickerSurface = "w-56 max-w-[calc(100vw-2rem)] items-stretch border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-[var(--app-text)]";
 const pickerTrigger = secondaryButton + " flex min-h-11 max-w-full items-center gap-2 px-3 py-1.5 text-sm";
@@ -39,22 +41,28 @@ const CreateNotesPage: React.FC = () => {
   const [params] = useSearchParams();
   const [initialTemplate] = useState(() => templates.find(t => t.id === params.get("template")));
   const [selecting, setSelecting] = useState(false);
-  const { mutate: createNote, isPending } = useCreateNote();
+  const session = useEditorDraft("note");
+  const restored = session.restored?.kind === "note" ? session.restored : null;
+  const { mutate: createNote, isPending } = useCreateNote(session.onCreated);
   const { data: folders = [], isLoading: loadingFolders } = useFolders();
   const { mutate: createFolder, isPending: isCreatingFolder } = useCreateFolder();
   const { showWordCount, lineNumbers } = useAppearance();
 
-  const [title, setTitle] = useState<string>(initialTemplate?.title ?? "");
-  const [font, setFont] = useState<NoteFont>("inter");
-  const [content, setContent] = useState<string>(initialTemplate?.html ?? "");
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(() => params.get("folder"));
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
+  const [initial] = useState<NoteDraft>(() => restored ?? { kind: "note", title: initialTemplate?.title ?? "", content: initialTemplate?.html ?? "", font: "inter", folderId: params.get("folder"), tagIds: [] });
+  const [title, setTitle] = useState(initial.title);
+  const [font, setFont] = useState<NoteFont>(initial.font);
+  const [content, setContent] = useState(initial.content);
+  const [selectedFolderId, setSelectedFolderId] = useState(initial.folderId);
+  const [selectedTagIds, setSelectedTagIds] = useState(initial.tagIds);
   const [error, setError] = useState<string | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [picker, setPicker] = useState<"folder" | null>(null);
   const [newFolderName, setNewFolderName] = useState("");
-  const [stats, setStats] = useState(() => parseStats(initialTemplate?.html ?? ""));
+  const [stats, setStats] = useState(() => parseStats(initial.content));
   const [editor, setEditor] = useState<Editor | null>(null);
+  const changed = title !== initial.title || (content !== initial.content && !(editor?.isEmpty && !initial.content)) ||
+    font !== initial.font || selectedFolderId !== initial.folderId || selectedTagIds.join() !== initial.tagIds.join();
+  const blocker = useDraftNavigation(session, changed);
 
   const handleSubmit = () => {
     if (!title.trim() || isPending) return;
@@ -229,7 +237,7 @@ const CreateNotesPage: React.FC = () => {
           />
 
           <NoteContentEditor
-            defaultContent={initialTemplate?.html}
+            defaultContent={initial.content}
             onEditorReady={setEditor}
             onChange={(html) => {
               setContent(html);
@@ -249,6 +257,8 @@ const CreateNotesPage: React.FC = () => {
           </div>
         )}
       </div>
+      {blocker.state === "blocked" && <LeaveDraftDialog kind="note" pending={isPending} blocker={blocker} discard={session.clear}
+        save={() => session.store({ kind: "note", title, content, font, folderId: selectedFolderId, tagIds: selectedTagIds })} />}
     </main>
   );
 };

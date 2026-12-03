@@ -20,7 +20,7 @@ const moreLinks = [
   { path: "/archive", icon: Archive, label: "Archive" },
 ];
 
-const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-tight";
+const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-tight max-[359px]:text-[11px] max-[359px]:tracking-tight";
 const navColor = (active: boolean) => active
   ? "bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
   : "text-[var(--app-muted)]";

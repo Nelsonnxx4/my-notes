@@ -56,6 +56,7 @@ test("opens a folder, saves into it, and signs out from the avatar", async ({
   await page.keyboard.press("Control+Enter");
   await page.waitForURL("**/notes/created-*");
   expect(api.notes[2].folderId).toBe(folder.id);
+  await expect(page.getByRole("button", { name: "Pin note" })).toBeVisible();
   await page.getByRole("button", { name: /Account menu/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/login/);
@@ -164,6 +165,7 @@ test("opens help from the avatar and uses the documented workspace shortcuts", a
   ).toHaveCount(0);
   await search.fill("templates");
   await search.press("Enter");
+  await page.getByRole("button", { name: "Save draft and leave" }).click();
   await expect(page).toHaveURL(/\/templates$/);
   await page.keyboard.press("Alt+Shift+KeyL");
   await expect(page).toHaveURL(/\/notes$/);

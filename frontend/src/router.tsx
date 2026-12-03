@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
+import { lazy, Suspense, useRef } from "react";
+import { createBrowserRouter, Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { Provider } from "./provider";
 import ProtectedRoute from "./pages/ProtectedRoute/ProtectedRoute";
@@ -39,6 +39,14 @@ const AppLayout = () => (
   </ProtectedRoute>
 );
 
+function DraftEditorRoute({ sketch = false }: { sketch?: boolean }) {
+  const { pathname, search } = useLocation();
+  const key = useRef(search);
+  // Settings overlays the mounted editor and has its own query string.
+  if (pathname !== "/settings") key.current = search;
+  return sketch ? <SketchPage key={key.current} /> : <CreateNotesPage key={key.current} />;
+}
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -60,13 +68,13 @@ export const router = createBrowserRouter([
         children: [
           { path: "/home", element: <HomePage /> },
           { path: "/tasks", element: <TasksPage /> },
-          { path: "/sketch", element: <SketchPage /> },
+          { path: "/sketch", element: <DraftEditorRoute sketch /> },
           { path: "/templates", element: <TemplatesPage /> },
           { path: "/welcome", element: <WelcomePage /> },
           { path: "/folders", element: <FolderPage /> },
           { path: "/notes", element: <NotesPage /> },
           { path: "/notes/:id", element: <NoteDetailsPage /> },
-          { path: "/create", element: <CreateNotesPage /> },
+          { path: "/create", element: <DraftEditorRoute /> },
           { path: "/favorites", element: <FavoritesPage /> },
           { path: "/archive", element: <ArchivePage /> },
           { path: "/tags", element: <TagsPage /> },

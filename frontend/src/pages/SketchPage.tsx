@@ -16,11 +16,8 @@ import { useCreateNote } from "@/hooks/mutations/useCreateNote";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 import { primaryButton, secondaryButton } from "@/styles/buttons";
 
-type Tool = "pen" | "marker" | "eraser";
-type Point = { x: number; y: number };
-type Stroke = { tool: Tool; color: string; width: number; points: Point[] };
-const papers = ["Plain", "Dots", "Lines", "Grid"] as const;
-type Paper = (typeof papers)[number];
+import LeaveDraftDialog, { useDraftNavigation, useEditorDraft } from "@/components/LeaveDraftDialog";
+import { papers, type SketchDraft, type Paper, type Tool, type Stroke, type Point } from "@/lib/editorDrafts";
 const width = 1200;
 const height = 800;
 const tools = [
@@ -29,7 +26,7 @@ const tools = [
   { id: "eraser", label: "Eraser", icon: Eraser },
 ] as const;
 const iconButton =
-  "grid size-10 shrink-0 place-items-center rounded-lg hover:bg-[var(--app-active)] disabled:opacity-35";
+  "grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--app-active)] disabled:opacity-35";
 
 const paint = (canvas: HTMLCanvasElement, strokes: Stroke[], paper: Paper) => {
   const ctx = canvas.getContext("2d")!;
@@ -66,20 +63,24 @@ const paint = (canvas: HTMLCanvasElement, strokes: Stroke[], paper: Paper) => {
 
 const SketchPage = () => {
   const navigate = useNavigate();
-  const save = useCreateNote();
+  const session = useEditorDraft("sketch");
+  const [initial] = useState<SketchDraft>(() => session.restored?.kind === "sketch" ? session.restored : {
+    kind: "sketch", title: "Untitled sketch", strokes: [], redo: [], tool: "pen", color: "#191a23", size: 3, paper: "Dots", zoom: 100, includePaper: true,
+  });
+  const save = useCreateNote(session.onCreated);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<{ pointer: number; stroke: Stroke } | null>(null);
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [redo, setRedo] = useState<Stroke[]>([]);
-  const [tool, setTool] = useState<Tool>("pen");
-  const [color, setColor] = useState("#191a23");
-  const [size, setSize] = useState(3);
-  const [paper, setPaper] = useState<Paper>("Dots");
-  const [zoom, setZoom] = useState(100);
+  const [strokes, setStrokes] = useState<Stroke[]>(initial.strokes);
+  const [redo, setRedo] = useState<Stroke[]>(initial.redo);
+  const [tool, setTool] = useState<Tool>(initial.tool);
+  const [color, setColor] = useState(initial.color);
+  const [size, setSize] = useState(initial.size);
+  const [paper, setPaper] = useState<Paper>(initial.paper);
+  const [zoom, setZoom] = useState(initial.zoom);
   const [patternOpen, setPatternOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [includePaper, setIncludePaper] = useState(true);
-  const [title, setTitle] = useState("Untitled sketch");
+  const [includePaper, setIncludePaper] = useState(initial.includePaper);
+  const [title, setTitle] = useState(initial.title);
+  const blocker = useDraftNavigation(session, title !== initial.title || paper !== initial.paper || includePaper !== initial.includePaper || strokes !== initial.strokes || redo !== initial.redo);
   const [error, setError] = useState("");
   useLayoutEffect(() => {
     if (canvas.current) paint(canvas.current, strokes, paper);
@@ -136,21 +137,19 @@ const SketchPage = () => {
 
   return (
     <main className="flex min-h-dvh flex-col pt-16 pb-24 min-[1101px]:pb-4">
-      <div className="flex flex-wrap items-center gap-2 px-3 pb-2 sm:px-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 pb-2 sm:flex sm:flex-wrap sm:px-5">
         <h1 className="text-xl font-semibold">Sketch</h1>
         <input
           aria-label="Sketch title"
           maxLength={255}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="min-w-20 flex-1 rounded-md bg-transparent px-2 py-2 text-sm"
+          className="col-span-full row-start-2 min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--app-control)] bg-[var(--app-surface)] px-3 text-base sm:min-w-20 sm:text-sm"
         />
         <button
           className={secondaryButton + " min-h-10 px-3 text-sm"}
           disabled={save.isPending}
-          onClick={() =>
-            strokes.length ? setCancelOpen(true) : navigate("/notes")
-          }
+          onClick={() => navigate("/notes")}
         >
           Cancel
         </button>
@@ -321,29 +320,8 @@ const SketchPage = () => {
           </button>
         </div>
       </WorkspaceDialog>
-      <WorkspaceDialog
-        title="Discard sketch?"
-        isOpen={cancelOpen}
-        onClose={() => setCancelOpen(false)}
-      >
-        <div className="space-y-4 p-5">
-          <p className="font-semibold">Discard this sketch?</p>
-          <div className="flex gap-3">
-            <button
-              className={primaryButton + " px-3 py-2"}
-              onClick={() => setCancelOpen(false)}
-            >
-              Keep drawing
-            </button>
-            <button
-              className={secondaryButton + " px-3 py-2"}
-              onClick={() => navigate("/notes")}
-            >
-              Discard
-            </button>
-          </div>
-        </div>
-      </WorkspaceDialog>
+      {blocker.state === "blocked" && <LeaveDraftDialog kind="sketch" pending={save.isPending} blocker={blocker} discard={session.clear}
+        save={() => session.store({ kind: "sketch", title, strokes, redo, tool, color, size, paper, zoom, includePaper })} />}
     </main>
   );
 };

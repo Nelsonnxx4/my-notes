@@ -26,6 +26,8 @@ import { useAppearance } from "@/contexts/AppearanceContext";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { useAuth } from "@/contexts/AuthContext";
 import { getQueuedNoteUpdates } from "@/lib/offlineMutationQueue";
+import LeaveDraftDialog, { useDraftNavigation } from "@/components/LeaveDraftDialog";
+import { useSyncStatus } from "@/contexts/SyncStatusContext";
 
 const parseStats = (html: string) => {
   const text =
@@ -48,7 +50,34 @@ const NoteEditor = ({
   draft: UpdateNotePayload;
   noteId: string;
 }) => {
-  const { save, isSaving } = useAutoSaveNote();
+  const { save: persist, isSaving } = useAutoSaveNote();
+  const { state: syncState, flush } = useSyncStatus();
+  const { user } = useAuth();
+  const finished = useRef(false);
+  const edits = useRef<UpdateNotePayload>({});
+  const writes = useRef(new Set<Promise<void>>());
+  const [writeFailed, setWriteFailed] = useState(false);
+  useEffect(() => {
+    if (syncState === "saved" && !writeFailed && !writes.current.size) edits.current = {};
+  }, [syncState, writeFailed]);
+  const save = (id: string, changes: UpdateNotePayload) => {
+    Object.assign(edits.current, changes);
+    const write = persist(id, changes);
+    writes.current.add(write);
+    void write.catch(() => setWriteFailed(true)).finally(() => writes.current.delete(write));
+  };
+  const blocker = useDraftNavigation({ route: "/notes/" + noteId, finished },
+    writeFailed || (Object.keys(edits.current).length > 0 && !["saved", "offline"].includes(syncState)),
+    writeFailed || (Object.keys(edits.current).length > 0 && syncState === "temporary"));
+  const keepChanges = async () => {
+    const results = await Promise.allSettled([...writes.current]);
+    if (writeFailed || results.some(result => result.status === "rejected") || syncState === "temporary") await persist(noteId, edits.current);
+    const queued = user && (await getQueuedNoteUpdates(user.id)).find(row => row.noteId === noteId);
+    if (queued && !queued.durable) {
+      await flush();
+      if ((await getQueuedNoteUpdates(user!.id)).some(row => row.noteId === noteId && !row.durable)) throw new Error("Draft storage unavailable");
+    }
+  };
   const { showWordCount, lineNumbers } = useAppearance();
   const [title, setTitle] = useState(draft.title ?? note.title);
   const [tagIds, setTagIds] = useState(() => draft.tag_ids ?? note.tags.map(tag => tag.id));
@@ -99,7 +128,7 @@ const NoteEditor = ({
           ))}
         </aside>
         <section className={`flex min-w-0 flex-col rounded-xl border border-[var(--app-border)] shadow-sm ${bgColor === "#FFFFFF" ? "bg-[var(--app-surface)]" : colorOptions.find(option => option.value === bgColor)?.surface}`}>
-          <EditorHeader isSaving={isSaving} note={note}>
+          <EditorHeader isSaving={isSaving} note={note} onDeleted={() => { finished.current = true; }}>
             <button type="button" aria-label="Show notebook list" aria-controls="notebook-list" aria-expanded={showList} onClick={() => setShowList(!showList)} className="hidden size-10 place-items-center rounded-md hover:bg-[var(--app-raised)] xl:grid">{showList ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</button>
           </EditorHeader>
 
@@ -165,6 +194,7 @@ const NoteEditor = ({
           </div>
         </section>
       </div>
+      {blocker.state === "blocked" && <LeaveDraftDialog kind="note" blocker={blocker} save={keepChanges} pending={false} />}
     </main>
   );
 };
