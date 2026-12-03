@@ -18,6 +18,7 @@ export const useCreateNote = () => {
         ...(payload.content && { content: sanitizeNoteHtml(payload.content) }),
       }),
     onSuccess: (note) => {
+      queryClient.setQueryData(["note", note.id], note);
       if (note.folderId) void queryClient.invalidateQueries({ queryKey: ["folders"] });
       if (note.tags.length) void queryClient.invalidateQueries({ queryKey: ["tags"] });
       queryClient.invalidateQueries({ queryKey: ["notes"] });

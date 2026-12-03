@@ -35,7 +35,8 @@ test("returns from account settings to the open draft", async ({ page, api }) =>
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Settings" });
-  await expect(dialog.getByRole("textbox", { name: "Display name" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Writer" })).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Display name" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/create$/);
   await expect(title).toHaveValue("An unfinished thought");

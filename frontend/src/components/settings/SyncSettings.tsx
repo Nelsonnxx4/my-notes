@@ -47,7 +47,7 @@ const SyncSettings = () => {
         <Toggle label="Refresh automatically" enabled={autoSync} onChange={updateAutoSync} />
       </SettingField>
       <button
-        className={secondaryButton + " flex w-full items-center gap-2 px-3 py-2.5 text-sm"}
+        className={secondaryButton + " inline-flex w-[30%] min-w-fit items-center justify-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm"}
         disabled={busy || !navigator.onLine}
         type="button"
         onClick={() => void syncNow()}

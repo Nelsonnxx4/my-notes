@@ -1,3 +1,4 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -67,6 +68,8 @@ const TasksPage = () => {
     },
   });
 
+  if (isLoading) return <main className="mx-auto max-w-7xl px-4 pt-20 md:px-7"><h1 className="mb-5 text-4xl font-medium tracking-tight">Tasks</h1><LoadingSkeleton shape="rows" label="Loading task lists" /></main>;
+
   return (
     <main className="mx-auto max-w-7xl px-4 pt-20 pb-28 md:px-7">
       <h1 className="mb-5 text-4xl font-medium tracking-tight">Tasks</h1>
@@ -97,9 +100,7 @@ const TasksPage = () => {
           ))}
           {!lists.length && (
             <p className="text-sm text-[var(--app-muted)]">
-              {isLoading
-                ? "Loading lists…"
-                : "Your note checklists appear here."}
+              Your note checklists appear here.
             </p>
           )}
         </aside>

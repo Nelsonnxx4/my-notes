@@ -4,6 +4,38 @@ import { expect, sampleNote, test } from "./fixtures";
 const noteTitle = (page: Page) =>
   page.getByRole("textbox", { name: /note title/i }).or(page.getByPlaceholder(/untitled note/i));
 
+test("shows a notes skeleton until data arrives and gives the filter mouse feedback", async ({ page, api }, testInfo) => {
+  await api.signIn(page);
+  api.notes = [sampleNote("Field journal")];
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/notes", async route => { await gate; await route.fallback(); });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/notes", { waitUntil: "domcontentloaded" });
+  const skeleton = page.getByRole("status", { name: "Loading notes", exact: true });
+  try {
+    await expect(skeleton).toBeVisible();
+    await expect(skeleton.locator("[aria-hidden=true]")).toHaveCSS("animation-name", "none");
+    await expect(page.getByText("No notes yet")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("link", { name: "Field journal" })).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
+  if (testInfo.project.name === "desktop-chromium") {
+    const filter = page.getByRole("button", { name: "Filter notes" });
+    const border = await filter.evaluate(el => getComputedStyle(el).borderColor);
+    await filter.hover();
+    await expect(filter).toHaveCSS("cursor", "pointer");
+    await expect(filter).toHaveCSS("outline-style", "none");
+    await expect(filter).toHaveCSS("border-color", border);
+    await page.getByRole("searchbox", { name: "Search notes" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(filter).toBeFocused();
+    await expect(filter).toHaveCSS("outline-style", "solid");
+  }
+});
+
 test("fits the empty editor and sidebar in the viewport", async ({ page, api }, testInfo) => {
   await api.signIn(page);
   const desktop = testInfo.project.name === "desktop-chromium";

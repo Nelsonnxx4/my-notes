@@ -1,9 +1,10 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { SpiralNotebook } from "trazo-stickers";
 import { primaryButton } from "@/styles/buttons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useFolders } from "@/hooks/useFolder";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import NoteCard from "@/components/notes/NoteCard";
 import { useNotes } from "@/hooks/queries/useNotes";
@@ -52,7 +53,7 @@ const NotesPage = () => {
           {folderId && <Link to="/folders" className="text-sm text-[var(--app-focus)] underline">Folders</Link>}
           <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">{folderId ? folder?.name ?? "Folder notes" : "All Notes"}</h1>
           <p className="text-sm text-[var(--app-muted)] mt-0.5">
-            {notes.length} note{notes.length !== 1 ? "s" : ""}
+            {!isLoading && <>{notes.length} note{notes.length !== 1 ? "s" : ""}</>}
           </p>
         </div>
         <button
@@ -67,13 +68,7 @@ const NotesPage = () => {
       {!desktop && <div className="mb-5 min-[1101px]:hidden"><NotesSearch /></div>}
 
       {isLoading && (
-        <div className="flex justify-center py-24">
-          <Loader2
-            className="animate-spin text-[var(--app-positive)]"
-            size={28}
-            strokeWidth={1.5}
-          />
-        </div>
+        <LoadingSkeleton label="Loading notes" shape="cards" />
       )}
 
       {!isLoading && notes.length === 0 && (

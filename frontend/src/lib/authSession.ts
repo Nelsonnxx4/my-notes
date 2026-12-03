@@ -19,8 +19,10 @@ export const listenForSessionChanges = (listener: () => void) => {
   };
 };
 
-export const displayNameFromEmail = (email?: string) => {
-  const local = email?.split("@")[0]?.split("+")[0] ?? "";
+export const accountDisplayName = (user: { email: string; name?: string } | null) => {
+  const profileName = user?.name?.trim();
+  if (profileName) return profileName;
+  const local = user?.email.split("@")[0]?.split("+")[0] ?? "";
   const name = local.replace(/[._-]+/g, " ").trim();
   return name.replace(/(?:^| )\p{L}/gu, letter => letter.toLocaleUpperCase()) || "Account";
 };

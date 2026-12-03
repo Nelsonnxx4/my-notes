@@ -1,3 +1,4 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { SpiralNotebook } from "trazo-stickers";
 import {
@@ -10,7 +11,6 @@ import { colorOptions } from "@/constant/colorPickerOptions";
 import { secondaryButton } from "@/styles/buttons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
 import type { Note, UpdateNotePayload } from "@/types";
 
@@ -38,21 +38,6 @@ const parseStats = (html: string) => {
   return { words, chars: text.length, lines };
 };
 
-const NoteLoading = () => {
-  return (
-    <main
-      className="flex min-h-screen items-center justify-center bg-[var(--app-ground)]"
-      aria-busy="true"
-    >
-      <Loader2
-        aria-hidden="true"
-        className="motion-safe:animate-spin text-[var(--app-muted)]"
-        size={28}
-      />
-      <span className="sr-only">Loading note</span>
-    </main>
-  );
-};
 
 const NoteEditor = ({
   note,
@@ -185,7 +170,7 @@ const NoteEditor = ({
 };
 
 const NoteDetails = ({ noteId }: { noteId: string }) => {
-  const { data: note, isLoading, isError, refetch } = useNote(noteId);
+  const { data: note, isLoading, isPaused, isError, refetch } = useNote(noteId);
   const { user } = useAuth();
   const userId = user?.id;
   const [draft, setDraft] = useState<UpdateNotePayload | null>(null);
@@ -207,14 +192,14 @@ const NoteDetails = ({ noteId }: { noteId: string }) => {
     };
   }, [noteId, userId]);
 
-  if (isLoading || draft === null) return <NoteLoading />;
+  if (isLoading || draft === null) return <LoadingSkeleton label="Loading note" shape="editor" className="mx-auto max-w-5xl px-4 pt-20" />;
 
   if (!note) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--app-ground)] p-5 text-[var(--app-muted)]">
         <SpiralNotebook aria-hidden="true" size={76} />
-        <p>{isError ? "Could not load this note." : "Note not found."}</p>
-        {!isError && <Link className={secondaryButton + " px-4 py-2"} to="/create">Create a note</Link>}
+        <p>{isPaused ? "Connect to the internet to open this note." : isError ? "Could not load this note." : "Note not found."}</p>
+        {!isPaused && !isError && <Link className={secondaryButton + " px-4 py-2"} to="/create">Create a note</Link>}
         {isError && (
           <button
             className={secondaryButton + " px-4 py-2"}

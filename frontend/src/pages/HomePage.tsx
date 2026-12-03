@@ -1,6 +1,7 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { BookStack, OpenBook, YellowPencil } from "trazo-stickers";
 import { primaryButton } from "@/styles/buttons";
-import { ArrowRight, Loader2, PenLine } from "lucide-react";
+import { ArrowRight, PenLine } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { lazy, Suspense, useState } from "react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
@@ -11,10 +12,9 @@ import { useNoteFilters } from "@/contexts/NoteFiltersContext";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useFolders } from "@/hooks/useFolder";
 import { useAuth } from "@/contexts/AuthContext";
-import { displayNameFromEmail } from "@/lib/authSession";
+import { accountDisplayName } from "@/lib/authSession";
 import { hashColor, hashIndex } from "@/utils/noteColors";
 import { useAppearance } from "@/contexts/AppearanceContext";
-import RouteLoading from "@/components/RouteLoading";
 
 const WelcomeTour = lazy(() => import("./WelcomePage").then(({ WelcomeTour }) => ({ default: WelcomeTour })));
 
@@ -45,7 +45,7 @@ const HomePage: React.FC = () => {
   const location = useLocation();
   const [tour, setTour] = useState(() => Boolean(location.state?.welcome && user && !localStorage.getItem("app:welcomed:" + user.id)));
   const { data: notes = [], isLoading } = useNotes();
-  const { data: folders = [] } = useFolders();
+  const { data: folders = [], isLoading: loadingFolders } = useFolders();
 
   const recentNotes = notes.slice(0, 7).map((note) => ({
     ...note,
@@ -63,7 +63,7 @@ const HomePage: React.FC = () => {
     gridLayout === "compact"
       ? "grid-cols-1 md:grid-cols-3 lg:grid-cols-4"
       : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
-  const displayName = displayNameFromEmail(user?.email);
+  const displayName = accountDisplayName(user);
   const latestNote = recentNotes[0];
   const notePreview = latestNote?.content
     ?.replace(/<[^>]*>/g, " ")
@@ -85,7 +85,7 @@ const HomePage: React.FC = () => {
         </h1>
       </div>
 
-      <section className="relative isolate mb-6 overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10">
+      {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="relative isolate mb-6 overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10">
         <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-15 w-24 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:inset-y-0 sm:h-auto sm:w-1/3 sm:rounded-none">
           <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-3/4" rotate={-8} />
           <YellowPencil className="absolute right-1 bottom-1 size-6 sm:size-14" rotate={15} />
@@ -101,24 +101,18 @@ const HomePage: React.FC = () => {
             {!latestNote && <Link to="/folders" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
           </div>
         </div>
-      </section>
+      </section>}
 
       <Link to="/welcome" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
       {tour && <WorkspaceDialog title="Welcome" isOpen className="inset-y-0! my-auto h-fit max-h-[calc(100dvh-2rem)]! w-[min(56rem,calc(100%-2rem))]! backdrop:backdrop-blur-sm" onClose={() => {
         if (user) localStorage.setItem("app:welcomed:" + user.id, "true");
         setTour(false);
-      }}><Suspense fallback={<RouteLoading />}><WelcomeTour onClose={() => setTour(false)}/></Suspense></WorkspaceDialog>}
+      }}><Suspense fallback={<LoadingSkeleton shape="feature" label="Loading welcome tour" />}><WelcomeTour onClose={() => setTour(false)}/></Suspense></WorkspaceDialog>}
 
       {(isLoading || recentNotes.length > 0) && <SectionHeader label="Recent notes" to="/notes" />}
 
       {isLoading ? (
-        <div className="flex min-h-40 items-center justify-center rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)]">
-          <Loader2
-            className="animate-spin text-[var(--app-muted)]"
-            size={24}
-            strokeWidth={1.5}
-          />
-        </div>
+        <LoadingSkeleton label="Loading recent notes" shape="cards" />
       ) : recentNotes.length === 0 ? null : (
         <section
           className={`grid ${gridCols} ${compactMode ? "gap-1.5" : "gap-3"}`}
@@ -145,7 +139,7 @@ const HomePage: React.FC = () => {
         <section
           className={`mb-10 grid grid-cols-2 sm:flex sm:flex-wrap ${compactMode ? "gap-1.5" : "gap-3"}`}
         >
-          {recentFolders.length === 0 ? (
+          {loadingFolders ? <LoadingSkeleton label="Loading recent folders" shape="folders" className="col-span-full w-full" /> : recentFolders.length === 0 ? (
             <Link to="/folders" className="col-span-full flex items-center gap-4 rounded-xl border border-dashed border-[var(--app-control)] px-4 py-3 hover:bg-[var(--app-raised)]">
               <BookStack aria-hidden="true" size={48} rotate={-5} />
               <span className="text-sm font-medium">Create your first folder</span>

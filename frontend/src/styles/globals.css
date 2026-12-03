@@ -77,3 +77,25 @@ select option { color: var(--app-text); background-color: var(--app-surface); }
   select option:is(:hover, :focus-visible) { background: var(--app-raised); }
   select option:checked { background: var(--app-focus-soft); }
 }
+
+/* Shared feedback for mouse users, including icon-only and unfilled controls. */
+@media (any-hover: hover) and (any-pointer: fine) {
+  :where(button, a[href], summary, select, input:is([type=checkbox], [type=radio], [type=color]),
+    label:has(input:is([type=checkbox], [type=radio]):enabled),
+    [role=button], [role=switch], [role=option], [role=menuitem], [role=tab]) {
+    &:not(:disabled, [aria-disabled=true], [data-disabled=true]) {
+      cursor: pointer;
+    }
+  }
+  :where(button, input, select, [role=button]):is(:disabled, [aria-disabled=true], [data-disabled=true]) {
+    cursor: not-allowed;
+  }
+}
+
+@layer base {
+  @media (hover: hover) {
+    :where(button, [role=button], [role=switch], [role=tab]):hover:not(:disabled, [aria-disabled=true], [data-disabled=true]) {
+      background-color: var(--app-raised);
+    }
+  }
+}

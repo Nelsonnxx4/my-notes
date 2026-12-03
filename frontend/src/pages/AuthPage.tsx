@@ -1,5 +1,5 @@
 import { primaryButton, secondaryButton } from "@/styles/buttons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
 import { Button, Form } from "@heroui/react";
@@ -80,6 +80,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const [googleAttempt, setGoogleAttempt] = useState(0);
   const { setCredentials, logoutNotice } = useAuth();
   const navigate = useNavigate();
+  const emailInput = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -128,15 +129,15 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       )}
 
       {formError && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] py-3 ps-3 pe-1 text-start text-sm leading-5">
-          <AlertCircle aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-[var(--app-negative)]" />
-          <div className="min-w-0 flex-1 wrap-anywhere" role="alert">
-            <strong>{isSignUp ? "Couldn't continue sign-up" : "Couldn't sign in"}</strong>
-            <p>{formError}</p>
+        <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-xl border-s-[3px] border-[var(--app-negative)] bg-[var(--app-danger-soft)] ps-3 pe-1 text-start text-sm leading-5">
+          <AlertCircle aria-hidden="true" size={18} className="mt-3.5 text-[var(--app-negative)]" />
+          <div className="wrap-anywhere py-3" role="alert">
+            <strong className="block font-semibold text-[var(--app-negative)]">{isSignUp ? "Couldn't create your account" : "Couldn't sign in"}</strong>
+            <p className="mt-1" id="auth-error-detail">{formError}</p>
           </div>
-          <button type="button" aria-label="Dismiss sign-in error" className="-my-2 grid size-10 shrink-0 place-items-center rounded-lg" onClick={() => {
+          <button type="button" aria-label="Dismiss sign-in error" className="mt-0.5 grid size-11 place-items-center rounded-lg text-[var(--app-muted)] hover:text-[var(--app-text)]" onClick={() => {
             setFormError(null);
-            document.getElementById("email")?.focus();
+            emailInput.current?.focus();
           }}><X aria-hidden="true" size={16} /></button>
         </div>
       )}
@@ -144,6 +145,8 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       <Form className="flex w-full flex-col gap-2" onSubmit={handleSubmit}>
         <label className="sr-only" htmlFor="email">Email address</label>
         <input
+          ref={emailInput}
+          aria-describedby={formError ? "auth-error-detail" : undefined}
           required
           autoComplete="email"
           className="w-full min-h-[var(--auth-control-height)] rounded-[.875rem] border border-[var(--app-control)] bg-[var(--app-surface)] px-4 py-2.5 text-base placeholder:text-[var(--app-muted)] focus:border-[var(--app-focus)]"

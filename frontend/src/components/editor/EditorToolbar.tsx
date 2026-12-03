@@ -89,10 +89,10 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
   return (
     <div
       aria-label="Formatting controls"
-      className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 mb-2 flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm"
+      className="sm:sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 mb-2 flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm"
       role="toolbar"
     >
-      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] px-2 text-sm text-[var(--app-text)] pointer-coarse:h-11 pointer-coarse:text-base">
+      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] ps-2 pe-7 text-sm text-[var(--app-text)] pointer-coarse:h-11 pointer-coarse:text-base">
         {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
       </select>
       {tools.map(({ label, icon: Icon, active, execute }) => {

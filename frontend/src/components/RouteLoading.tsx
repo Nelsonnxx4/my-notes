@@ -1,15 +1,15 @@
+﻿import { useLocation } from "react-router-dom";
+import LoadingSkeleton from "./LoadingSkeleton";
+
 const RouteLoading = ({ fullScreen = false }: { fullScreen?: boolean }) => {
-  return (
-    <div
-      className={`grid place-items-center text-sm text-[var(--app-muted)] ${fullScreen ? "min-h-svh" : "min-h-56 pt-20"}`}
-      role="status"
-    >
-      <span className="inline-flex items-center gap-2.5">
-        <span aria-hidden="true" className="size-4 rounded-full border-2 border-[var(--app-control)] border-t-[var(--app-focus)] motion-safe:animate-spin" />
-        Loading…
-      </span>
-    </div>
-  );
+  const { pathname } = useLocation();
+  const auth = pathname.startsWith("/auth/");
+  const editor = pathname === "/create" || pathname.startsWith("/notes/") || pathname === "/sketch";
+  const shape = auth ? "form" : editor ? "editor" : pathname === "/folders" ? "folders"
+    : ["/tags", "/tasks", "/settings"].includes(pathname) ? "rows" : "cards";
+  return <div className={auth ? "grid min-h-svh items-center px-4 [&>div]:w-full" : "px-4 pt-20 md:px-6 " + (fullScreen ? "min-h-svh" : "")}>
+    <LoadingSkeleton label="Loading page" shape={shape} />
+  </div>;
 };
 
 export default RouteLoading;

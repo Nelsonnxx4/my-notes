@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronUp, CircleHelp, LogOut, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { displayNameFromEmail } from "@/lib/authSession";
+import { accountDisplayName } from "@/lib/authSession";
 import { OPEN_SHORTCUT_HELP } from "@/lib/appEvents";
 
 const AccountMenu = ({
@@ -32,7 +32,7 @@ const AccountMenu = ({
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
-  const name = displayNameFromEmail(user?.email);
+  const name = accountDisplayName(user);
   const avatar = (
     <span
       aria-hidden="true"

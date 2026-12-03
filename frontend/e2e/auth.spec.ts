@@ -3,6 +3,24 @@ import { expect, googleScriptUrl, test } from "./fixtures";
 const email = "writer@example.test";
 
 for (const route of ["login", "signup"]) {
+  test(`fits a failed ${route} and its recovery controls on a narrow phone`, async ({ page, api }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    api.codeReply = { status: 503, json: { message: "Email delivery is temporarily unavailable. Please try again in a few minutes." } };
+    await page.goto("/auth/" + route);
+    const address = page.getByRole("textbox", { name: "Email address" });
+    await address.fill(email);
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("alert")).toContainText("Email delivery is temporarily unavailable");
+    const close = page.getByRole("button", { name: "Dismiss sign-in error" });
+    const bounds = await close.boundingBox();
+    expect(bounds!.width).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await close.click();
+    await expect(address).toBeFocused();
+    await expect(address).toHaveValue(email);
+  });
+
   test(`lays out the email-first ${route} screen`, async ({ page }, testInfo) => {
     await page.goto("/auth/" + route);
     const emailField = page.getByRole("textbox", { name: "Email address" });
@@ -84,7 +102,8 @@ test("enables Google after initialization and signs in on the first click", asyn
   await google.click();
   await expect(page).toHaveURL(/\/home$/);
   await page.reload();
-  await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nelson, Account menu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Nelson/ })).toBeVisible();
 });
 
 test("can retry a failed Google script without losing the email draft", async ({ page }) => {

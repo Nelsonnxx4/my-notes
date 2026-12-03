@@ -1,3 +1,4 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FilePlus2,
@@ -40,7 +41,7 @@ const CommandPalette = () => {
   const navigate = useNavigate();
   const { flush, state, pendingCount } = useSyncStatus();
   const [isOpen, setIsOpen] = useState(false);
-  const { data: notes = [] } = useNotes(undefined, isOpen);
+  const { data: notes = [], isLoading: loadingNotes } = useNotes(undefined, isOpen);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpTrigger = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
@@ -261,7 +262,8 @@ const CommandPalette = () => {
           );
         })}
       </div>
-      {items.length === 0 && (
+      {loadingNotes && <LoadingSkeleton label="Loading note suggestions" shape="rows" className="p-2" />}
+      {!loadingNotes && items.length === 0 && (
         <p className="px-5 pb-5 text-sm text-[var(--app-muted)]" role="status">
           No matching notes or commands.
         </p>

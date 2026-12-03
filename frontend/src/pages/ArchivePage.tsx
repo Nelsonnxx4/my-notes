@@ -1,7 +1,8 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { BookStack } from "trazo-stickers";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Archive, Loader2 } from "lucide-react";
+import { Archive } from "lucide-react";
 
 import NoteCard from "@/components/notes/NoteCard";
 import { useArchivedNotes } from "@/hooks/queries/useNotes";
@@ -34,13 +35,7 @@ const ArchivePage: React.FC = () => {
       </motion.div>
 
       {isLoading ? (
-        <div className="flex justify-center py-24">
-          <Loader2
-            className="animate-spin text-[var(--app-positive)]"
-            size={28}
-            strokeWidth={1.5}
-          />
-        </div>
+        <LoadingSkeleton label="Loading archived notes" shape="cards" />
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center py-24 text-center">
           <BookStack aria-hidden="true" className="mb-4 size-24" rotate={-6} />

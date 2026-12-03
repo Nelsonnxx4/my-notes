@@ -1,4 +1,5 @@
 import { OpenBook, SpiralNotebook } from "trazo-stickers";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { noteFonts, writeNoteDocument, type NoteFont } from "@/lib/noteDocument";
 import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useState, type FormEvent } from "react";
@@ -39,7 +40,7 @@ const CreateNotesPage: React.FC = () => {
   const [initialTemplate] = useState(() => templates.find(t => t.id === params.get("template")));
   const [selecting, setSelecting] = useState(false);
   const { mutate: createNote, isPending } = useCreateNote();
-  const { data: folders = [] } = useFolders();
+  const { data: folders = [], isLoading: loadingFolders } = useFolders();
   const { mutate: createFolder, isPending: isCreatingFolder } = useCreateFolder();
   const { showWordCount, lineNumbers } = useAppearance();
 
@@ -118,7 +119,7 @@ const CreateNotesPage: React.FC = () => {
           onClick={handleSubmit}
         >
           {isPending ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : null}
-          {isPending ? "Saving?" : "Save"}
+          {isPending ? "Saving…" : "Save"}
         </button>
       </header>
 
@@ -156,6 +157,7 @@ const CreateNotesPage: React.FC = () => {
                   None
                   {selectedFolderId === null ? <Check aria-hidden="true" size={16} /> : null}
                 </button>
+                {loadingFolders && <LoadingSkeleton shape="rows" label="Loading available folders" />}
                 {folders.map((folder) => (
                   <button
                     key={folder.id}
@@ -198,11 +200,11 @@ const CreateNotesPage: React.FC = () => {
         </div>
 
         {editor && editor.isEmpty && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)]">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)] max-[360px]:flex-nowrap max-[360px]:overflow-x-auto max-[360px]:p-1 max-[360px]:[&>button]:shrink-0">
             <span className="max-sm:sr-only">Start with</span>
-            <button type="button" className={secondaryButton + " inline-flex min-h-10 items-center gap-2 px-3 hover:bg-[var(--app-focus-soft)]"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
-            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
-            <button type="button" className={secondaryButton + " inline-flex items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
+            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-2 px-3 hover:bg-[var(--app-focus-soft)]"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
+            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
+            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
           </div>
         )}
         <EditorToolbar editor={editor} font={font} onFontChange={setFont} />

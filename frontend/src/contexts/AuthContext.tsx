@@ -7,10 +7,9 @@ import {
   type ReactNode,
 } from "react";
 
-import { logoutApi } from "@/api/auth.api";
+import { logoutApi, type User } from "@/api/auth.api";
 import { clearSession, listenForSessionChanges } from "@/lib/authSession";
 
-interface User { id: string; email: string }
 interface Credentials { user: User; token: string }
 interface AuthContextValue {
   user: User | null;

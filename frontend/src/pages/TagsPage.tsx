@@ -1,3 +1,4 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Plus, Search, Tag, X } from "lucide-react";
@@ -95,7 +96,7 @@ const TagsPage = () => {
       {isError ? (
         <p role="alert">Could not load your tags.</p>
       ) : isLoading ? (
-        <p role="status">Loading tags…</p>
+        <LoadingSkeleton label="Loading tags" shape="rows" />
       ) : (
         !visible.length && (
           <p className="flex flex-col items-center gap-4 py-12 text-center text-[var(--app-muted)]"><Hashtag aria-hidden="true" size={84} />

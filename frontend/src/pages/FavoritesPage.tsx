@@ -1,7 +1,8 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { Highlighter } from "trazo-stickers";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Star, Loader2 } from "lucide-react";
+import { Star } from "lucide-react";
 
 import NoteCard from "@/components/notes/NoteCard";
 import { useFavorites } from "@/hooks/useFavorites";
@@ -29,18 +30,12 @@ const FavoritesPage: React.FC = () => {
           <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Favourites</h1>
         </div>
         <p className="text-[var(--app-muted)] text-sm">
-          {notes.length} favourited note{notes.length !== 1 ? "s" : ""}
+          {!isLoading && <>{notes.length} favourited note{notes.length !== 1 ? "s" : ""}</>}
         </p>
       </motion.div>
 
       {isLoading ? (
-        <div className="flex justify-center py-24">
-          <Loader2
-            className="animate-spin text-[var(--app-positive)]"
-            size={28}
-            strokeWidth={1.5}
-          />
-        </div>
+        <LoadingSkeleton label="Loading favourites" shape="cards" />
       ) : notes.length === 0 ? (
         <div className="flex flex-col items-center py-24 text-center">
           <Highlighter aria-hidden="true" className="mb-4 size-24" rotate={-6} />

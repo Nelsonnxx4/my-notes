@@ -1,3 +1,4 @@
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useRef, useState, type FormEvent } from "react";
 import { Check, Tag as TagIcon, X } from "lucide-react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
@@ -16,7 +17,7 @@ const TagSelector = ({
   onChange,
   attached = [],
 }: Props) => {
-  const { data: tags = [], isError, refetch } = useTags();
+  const { data: tags = [], isLoading, isError, refetch } = useTags();
   const create = useCreateTag();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -133,6 +134,7 @@ const TagSelector = ({
             </button>
           )}
           <div className="max-h-52 overflow-auto">
+            {isLoading && <LoadingSkeleton shape="rows" label="Loading available tags" />}
             {matches.map((tag) => (
               <button
                 type="button"

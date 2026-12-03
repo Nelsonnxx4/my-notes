@@ -66,7 +66,7 @@ class TestApi {
     const method = request.method();
     if (method === "POST" && path === "/api/auth/google") {
       const valid = request.postDataJSON().accessToken === "browser-google-token";
-      await route.fulfill(valid ? { json: { user, token, isNewAccount: this.isNewAccount } } : { status: 400, json: { message: "Invalid Google credentials." } });
+      await route.fulfill(valid ? { json: { user, name: "Nelson", token, isNewAccount: this.isNewAccount } } : { status: 400, json: { message: "Invalid Google credentials." } });
       return;
     }
     if (method === "POST" && path === "/api/auth/email-code") {

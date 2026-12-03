@@ -2,7 +2,8 @@ import axios, { isAxiosError } from "axios";
 
 import { api } from "./axios";
 
-interface User {
+export interface User {
+  name?: string;
   id: string;
   email: string;
 }
@@ -38,11 +39,12 @@ export const emailCodeError = (error: unknown, fallback: string) => {
 export const googleAuthApi = async (
   accessToken: string,
 ): Promise<AuthResponse> => {
-  const { data } = await api.post<AuthResponse>("/auth/google", {
+  const { data } = await api.post<AuthResponse & { name?: string }>("/auth/google", {
     accessToken,
   });
 
-  return data;
+  const name = data.name?.trim() || data.user.name?.trim();
+  return { ...data, user: { ...data.user, name } };
 };
 
 export const logoutApi = async (token: string): Promise<void> => {

@@ -64,7 +64,7 @@ const NotesSearch = () => {
           aria-label={filterCount ? `Filter notes, ${filterCount} active` : "Filter notes"}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className={`flex h-11 shrink-0 items-center gap-1.5 rounded-[var(--app-radius-control)] border px-3 text-sm font-medium min-[1101px]:h-8 ${
+          className={`flex h-11 shrink-0 items-center gap-1.5 rounded-[var(--app-radius-control)] border px-3 text-sm font-medium transition-colors hover:bg-[var(--app-focus-soft)] hover:text-[var(--app-focus)] min-[1101px]:h-8 ${
             filterCount ? "border-[var(--app-focus)] bg-[var(--app-focus-soft)] text-[var(--app-focus)]"
               : "border-[var(--app-control)] bg-[var(--app-surface)] text-[var(--app-muted)]"
           }`}

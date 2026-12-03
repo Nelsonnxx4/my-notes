@@ -84,6 +84,11 @@ test("creates tags while writing, changes them offline, and filters saved notes"
   await expect(picker.getByRole("status")).toHaveText("1 selected");
   await picker.getByRole("button", { name: "Research" }).click();
   await picker.getByRole("button", { name: "Done" }).click();
+  // The creation response already contains the note, even if connectivity drops
+  // before the editor opens.
+  await page.route("**/api/notes/created-*", route =>
+    route.request().method() === "GET" ? route.abort() : route.fallback(),
+  );
   await title.focus();
   await page.keyboard.press("Control+Enter");
   await page.waitForURL("**/notes/created-*");
@@ -105,6 +110,7 @@ test("creates tags while writing, changes them offline, and filters saved notes"
   await expect
     .poll(() => api.notes[1].tags.map((t) => t.name))
     .toEqual(["Studio"]);
+  await page.unroute("**/api/notes/created-*");
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Remove tag Studio" }),

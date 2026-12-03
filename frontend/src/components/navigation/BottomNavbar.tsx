@@ -20,7 +20,7 @@ const moreLinks = [
   { path: "/archive", icon: Archive, label: "Archive" },
 ];
 
-const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px]";
+const navItem = "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs leading-tight";
 const navColor = (active: boolean) => active
   ? "bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
   : "text-[var(--app-muted)]";
@@ -59,7 +59,7 @@ const BottomNavbar = () => {
                 ? primaryButton + " rounded-lg! grid h-7 w-9 place-items-center"
                 : "grid h-7 w-9 place-items-center"}
               >
-                <Icon aria-hidden="true" size={accent ? 18 : 17} strokeWidth={1.7} />
+                <Icon aria-hidden="true" size={20} strokeWidth={1.7} />
               </span>
               <span className="max-w-full truncate">{label}</span>
             </NavLink>
