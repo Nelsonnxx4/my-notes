@@ -129,13 +129,10 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       )}
 
       {formError && (
-        <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 rounded-xl border-s-[3px] border-[var(--app-negative)] bg-[var(--app-danger-soft)] ps-3 pe-1 text-start text-sm leading-5">
-          <AlertCircle aria-hidden="true" size={18} className="mt-3.5 text-[var(--app-negative)]" />
-          <div className="wrap-anywhere py-3" role="alert">
-            <strong className="block font-semibold text-[var(--app-negative)]">{isSignUp ? "Couldn't create your account" : "Couldn't sign in"}</strong>
-            <p className="mt-1" id="auth-error-detail">{formError}</p>
-          </div>
-          <button type="button" aria-label="Dismiss sign-in error" className="mt-0.5 grid size-11 place-items-center rounded-lg text-[var(--app-muted)] hover:text-[var(--app-text)]" onClick={() => {
+        <div className="mb-2 flex items-center gap-2 text-[var(--app-muted)]">
+          <AlertCircle aria-hidden="true" size={16} className="shrink-0 text-[var(--app-negative)]" />
+          <p id="auth-error-detail" role="alert" className="min-w-0 flex-1 wrap-anywhere text-start text-sm leading-5">{formError}</p>
+          <button type="button" aria-label="Dismiss sign-in error" className="grid size-11 shrink-0 place-items-center rounded-lg hover:text-[var(--app-text)]" onClick={() => {
             setFormError(null);
             emailInput.current?.focus();
           }}><X aria-hidden="true" size={16} /></button>
