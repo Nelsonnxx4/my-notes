@@ -79,6 +79,14 @@ export const sendEmailCode = async (email: string) => {
 
 	if (retryAfter > 0) return { status: "limited", retryAfter } as const;
 
+	const templateId = process.env.RESEND_VERIFICATION_TEMPLATE_ID?.trim();
+	const expiresIn = (CODE_LIFETIME_SECONDS / 60) + " minutes";
+	const message = templateId
+		? { template: { id: templateId, variables: { first_name: "there", verification_code: code, expires_in: expiresIn } } }
+		: {
+			subject: "Your Not-lify passcode",
+			text: "Your Not-lify passcode is " + code + ". It expires in " + expiresIn + ". If you didn't request this code, you can ignore this email.",
+		};
 	let response: Response;
 	try {
 		response = await fetch("https://api.resend.com/emails", {
@@ -90,8 +98,7 @@ export const sendEmailCode = async (email: string) => {
 			body: JSON.stringify({
 				from,
 				to: [email],
-				subject: "Your Not-lify passcode",
-				text: "Your Not-lify passcode is " + code + ". It expires in 10 minutes. If you didn't request this code, you can ignore this email.",
+				...message,
 			}),
 			signal: AbortSignal.timeout(10_000),
 		});

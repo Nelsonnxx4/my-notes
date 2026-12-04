@@ -32,7 +32,9 @@ afterEach(() => {
 	jest.restoreAllMocks();
 });
 
-test("sends a passcode, returns no secret, and issues a session only after verification", async () => {
+test.each(["", "not-lify-verification"])("sends a passcode and verifies it with template setting '%s'", async (templateId) => {
+	const previousTemplate = process.env.RESEND_VERIFICATION_TEMPLATE_ID;
+	process.env.RESEND_VERIFICATION_TEMPLATE_ID = templateId;
 	const previousKey = process.env.RESEND_API_KEY;
 	const previousSender = process.env.AUTH_EMAIL_FROM;
 	process.env.RESEND_API_KEY = "test-email-key";
@@ -49,10 +51,14 @@ test("sends a passcode, returns no secret, and issues a session only after verif
 
 		const [url, options] = fetchMail.mock.calls[0]!;
 		const message = JSON.parse(String(options?.body));
-		const code = message.text.match(/\b\d{6}\b/)?.[0];
+		const code = templateId ? message.template.variables.verification_code : message.text.match(/\b\d{6}\b/)?.[0];
+		if (templateId) {
+			expect(message.template).toEqual({ id: templateId, variables: { verification_code: code, expires_in: "10 minutes", first_name: "there" } });
+			expect(message.text).toBeUndefined();
+		}
 		expect(url).toBe("https://api.resend.com/emails");
 		expect(message.to).toEqual([email]);
-		expect(code).toBeDefined();
+		expect(code).toMatch(/^\d{6}$/);
 
 		const invalidCode = code === "000000" ? "000001" : "000000";
 		expect((await verify().send({ email, code: invalidCode })).status).toBe(400);
@@ -70,6 +76,8 @@ test("sends a passcode, returns no secret, and issues a session only after verif
 		expect(redisEval.mock.calls[1]?.[1]?.arguments?.[0]).toBe(expectedDigest);
 		expect(redisEval.mock.calls[3]?.[1]?.arguments?.[0]).toBe(expectedDigest);
 	} finally {
+		if (previousTemplate === undefined) delete process.env.RESEND_VERIFICATION_TEMPLATE_ID;
+		else process.env.RESEND_VERIFICATION_TEMPLATE_ID = previousTemplate;
 		if (previousKey === undefined) delete process.env.RESEND_API_KEY;
 		else process.env.RESEND_API_KEY = previousKey;
 		if (previousSender === undefined) delete process.env.AUTH_EMAIL_FROM;
