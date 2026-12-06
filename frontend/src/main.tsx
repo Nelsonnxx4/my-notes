@@ -7,13 +7,9 @@ import "@fontsource-variable/inter/wght-italic.css";
 import "@/styles/globals.css";
 
 window.addEventListener("vite:preloadError", (event) => {
-  if (
-    !navigator.onLine ||
-    !/^\/(?:auth\/[^/]+|home)\/?$/.test(location.pathname)
-  )
-    return;
+  if (!navigator.onLine) return;
 
-  const key = "auth-chunk-reload";
+  const key = "chunk-reload";
 
   try {
     if (sessionStorage.getItem(key) === import.meta.url) return;
