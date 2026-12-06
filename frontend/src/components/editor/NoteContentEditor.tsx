@@ -8,6 +8,7 @@ import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
 
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
+import { useAppearance } from "@/contexts/AppearanceContext";
 
 const NoteTaskItem = TaskItem.extend({
   addAttributes() {
@@ -49,6 +50,7 @@ const NoteContentEditor: React.FC<Props> = ({
   onChange,
   onEditorReady,
 }) => {
+  const { spellCheck } = useAppearance();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -68,6 +70,7 @@ const NoteContentEditor: React.FC<Props> = ({
     editorProps: {
       attributes: {
         "aria-label": "Note content",
+        spellcheck: String(spellCheck),
         "aria-multiline": "true",
         role: "textbox",
         "data-note-editor": "true",

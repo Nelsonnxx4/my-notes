@@ -46,7 +46,7 @@ const CreateNotesPage: React.FC = () => {
   const { mutate: createNote, isPending } = useCreateNote(session.onCreated);
   const { data: folders = [], isLoading: loadingFolders } = useFolders();
   const { mutate: createFolder, isPending: isCreatingFolder } = useCreateFolder();
-  const { showWordCount, lineNumbers } = useAppearance();
+  const { showWordCount, lineNumbers, spellCheck } = useAppearance();
 
   const [initial] = useState<NoteDraft>(() => restored ?? { kind: "note", title: initialTemplate?.title ?? "", content: initialTemplate?.html ?? "", font: "inter", folderId: params.get("folder"), tagIds: [] });
   const [title, setTitle] = useState(initial.title);
@@ -224,6 +224,7 @@ const CreateNotesPage: React.FC = () => {
         <div className={"relative flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&_.tiptap]:flex-1 " + noteFonts[font].className}>
           {editor?.isEmpty && !title && <OpenBook aria-hidden="true" className="pointer-events-none absolute right-3 bottom-0 size-14 opacity-75 sm:size-20" rotate={-8} />}
           <textarea
+            spellCheck={spellCheck}
             aria-label="Note title"
             className="field-sizing-content w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] sm:text-4xl"
             maxLength={255}

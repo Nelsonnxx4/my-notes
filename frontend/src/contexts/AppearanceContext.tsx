@@ -17,6 +17,7 @@ interface AppearanceState {
   compactMode: boolean;
   showWordCount: boolean;
   lineNumbers: boolean;
+  spellCheck: boolean;
   gridLayout: GridLayout;
 }
 
@@ -26,6 +27,7 @@ interface AppearanceContextValue extends AppearanceState {
   setCompactMode: (v: boolean) => void;
   setShowWordCount: (v: boolean) => void;
   setLineNumbers: (v: boolean) => void;
+  setSpellCheck: (v: boolean) => void;
   setGridLayout: (g: GridLayout) => void;
 }
 
@@ -70,6 +72,9 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
   );
   const [lineNumbers, setLineNumbersState] = useState(
     () => localStorage.getItem("app:lineNumbers") === "true",
+  );
+  const [spellCheck, setSpellCheckState] = useState(
+    () => localStorage.getItem("app:spellCheck") !== "false",
   );
   const [gridLayout, setGridLayoutState] = useState<GridLayout>(
     () =>
@@ -125,6 +130,11 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
     localStorage.setItem("app:gridLayout", g);
   }, []);
 
+  const setSpellCheck = useCallback((enabled: boolean) => {
+    setSpellCheckState(enabled);
+    localStorage.setItem("app:spellCheck", String(enabled));
+  }, []);
+
   return (
     <AppearanceContext.Provider
       value={{
@@ -133,12 +143,14 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
         compactMode,
         showWordCount,
         lineNumbers,
+        spellCheck,
         gridLayout,
         setTheme,
         setFontSize,
         setCompactMode,
         setShowWordCount,
         setLineNumbers,
+        setSpellCheck,
         setGridLayout,
       }}
     >

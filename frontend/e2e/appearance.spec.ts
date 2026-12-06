@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, sampleNote, test } from "./fixtures";
 
 test("finds settings and applies a theme in the settings window", async ({ page, api }, testInfo) => {
   await api.signIn(page);
@@ -27,19 +27,31 @@ test("finds settings and applies a theme in the settings window", async ({ page,
   await expect(count).not.toBeChecked();
 });
 
-test("returns from account settings to the open draft", async ({ page, api }) => {
+test("applies spelling preferences to an open draft and remembers them for existing notes", async ({ page, api }) => {
+  api.notes = [sampleNote("Saved note")];
   await api.signIn(page);
   await page.goto("/create");
   const title = page.getByRole("textbox", { name: "Note title" });
+  const body = page.getByRole("textbox", { name: "Note content" });
+  await expect(body).toHaveAttribute("spellcheck", "true");
   await title.fill("An unfinished thought");
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Settings" });
   await expect(dialog.getByRole("heading", { name: "Writer" })).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: "Display name" })).toHaveCount(0);
+  await dialog.getByRole("searchbox", { name: "Search settings" }).fill("spelling");
+  const spelling = dialog.getByRole("checkbox", { name: "Check spelling while typing" });
+  await expect(spelling).toBeChecked();
+  await spelling.uncheck();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/create$/);
   await expect(title).toHaveValue("An unfinished thought");
+  await expect(title).toHaveAttribute("spellcheck", "false");
+  await expect(body).toHaveAttribute("spellcheck", "false");
+  await page.goto("/notes/sample-note");
+  await expect(title).toHaveValue("Saved note");
+  await expect(title).toHaveAttribute("spellcheck", "false");
+  await expect(body).toHaveAttribute("spellcheck", "false");
 });
 
 test("honors system theme and reduced motion without widening the sign-in page", async ({ page }) => {

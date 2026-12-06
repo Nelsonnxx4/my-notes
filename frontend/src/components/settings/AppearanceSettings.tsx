@@ -45,6 +45,15 @@ const AppearanceSettings = ({ editor }: { editor: boolean }) => {
       <SettingField label="Line count" description="Show the number of lines in the editor footer.">
         <Toggle label="Line count" enabled={appearance.lineNumbers} onChange={appearance.setLineNumbers} />
       </SettingField>
+      <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">Language</legend>
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm">
+          <input type="checkbox" checked={appearance.spellCheck}
+            onChange={event => appearance.setSpellCheck(event.target.checked)}
+            className="size-4 shrink-0 accent-[var(--app-focus)]" />
+          Check spelling while typing
+        </label>
+      </fieldset>
     </>
   );
 

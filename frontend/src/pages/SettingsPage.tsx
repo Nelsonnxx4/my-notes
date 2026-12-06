@@ -10,7 +10,7 @@ import SyncSettings from "@/components/settings/SyncSettings";
 
 const sections = [
   { id: "application", group: "Preferences", label: "Application", icon: SlidersHorizontal, terms: "appearance theme light dark system compact mode spacing note cards" },
-  { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers" },
+  { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers language check spelling while typing spellcheck" },
   { id: "account", group: "Account", label: "Account", icon: UserRound, terms: "profile display name email login sign out" },
   { id: "sync", group: "Sync", label: "Sync", icon: Cloud, terms: "cloud devices refresh automatically sync now" },
   { id: "data", group: "Data", label: "Data", icon: Archive, terms: "storage export download markdown text json delete notes" },
