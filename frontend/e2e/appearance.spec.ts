@@ -34,6 +34,14 @@ test("applies spelling preferences to an open draft and remembers them for exist
   const title = page.getByRole("textbox", { name: "Note title" });
   const body = page.getByRole("textbox", { name: "Note content" });
   await expect(body).toHaveAttribute("spellcheck", "true");
+  await body.fill("Correct speling here.");
+  const underline = body.locator(".note-misspelling");
+  await expect(underline).toHaveText("speling");
+  await expect(underline).toHaveCSS("text-decoration-style", "wavy");
+  await body.fill("Correct spelling here.");
+  await expect(underline).toHaveCount(0);
+  await body.fill("Correct speling here.");
+  await expect(underline).toHaveText("speling");
   await title.fill("An unfinished thought");
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
@@ -48,6 +56,7 @@ test("applies spelling preferences to an open draft and remembers them for exist
   await expect(title).toHaveValue("An unfinished thought");
   await expect(title).toHaveAttribute("spellcheck", "false");
   await expect(body).toHaveAttribute("spellcheck", "false");
+  await expect(underline).toHaveCount(0);
   await page.goto("/notes/sample-note");
   await expect(title).toHaveValue("Saved note");
   await expect(title).toHaveAttribute("spellcheck", "false");

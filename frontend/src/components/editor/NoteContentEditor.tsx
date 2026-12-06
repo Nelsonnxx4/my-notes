@@ -9,6 +9,7 @@ import TaskItem from "@tiptap/extension-task-item";
 
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import { createSpellingPlugin, spellingKey } from "@/lib/editorSpelling";
 
 const NoteTaskItem = TaskItem.extend({
   addAttributes() {
@@ -81,6 +82,12 @@ const NoteContentEditor: React.FC<Props> = ({
       onChange(sanitizeNoteHtml(activeEditor.getHTML()));
     },
   });
+
+  useEffect(() => {
+    if (!editor || !spellCheck || !navigator.language.toLowerCase().startsWith("en")) return;
+    editor.registerPlugin(createSpellingPlugin());
+    return () => { if (!editor.isDestroyed) editor.unregisterPlugin(spellingKey); };
+  }, [editor, spellCheck]);
 
   useEffect(() => {
     onEditorReady(editor);
