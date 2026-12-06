@@ -2,10 +2,10 @@ import { Router, Request, Response } from "express";
 import { protect } from "../middleware/auth";
 import { revokeSession } from "../services/session.service";
 import { validate } from "../middleware/validate";
-import { loginUser, getUserById, signInWithVerifiedEmail } from "../services/auth.service";
-import { googleSignIn } from "../services/google.service";
+import { loginUser, getUserById, signInWithVerifiedEmail, updateDisplayName } from "../services/auth.service";
+import { googleSignIn, googleCredentialSignIn } from "../services/google.service";
 import { sendEmailCode, verifyEmailCode } from "../services/emailCode.service";
-import { loginSchema, googleAuthSchema, emailCodeRequestSchema, emailCodeVerifySchema } from "../schemas";
+import { loginSchema, googleAuthSchema, emailCodeRequestSchema, emailCodeVerifySchema, profileSchema } from "../schemas";
 
 const router = Router();
 
@@ -13,7 +13,9 @@ router.post(
 	"/google",
 	validate(googleAuthSchema),
 	async (req: Request, res: Response) => {
-		const result = await googleSignIn(req.body.accessToken);
+		const result = req.body.credential
+			? await googleCredentialSignIn(req.body.credential)
+			: await googleSignIn(req.body.accessToken);
 		res.status(200).json(result);
 	},
 );
@@ -76,6 +78,10 @@ router.get("/me", protect, async (req: Request, res: Response) => {
 	}
 
 	res.status(200).json(user);
+});
+
+router.patch("/me", protect, validate(profileSchema), async (req, res) => {
+	res.set("Cache-Control", "no-store").json(await updateDisplayName(req.user!.id, req.body.name));
 });
 
 export default router;

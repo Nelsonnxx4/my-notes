@@ -103,7 +103,7 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
         if (expanded) editor.commands.blur();
         setExpanded(!expanded);
       }}>{expanded ? "Done formatting" : "Format"}</button>
-      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="h-9 shrink-0 rounded-md bg-[var(--app-raised)] ps-2 pe-7 text-sm text-[var(--app-text)] pointer-coarse:h-11 pointer-coarse:text-base">
+      <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="note-font-select h-9 shrink-0 text-sm pointer-coarse:h-11 pointer-coarse:text-base">
         {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
       </select>
       <div className={`sm:contents ${expanded ? "flex w-full gap-1 overflow-x-auto" : "hidden"}`}>

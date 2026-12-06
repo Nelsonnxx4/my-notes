@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
 import { Button, Form } from "@heroui/react";
-import { GoogleOAuthProvider, useGoogleLogin, useGoogleOAuth } from "@react-oauth/google";
+import { GoogleOAuthProvider, GoogleLogin, useGoogleOAuth } from "@react-oauth/google";
 
 import { GoogleIcon } from "@/assets/icons";
 import { emailCodeError, googleAuthApi, requestEmailCode } from "@/api/auth.api";
@@ -16,56 +16,49 @@ interface AuthPageProps {
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 
-interface GoogleSignInProps {
-  isDisabled: boolean;
-  onAccessToken: (accessToken: string) => Promise<void>;
-  onError: (message: string | null) => void;
+function GoogleSignIn({ busy, onCredential, onError }: {
+  busy: boolean;
+  onCredential: (credential: string) => Promise<void>;
+  onError: () => void;
+}) {
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const measure = () => setWidth(Math.min(400, element.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={container} className="flex w-full justify-center">
+      {scriptLoadedSuccessfully && width > 0 && !busy ? (
+        <GoogleLogin
+          text="continue_with"
+          size="large"
+          width={width}
+          use_fedcm_for_button
+          onSuccess={({ credential }) => credential ? void onCredential(credential) : onError()}
+          onError={onError}
+        />
+      ) : <GoogleSignInPlaceholder />}
+    </div>
+  );
 }
 
-const GoogleSignIn = ({ isDisabled, onAccessToken, onError }: GoogleSignInProps) => {
-  const { scriptLoadedSuccessfully } = useGoogleOAuth();
-  const [ready, setReady] = useState(false);
-  const login = useGoogleLogin({
-    scope: "openid email profile",
-    onSuccess: (response) => void onAccessToken(response.access_token),
-    onError: () => onError("Try Google again or enter your email for a passcode."),
-    onNonOAuthError: (error) =>
-      onError(
-        error.type === "popup_closed"
-          ? "Google sign-in was closed before it finished."
-          : "Google sign-in popup could not open. Please disable popup blockers and try again.",
-      ),
-  });
-  // The SDK initializes its token client in an effect after the script loads.
-  useEffect(() => setReady(scriptLoadedSuccessfully), [scriptLoadedSuccessfully]);
-
-  const startGoogleLogin = () => {
-    onError(null);
-    login();
-  };
-
-  return <GoogleSignInButton isDisabled={isDisabled || !ready} onPress={startGoogleLogin} />;
-};
-
-const GoogleSignInButton = ({
-  isDisabled,
-  onPress,
-}: {
-  isDisabled: boolean;
-  onPress?: () => void;
-}) => {
+function GoogleSignInPlaceholder() {
   return (
-    <Button
-      className={secondaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"}
-      isDisabled={isDisabled}
-      type="button"
-      onPress={onPress}
-    >
-      <GoogleIcon className="shrink-0" height={20} width={20} />
+    <Button className={secondaryButton + " flex min-h-10 w-full items-center justify-center gap-2.5"} isDisabled type="button">
+      <GoogleIcon height={20} width={20} />
       Continue with Google
     </Button>
   );
-};
+}
 
 const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const isSignUp = mode === "signup";
@@ -101,11 +94,11 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
     }
   };
 
-  const handleGoogleAccessToken = async (accessToken: string) => {
+  const handleGoogleCredential = async (credential: string) => {
     setFormError(null);
     setIsLoading(true);
     try {
-      const result = await googleAuthApi(accessToken);
+      const result = await googleAuthApi(credential);
 
       setCredentials(result);
       navigate("/home", { replace: true, state: { welcome: result.isNewAccount } });
@@ -173,9 +166,9 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       {googleClientId ? (
         <GoogleOAuthProvider key={googleAttempt} clientId={googleClientId} onScriptLoadError={() => setGoogleLoadFailed(true)}>
           <GoogleSignIn
-            isDisabled={isLoading}
-            onAccessToken={handleGoogleAccessToken}
-            onError={setFormError}
+            busy={isLoading}
+            onCredential={handleGoogleCredential}
+            onError={() => setFormError("Try Google again or enter your email for a passcode.")}
           />
           {googleLoadFailed && (
             <div className="mt-2 text-center text-sm text-[var(--app-muted)]">
@@ -189,7 +182,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
         </GoogleOAuthProvider>
       ) : (
         <>
-          <GoogleSignInButton isDisabled />
+          <GoogleSignInPlaceholder />
           <p className="mt-2 text-center text-xs text-[var(--app-muted)]">Google sign-in is unavailable.</p>
         </>
       )}

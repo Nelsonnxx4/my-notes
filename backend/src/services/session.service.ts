@@ -4,6 +4,7 @@ import redisClient from "../config/redis";
 import { HttpError } from "../lib/httpError";
 
 interface SessionUser {
+	name?: string | null;
 	id: string;
 	email: string;
 	createdAt: Date;
@@ -27,7 +28,7 @@ export const issueSession = (user: SessionUser) => {
 		expiresIn: (process.env.JWT_EXPIRES_IN ?? "7d") as jwt.SignOptions["expiresIn"],
 	});
 
-	return { user: { id: user.id, email: user.email, createdAt: user.createdAt }, token };
+	return { user: { id: user.id, email: user.email, name: user.name, createdAt: user.createdAt }, token };
 };
 
 export const readSession = (token: string): SessionClaims | null => {

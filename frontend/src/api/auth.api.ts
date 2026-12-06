@@ -3,7 +3,7 @@ import axios, { isAxiosError } from "axios";
 import { api } from "./axios";
 
 export interface User {
-  name?: string;
+  name?: string | null;
   id: string;
   email: string;
 }
@@ -37,14 +37,15 @@ export const emailCodeError = (error: unknown, fallback: string) => {
 };
 
 export const googleAuthApi = async (
-  accessToken: string,
+  credential: string,
 ): Promise<AuthResponse> => {
-  const { data } = await api.post<AuthResponse & { name?: string }>("/auth/google", {
-    accessToken,
-  });
+  const { data } = await api.post<AuthResponse>("/auth/google", { credential });
+  return data;
+};
 
-  const name = data.name?.trim() || data.user.name?.trim();
-  return { ...data, user: { ...data.user, name } };
+export const saveDisplayName = async (name: string): Promise<User> => {
+  const { data } = await api.patch<User>("/auth/me", { name });
+  return data;
 };
 
 export const logoutApi = async (token: string): Promise<void> => {

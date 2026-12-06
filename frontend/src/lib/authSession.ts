@@ -9,7 +9,7 @@ export const clearSession = (token: string) => {
 
 export const listenForSessionChanges = (listener: () => void) => {
   const onStorage = (event: StorageEvent) => {
-    if (event.key === "token" || event.key === null) listener();
+    if (event.key === "token" || event.key === "user" || event.key === null) listener();
   };
   window.addEventListener(SESSION_CHANGED, listener);
   window.addEventListener("storage", onStorage);
@@ -19,7 +19,7 @@ export const listenForSessionChanges = (listener: () => void) => {
   };
 };
 
-export const accountDisplayName = (user: { email: string; name?: string } | null) => {
+export const accountDisplayName = (user: { email: string; name?: string | null } | null) => {
   const profileName = user?.name?.trim();
   if (profileName) return profileName;
   const local = user?.email.split("@")[0]?.split("+")[0] ?? "";

@@ -82,14 +82,15 @@ test("saves a font with one note and preserves offline font changes", async ({ p
   await api.signIn(page);
   await page.goto("/create");
   const picker = page.getByRole("combobox", { name: "Note font" });
-  await picker.selectOption("georgia");
+  await expect(picker.locator("option")).toHaveCount(8);
+  await picker.selectOption("spaceMono");
   await noteTitle(page).fill("Font study");
   const body = page.getByRole("textbox", { name: "Note content" });
   await body.fill("Keep this paragraph.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/created-2$/);
-  await expect(picker).toHaveValue("georgia");
-  await expect(body).toHaveCSS("font-family", /Georgia/);
+  await expect(picker).toHaveValue("spaceMono");
+  await expect(body).toHaveCSS("font-family", /Space Mono/);
   await testInfo.attach("note-editor", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
   await context.setOffline(true);
   try {

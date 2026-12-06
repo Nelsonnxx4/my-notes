@@ -1,4 +1,5 @@
 import prisma from "../config/prisma";
+import { OAuth2Client } from "google-auth-library";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/client";
 import { HttpError } from "../lib/httpError";
 import { accountFields, resolveEmailAccount } from "./auth.service";
@@ -40,9 +41,24 @@ const fetchGoogle = async <T>(url: string, headers?: HeadersInit): Promise<T> =>
 	}
 };
 
-export const googleSignIn = async (accessToken: string) => {
+const googleVerifier = new OAuth2Client();
+
+function configuredClientId() {
 	const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 	if (!googleClientId) throw new HttpError(503, "Google sign-in is not configured.");
+	return googleClientId;
+}
+
+export const googleCredentialSignIn = async (credential: string) => {
+	const audience = configuredClientId();
+	const ticket = await googleVerifier.verifyIdToken({ idToken: credential, audience }).catch(() => {
+		throw new HttpError(400, "Invalid Google credentials.");
+	});
+	return signInWithProfile(ticket.getPayload());
+};
+
+export const googleSignIn = async (accessToken: string) => {
+	const googleClientId = configuredClientId();
 
 	const tokenInfo = await fetchGoogle<GoogleTokenInfo>(
 		"https://oauth2.googleapis.com/tokeninfo?access_token=" + encodeURIComponent(accessToken),
@@ -58,10 +74,12 @@ export const googleSignIn = async (accessToken: string) => {
 		"https://www.googleapis.com/oauth2/v3/userinfo",
 		{ Authorization: "Bearer " + accessToken },
 	);
-	if (
-		!profile?.sub || !profile.email || profile.email_verified !== true ||
-		(tokenInfo.sub && tokenInfo.sub !== profile.sub)
-	) {
+	if (tokenInfo.sub && tokenInfo.sub !== profile?.sub) throw new HttpError(400, "Invalid Google account.");
+	return signInWithProfile(profile);
+};
+
+const signInWithProfile = async (profile?: GoogleUserInfo) => {
+	if (!profile?.sub || !profile.email || profile.email_verified !== true) {
 		throw new HttpError(400, "Invalid Google account.");
 	}
 
@@ -69,7 +87,14 @@ export const googleSignIn = async (accessToken: string) => {
 	const email = profile.email.trim().toLowerCase();
 	const authoritative = email.endsWith("@gmail.com") || Boolean(profile.hd);
 	const { user, isNewAccount } = await resolveGoogleAccount(googleId, email, authoritative);
-	return { ...issueSession(user), isNewAccount, name: profile.name };
+	const name = profile.name?.trim().slice(0, 100);
+	let account = user;
+	if (account.name === null && name) {
+		// A concurrent settings edit takes precedence over the Google default.
+		await prisma.user.updateMany({ where: { id: user.id, name: null }, data: { name } });
+		account = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: accountFields });
+	}
+	return { ...issueSession(account), isNewAccount, name: account.name };
 };
 
 const resolveGoogleAccount = async (googleId: string, email: string, authoritative: boolean) => {

@@ -13,8 +13,14 @@ export const emailCodeVerifySchema = emailCodeRequestSchema.extend({
 	code: z.string().regex(/^\d{6}$/, "Enter the six-digit passcode"),
 });
 
-export const googleAuthSchema = z.object({
+export const googleAuthSchema = z.union([z.object({
+	credential: z.string().min(1),
+}), z.object({
 	accessToken: z.string().min(1, "Google access token is required"),
+})]);
+
+export const profileSchema = z.object({
+	name: z.string().trim().min(1).max(100),
 });
 
 export const createNoteSchema = z.object({

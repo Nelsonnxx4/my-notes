@@ -1,17 +1,18 @@
 import request from "supertest";
 import jwt from "jsonwebtoken";
+import { LoginTicket, OAuth2Client } from "google-auth-library";
 import { createHmac } from "node:crypto";
 
 jest.mock("../config/prisma", () => ({
 	__esModule: true,
 	default: {
-		user: { findUnique: jest.fn(), findMany: jest.fn(), createManyAndReturn: jest.fn() },
+		user: { findUnique: jest.fn(), findMany: jest.fn(), createManyAndReturn: jest.fn(), updateMany: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn() },
 	},
 }));
 
 jest.mock("../config/redis", () => ({
 	__esModule: true,
-	default: { isReady: true, isOpen: false, eval: jest.fn() },
+	default: { isReady: true, isOpen: false, eval: jest.fn(), get: jest.fn() },
 }));
 
 import app from "../index";
@@ -30,6 +31,43 @@ beforeEach(() => {
 
 afterEach(() => {
 	jest.restoreAllMocks();
+});
+
+test("imports a verified Google name, accepts a profile edit, and returns it on email and Google sign-in", async () => {
+	const previousId = process.env.GOOGLE_CLIENT_ID;
+	process.env.GOOGLE_CLIENT_ID = "test-client";
+	try {
+		const profile = { sub: "google-id", email, name: "Nelson", email_verified: true };
+		const verifier = jest.spyOn(OAuth2Client.prototype, "verifyIdToken").mockResolvedValue({
+			getPayload: () => profile,
+		} as LoginTicket);
+		const account = { ...user, googleId: profile.sub, name: null };
+		const named = { ...account, name: profile.name };
+		jest.mocked(prisma.user.findUnique).mockResolvedValue(account as never);
+		jest.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue(named as never);
+		const google = () => request(app).post("/api/auth/google").send({ credential: "test-credential" });
+		const first = await google().expect(200);
+		expect(verifier).toHaveBeenCalledWith({ idToken: "test-credential", audience: "test-client" });
+		expect(first.body.user.name).toBe("Nelson");
+		expect(prisma.user.updateMany).toHaveBeenCalledWith({ where: { id: user.id, name: null }, data: { name: "Nelson" } });
+
+		const edited = { ...named, name: "Nel" };
+		jest.mocked(prisma.user.update).mockResolvedValue(edited as never);
+		const edit = () => request(app).patch("/api/auth/me").auth(first.body.token, { type: "bearer" });
+		await edit().send({ name: "   " }).expect(400);
+		await request(app).patch("/api/auth/me").send({ name: "Nel" }).expect(401);
+		await edit().send({ name: "  Nel  ", id: "another-user" }).expect(200);
+		expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: user.id }, data: { name: "Nel" } }));
+		jest.mocked(prisma.user.findUnique).mockResolvedValue(edited as never);
+		expect((await google().expect(200)).body.user.name).toBe("Nel");
+		expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
+		redisEval.mockResolvedValueOnce(1);
+		jest.mocked(prisma.user.findMany).mockResolvedValue([edited] as never);
+		expect((await verify().send({ email, code: "123456" }).expect(200)).body.user.name).toBe("Nel");
+	} finally {
+		if (previousId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+		else process.env.GOOGLE_CLIENT_ID = previousId;
+	}
 });
 
 test.each(["", "not-lify-verification"])("sends a passcode and verifies it with template setting '%s'", async (templateId) => {

@@ -1,4 +1,4 @@
-import type { NoteFont } from "./noteDocument";
+import { noteFontIds, type NoteFont } from "./noteDocument";
 
 export const papers = ["Plain", "Dots", "Lines", "Grid"] as const;
 export type Paper = (typeof papers)[number];
@@ -53,7 +53,7 @@ export function readDraft(key: string): EditorDraft | null {
       Array.isArray(value.tagIds) &&
       value.tagIds.every(Number.isInteger) &&
       (value.folderId === null || typeof value.folderId === "string") &&
-      ["inter", "georgia", "mono"].includes(value.font)
+      noteFontIds.includes(value.font)
     )
       return value;
     if (

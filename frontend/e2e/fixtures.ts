@@ -6,9 +6,13 @@ const token = "browser-test-session";
 const code = "123456";
 
 export const googleScriptUrl = "https://accounts.google.com/gsi/client";
-const googleScript = `window.google = { accounts: { oauth2: {
-  initTokenClient({ callback }) {
-    return { requestAccessToken() { callback({ access_token: "browser-google-token" }); } };
+const googleScript = `window.google = { accounts: { id: {
+  initialize({ callback }) { this.callback = callback; },
+  renderButton(container) {
+    const button = document.createElement("button");
+    button.textContent = "Continue with Google";
+    button.onclick = () => this.callback({ credential: "browser-test-credential" });
+    container.replaceChildren(button);
   }
 } } };`;
 
@@ -65,8 +69,8 @@ class TestApi {
     const path = new URL(request.url()).pathname;
     const method = request.method();
     if (method === "POST" && path === "/api/auth/google") {
-      const valid = request.postDataJSON().accessToken === "browser-google-token";
-      await route.fulfill(valid ? { json: { user, name: "Nelson", token, isNewAccount: this.isNewAccount } } : { status: 400, json: { message: "Invalid Google credentials." } });
+      const valid = request.postDataJSON().credential === "browser-test-credential";
+      await route.fulfill(valid ? { json: { user: { ...user, name: "Nelson" }, token, isNewAccount: this.isNewAccount } } : { status: 400, json: { message: "Invalid Google credentials." } });
       return;
     }
     if (method === "POST" && path === "/api/auth/email-code") {

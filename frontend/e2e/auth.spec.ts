@@ -122,6 +122,22 @@ test("can retry a failed Google script without losing the email draft", async ({
   await expect(page).toHaveURL(/\/home$/);
 });
 
+test("edits a display name in Account settings and keeps it after refresh", async ({ page, api }) => {
+  await api.signIn(page);
+  await page.route("**/api/auth/me", async route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    expect(route.request().postDataJSON()).toEqual({ name: "Nelson" });
+    await route.fulfill({ json: { id: "browser-user", email, name: "Nelson" } });
+  });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByLabel("Display name", { exact: true }).fill("Nelson");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Display name saved.")).toBeVisible();
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { name: /Nelson/ })).toBeVisible();
+});
+
 test("signs in using a passcode and supports requesting a replacement", async ({ page, api }) => {
   api.isNewAccount = true;
   api.resendAfter = 60;

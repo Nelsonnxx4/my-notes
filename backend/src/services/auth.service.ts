@@ -6,7 +6,7 @@ import { HttpError } from "../lib/httpError";
 import type { LoginDTO } from "../types";
 import { issueSession } from "./session.service";
 
-const safeUserFields = { id: true, email: true, createdAt: true } as const;
+const safeUserFields = { id: true, email: true, name: true, createdAt: true } as const;
 export const accountFields = { ...safeUserFields, googleId: true } as const;
 type UserStore = Pick<Prisma.TransactionClient, "user">;
 
@@ -59,3 +59,6 @@ export const signInWithVerifiedEmail = async (email: string) => {
 export const getUserById = (id: string) => {
 	return prisma.user.findUnique({ where: { id }, select: safeUserFields });
 };
+
+export const updateDisplayName = (id: string, name: string) =>
+	prisma.user.update({ where: { id }, data: { name }, select: safeUserFields });

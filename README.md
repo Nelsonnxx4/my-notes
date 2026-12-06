@@ -46,6 +46,8 @@ npm run dev
 
 The backend exposes `/healthz` for process liveness and `/readyz` for dependency readiness.
 
+For an existing deployment, apply `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "name" TEXT;` to PostgreSQL before deploying the updated API. Deploy the API before the frontend so the personalized Google button can submit ID credentials.
+
 ## Test and verify
 
 | Suite | Command | Coverage |

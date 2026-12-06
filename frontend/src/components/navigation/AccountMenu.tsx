@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronUp, CircleHelp, LogOut, Settings } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import AccountAvatar from "@/components/AccountAvatar";
 import { accountDisplayName } from "@/lib/authSession";
 import { OPEN_SHORTCUT_HELP } from "@/lib/appEvents";
 
@@ -33,14 +34,7 @@ const AccountMenu = ({
     };
   }, [open]);
   const name = accountDisplayName(user);
-  const avatar = (
-    <span
-      aria-hidden="true"
-      className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
+  const avatar = <AccountAvatar userId={user?.id} />;
   const action =
     "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm hover:bg-[var(--app-raised)]";
   return (
@@ -59,7 +53,7 @@ const AccountMenu = ({
         aria-hidden="true"
         className={
           "pointer-events-none absolute top-1/2 -translate-y-1/2 " +
-          (compact ? "left-1.5" : "left-2")
+          (compact ? "left-0.5" : "left-2")
         }
       >
         {avatar}
@@ -75,7 +69,7 @@ const AccountMenu = ({
         className={
           compact
             ? "grid size-11 place-items-center"
-            : "flex min-h-12 w-full items-center gap-3 rounded-lg py-2 pl-[3.25rem] pr-2 text-sm hover:bg-[var(--app-active)]"
+            : "flex min-h-12 w-full items-center gap-3 rounded-lg py-2 pl-[3.75rem] pr-2 text-sm hover:bg-[var(--app-active)]"
         }
       >
         {!compact && (
