@@ -122,46 +122,53 @@ export const createNote = async (
 export const updateNote = async (
 	noteId: string,
 	userId: string,
+	changes: UpdateNoteDTO,
+) => prisma.$transaction(async (tx) => {
+	await tx.$queryRaw`SELECT id FROM notes WHERE id = ${noteId} AND user_id = ${userId} FOR UPDATE`;
+	return updateLockedNote(tx, noteId, userId, changes);
+});
+
+// Both editing paths lock the note before checking access and saving a version.
+export const updateLockedNote = async (
+	tx: Prisma.TransactionClient,
+	noteId: string,
+	userId: string,
 	{ title, content, is_pinned, is_archived, is_favorite, tag_ids, folder_id, expected_updated_at }: UpdateNoteDTO,
 ) => {
 	const tagIds = tag_ids && [...new Set(tag_ids)];
-	const note = await prisma.$transaction(async (tx) => {
-		const where = { id: noteId, userId, deletedAt: null };
-		await tx.$queryRaw`SELECT id FROM notes WHERE id = ${noteId} AND user_id = ${userId} FOR UPDATE`;
-		const previous = await tx.notes.findUnique({ where, select: { title: true, content: true, updatedAt: true } });
-		if (!previous) return null;
+	const where = { id: noteId, userId, deletedAt: null };
+	const previous = await tx.notes.findUnique({ where, select: { title: true, content: true, updatedAt: true } });
+	if (!previous) return null;
 
-		await validateRelations(tx, userId, folder_id, tagIds);
-		return tx.notes.update({
-			where: { ...where, ...(expected_updated_at && { updatedAt: new Date(expected_updated_at) }) },
-			data: {
-				updatedAt: new Date(Math.max(Date.now(), previous.updatedAt.getTime() + 1)),
-				...(((title !== undefined && title !== previous.title) || (content !== undefined && content !== previous.content)) && {
-					versions: { create: { title: previous.title, content: previous.content, createdAt: previous.updatedAt } },
-				}),
-				...(title !== undefined && { title }),
-				...(content !== undefined && { content }),
-				...(is_pinned !== undefined && { isPinned: is_pinned }),
-				...(is_archived !== undefined && { isArchived: is_archived }),
-				...(is_favorite !== undefined && { isFavorite: is_favorite }),
-				...(folder_id !== undefined && { folderId: folder_id }),
-				...(tagIds && {
-					noteTags: {
-						deleteMany: {},
-						create: tagIds.map((tagId) => ({ tagId })),
-					},
-				}),
-			},
-			select: noteForUser(userId),
-		}).catch((error: unknown) => {
-			if (expected_updated_at && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
-				throw new HttpError(409, "This note changed. Refresh it and try again.");
-			}
-			throw error;
-		});
+	await validateRelations(tx, userId, folder_id, tagIds);
+	const note = await tx.notes.update({
+		where: { ...where, ...(expected_updated_at && { updatedAt: new Date(expected_updated_at) }) },
+		data: {
+			updatedAt: new Date(Math.max(Date.now(), previous.updatedAt.getTime() + 1)),
+			...(((title !== undefined && title !== previous.title) || (content !== undefined && content !== previous.content)) && {
+				versions: { create: { title: previous.title, content: previous.content, createdAt: previous.updatedAt } },
+			}),
+			...(title !== undefined && { title }),
+			...(content !== undefined && { content }),
+			...(is_pinned !== undefined && { isPinned: is_pinned }),
+			...(is_archived !== undefined && { isArchived: is_archived }),
+			...(is_favorite !== undefined && { isFavorite: is_favorite }),
+			...(folder_id !== undefined && { folderId: folder_id }),
+			...(tagIds && {
+				noteTags: {
+					deleteMany: {},
+					create: tagIds.map((tagId) => ({ tagId })),
+				},
+			}),
+		},
+		select: noteForUser(userId),
+	}).catch((error: unknown) => {
+		if (expected_updated_at && typeof error === "object" && error !== null && "code" in error && error.code === "P2025") {
+			throw new HttpError(409, "This note changed. Refresh it and try again.");
+		}
+		throw error;
 	});
-
-	return note ? formatNote(note) : null;
+	return formatNote(note);
 };
 
 export const deleteNote = async (noteId: string, userId: string) => {

@@ -15,6 +15,7 @@ export const useNote = (noteId: string) =>
   useQuery<Note>({
     queryKey: ["note", noteId],
     queryFn: () => getNote(noteId),
+    staleTime: 0,
     enabled: !!noteId,
   });
 

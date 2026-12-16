@@ -113,6 +113,58 @@ test("health reports that the API and its backing services are ready", async () 
 	expect((await request(app).get("/readyz")).body).toEqual({ status: "ready" });
 });
 
+test("shared notes enforce roles, serialize edits, and revoke access to voice memos", async () => {
+	const owner = await seedUser(address("memo-owner"));
+	const guest = await seedUser(address("memo-guest"));
+	const ownerAuth = "Bearer " + sessionFor(owner);
+	const guestAuth = "Bearer " + sessionFor(guest);
+	const note = await prisma.notes.create({ data: { title: "Meeting", content: "<p>Original</p>", userId: owner.id } });
+	const prefix = "/api/workspace/" + note.id;
+	const shared = "/api/workspace/shared/" + note.id;
+	const grant = (canEdit: boolean) => request(app).put(prefix + "/members").set("Authorization", ownerAuth).send({ email: guest.email, canEdit });
+	const edit = (title: string) => request(app).patch(shared).set("Authorization", guestAuth)
+		.send({ title, content: "<p>Updated</p>", expected_updated_at: note.updatedAt.toISOString() });
+	const read = (path: string) => request(app).get(path).set("Authorization", guestAuth);
+	const bytes = Buffer.from("OggS-test-voice-memo");
+	const upload = (auth: string, body: Buffer) => request(app).post(prefix + "/memo").set("Authorization", auth).type("audio/ogg").send(body);
+
+	await request(app).get(prefix + "/memo").expect(401);
+	await read(shared).expect(404);
+	await upload(ownerAuth, Buffer.from("wrong format")).expect(415);
+	await upload(ownerAuth, Buffer.alloc(5 * 1024 * 1024 + 1)).expect(413);
+	const { body: memo } = await upload(ownerAuth, bytes).expect(201);
+	const download = prefix + "/memo/" + memo.id;
+	await upload(ownerAuth, bytes).expect(409);
+	await read(download).expect(404);
+	await grant(false).expect(204);
+	expect((await read("/api/workspace/shared").expect(200)).body).toMatchObject([{ canEdit: false, note: { id: note.id } }]);
+	await read(shared).expect(200);
+	await read(download).expect(200).expect("Content-Type", /audio\/ogg/);
+	expect(Buffer.from((await prisma.voiceMemo.findUniqueOrThrow({ where: { id: memo.id } })).audio)).toEqual(bytes);
+	await edit("Viewer change").expect(403);
+	await upload(guestAuth, bytes).expect(404);
+	await request(app).delete(download).set("Authorization", guestAuth).expect(404);
+	await read(prefix + "/members").expect(404);
+	await grant(true).expect(204);
+	await request(app).patch(shared).set("Authorization", guestAuth)
+		.send({ title: "Invalid", content: "", expected_updated_at: note.updatedAt.toISOString(), is_archived: true }).expect(400);
+	const writes = await Promise.all([edit("One"), edit("Two")]);
+	expect(writes.map(result => result.status).sort()).toEqual([200, 409]);
+	expect(await prisma.noteVersion.count({ where: { noteId: note.id } })).toBe(1);
+	await request(app).delete("/api/notes/" + note.id).set("Authorization", ownerAuth).expect(200);
+	await read(shared).expect(404);
+	await read(download).expect(404);
+	await request(app).post("/api/notes/" + note.id + "/restore").set("Authorization", ownerAuth).expect(204);
+	await read(download).expect(200);
+	await request(app).delete(prefix + "/members/" + guest.id).set("Authorization", ownerAuth).expect(204);
+	await read(shared).expect(404);
+	await read(download).expect(404);
+	await edit("Revoked change").expect(404);
+	expect((await read("/api/workspace/shared")).body).toEqual([]);
+	await request(app).delete(download).set("Authorization", ownerAuth).expect(204);
+	expect(await prisma.voiceMemo.count({ where: { noteId: note.id } })).toBe(0);
+});
+
 test("verified passcodes create one account, cannot be replayed, and support server sign-out", async () => {
 	const email = address("new");
 	const code = await sendCode(email.toUpperCase());

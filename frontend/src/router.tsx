@@ -10,6 +10,7 @@ const ResponsiveLayout = lazy(() => import("./app/layouts/ResponsiveLayout"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const NoteDetailsPage = lazy(() => import("./pages/NoteDetailsPage"));
+const SharedNotesPage = lazy(() => import("./pages/SharedNotesPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const CreateNotesPage = lazy(() => import("./pages/CreateNotePage"));
 const NotesPage = lazy(() => import("./pages/NotesPage"));
@@ -74,6 +75,8 @@ export const router = createBrowserRouter([
           { path: "/welcome", element: <WelcomePage /> },
           { path: "/folders", element: <FolderPage /> },
           { path: "/notes", element: <NotesPage /> },
+          { path: "/shared", element: <SharedNotesPage /> },
+          { path: "/shared/:id", element: <SharedNotesPage /> },
           { path: "/notes/:id", element: <NoteDetailsPage /> },
           { path: "/create", element: <DraftEditorRoute /> },
           { path: "/favorites", element: <FavoritesPage /> },

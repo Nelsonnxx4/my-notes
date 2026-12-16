@@ -16,6 +16,7 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   notes     Notes[]
+  sharedNotes NoteMember[]
   tags      Tags[]
   folders   Folder[]
 
@@ -29,6 +30,8 @@ model Notes {
   content    String?
   deletedAt  DateTime? @map("deleted_at")
   versions   NoteVersion[]
+  members    NoteMember[]
+  memo       VoiceMemo?
   isPinned   Boolean  @default(false) @map("is_pinned")
   isArchived Boolean  @default(false) @map("is_archived")
   isFavorite Boolean  @default(false) @map("is_favorite")
@@ -43,6 +46,29 @@ model Notes {
 
   @@index([userId])
   @@map("notes")
+}
+
+model NoteMember {
+  noteId  String @map("note_id")
+  userId  String @map("user_id")
+  canEdit Boolean @default(false) @map("can_edit")
+  note    Notes @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user    User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, userId])
+  @@index([userId])
+  @@map("note_members")
+}
+
+model VoiceMemo {
+  id        String @id @default(cuid())
+  noteId    String @unique @map("note_id")
+  mediaType String @map("media_type")
+  audio     Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+  note      Notes @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@map("voice_memos")
 }
 
 model NoteVersion {

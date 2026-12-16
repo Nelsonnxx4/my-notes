@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 
 import authRoutes from "./routes/auth.routes";
 import notesRoutes from "./routes/notes.routes";
+import workspaceRoutes from "./routes/workspace.routes";
 import tagsRoutes from "./routes/tags.routes";
 import foldersRoutes from "./routes/folders.routes";
 import favoritesRoutes from "./routes/favorites.routes";
@@ -90,6 +91,7 @@ app.get("/", (_req, res) => {
 
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/notes", notesRoutes);
+app.use("/api/workspace", workspaceRoutes);
 app.use("/api/tags", tagsRoutes);
 app.use("/api/folders", foldersRoutes);
 app.use("/api/favorites", favoritesRoutes);

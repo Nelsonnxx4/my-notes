@@ -57,6 +57,10 @@ export const errorHandler = (
 		return;
 	}
 
+	if ((err as { status?: number }).status === 413) {
+		res.status(413).json({ message: "The upload exceeds the size limit." });
+		return;
+	}
 	if ((err as { status?: number }).status === 400) {
 		res.status(400).json({ message: "Invalid request." });
 		return;

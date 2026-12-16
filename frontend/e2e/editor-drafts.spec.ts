@@ -128,6 +128,8 @@ test("holds navigation when saving a draft fails", async ({ page, api }) => {
       original.call(this, key, value);
     };
   });
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  if (await done.isVisible()) await done.click();
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Save draft and leave" }).click();
   await expect(page.getByRole("alert")).toContainText(
@@ -154,6 +156,8 @@ test("keeps offline edits with the existing note when leaving", async ({
     await expect(
       page.getByRole("status").filter({ hasText: "Saved on this device" }),
     ).toBeVisible();
+    const done = page.getByRole("button", { name: "Done", exact: true });
+    if (await done.isVisible()) await done.click();
     await page.getByRole("link", { name: "Home", exact: true }).click();
     await page.getByRole("button", { name: "Save and leave" }).click();
     await expect(page).toHaveURL(/\/home$/);

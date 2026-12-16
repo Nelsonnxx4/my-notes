@@ -15,6 +15,8 @@ import type { Editor } from "@tiptap/react";
 import type { Note, UpdateNotePayload } from "@/types";
 
 import EditorHeader from "@/components/editor/EditorHeader";
+import ShareNote from "@/components/editor/ShareNote";
+import VoiceMemo from "@/components/editor/VoiceMemo";
 import NoteTitleInput from "@/components/editor/NoteTitleInput";
 import TagSelector from "@/components/editor/TagSelector";
 import NoteContentEditor from "@/components/editor/NoteContentEditor";
@@ -45,10 +47,12 @@ const NoteEditor = ({
   note,
   draft,
   noteId,
+  loadLatest,
 }: {
   note: Note;
   draft: UpdateNotePayload;
   noteId: string;
+  loadLatest: () => void;
 }) => {
   const { save: persist, isSaving } = useAutoSaveNote();
   const { state: syncState, flush } = useSyncStatus();
@@ -146,10 +150,16 @@ const NoteEditor = ({
           </EditorHeader>
 
           <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-[var(--mobile-gutter,1.25rem)] pb-3">
+            {Date.parse(note.updatedAt) > Date.parse(base.current) && syncState === "saved" && !Object.keys(edits.current).length && !draft.expected_updated_at && !writes.current.size && !writeFailed && (
+              <p role="status" className="mb-3 rounded-lg bg-[var(--app-raised)] px-3 text-sm">
+                A newer version is available. <button type="button" className="min-h-11 font-semibold underline" onClick={loadLatest}>Load updated note</button>
+              </p>
+            )}
             <TagSelector selected={tagIds} attached={note.tags} onChange={ids => {
               setTagIds(ids);
               void save(noteId, { tag_ids: ids });
             }} />
+            <div className="flex flex-wrap items-center gap-x-4"><VoiceMemo id={noteId} owner /><ShareNote id={noteId} /></div>
             <details className="mb-2 text-xs text-[var(--app-muted)]"><summary className="w-fit cursor-pointer rounded py-2">Page colour</summary><ColorPicker value={bgColor} onChange={setBgColor} /></details>
             <EditorToolbar
               editor={editor}
@@ -217,6 +227,7 @@ const NoteDetails = ({ noteId }: { noteId: string }) => {
   const { user } = useAuth();
   const userId = user?.id;
   const [draft, setDraft] = useState<UpdateNotePayload | null>(null);
+  const [editorVersion, setEditorVersion] = useState(0);
 
   useEffect(() => {
     if (!userId) {
@@ -256,7 +267,10 @@ const NoteDetails = ({ noteId }: { noteId: string }) => {
     );
   }
 
-  return <NoteEditor noteId={noteId} note={note} draft={draft} />;
+  return <NoteEditor key={editorVersion} noteId={noteId} note={note} draft={draft} loadLatest={() => {
+    setDraft({});
+    setEditorVersion(version => version + 1);
+  }} />;
 };
 
 const NoteDetailsPage = () => {

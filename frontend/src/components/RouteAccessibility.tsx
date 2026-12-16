@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 const titles: Record<string, string> = {
   "/home": "Home",
   "/notes": "All notes",
+  "/shared": "Shared with me",
   "/create": "New note",
   "/favorites": "Favourites",
   "/archive": "Archive",
@@ -24,7 +25,7 @@ const RouteAccessibility = () => {
   const previous = useRef(pathname);
   const title =
     titles[pathname] ??
-    (pathname.startsWith("/notes/") ? "Note editor" : "Page not found");
+    (pathname.startsWith("/notes/") ? "Note editor" : pathname.startsWith("/shared/") ? "Shared note" : "Page not found");
   useEffect(() => {
     document.title = title + " · Not-lify";
     if (

@@ -100,9 +100,10 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
       }}>Format</button>
       <button type="button" className="note-editing-done min-h-11 px-3 text-sm font-semibold text-[var(--app-focus)]"
         onMouseDown={event => event.preventDefault()}
-        onClick={() => {
+        onClick={(event) => {
           setExpanded(false);
-          document.getElementById("workspace-content")?.focus({ preventScroll: true });
+          const container = event.currentTarget.closest("dialog") ?? document.getElementById("workspace-content");
+          container?.focus({ preventScroll: true });
         }}>Done</button>
       <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="note-font-select h-9 shrink-0 text-sm pointer-coarse:h-11 pointer-coarse:text-base">
         {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key} className={option.className}>{option.label}</option>)}

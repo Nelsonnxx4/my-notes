@@ -10,6 +10,8 @@ Not-lify is a private notes workspace for collecting ideas, finding them again, 
 
 - Sign in with an emailed six-digit passcode or Google. New email accounts are created after verification.
 - Create, edit, search, pin, favorite, archive, and organize notes with folders and tags.
+- Attach a voice memo to a saved note. Record up to two minutes with the microphone, or choose a WebM, Ogg, MP4/M4A, MP3, or WAV file up to 5 MiB. Preview the audio and select **Save memo** to upload it.
+- Use **Share note** to give an existing account view or edit access by email. The recipient opens **Shared with me** to read the note, listen to the memo, or save edits. The owner can change or revoke access from the same dialog.
 - Edit an existing note offline while the app is open. The status shows when the draft is saved to the device, when it is uploading, and when the server has confirmed it.
 - Use keyboard-accessible note links, a command palette, mobile navigation, and Light, Dark, or System appearance.
 
@@ -49,6 +51,15 @@ The backend exposes `/healthz` for process liveness and `/readyz` for dependency
 For an existing deployment, apply `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "name" TEXT;` to PostgreSQL before deploying the updated API. Deploy the API before the frontend so the personalized Google button can submit ID credentials.
 
 Apply [the note recovery upgrade](backend/prisma/upgrades/note-recovery.sql) before deploying the recovery API, then deploy the frontend. Deleted notes stay in Trash until restored. Text edits retain the previous title and body, including rich text and note fonts. History starts with the first edit after deployment.
+
+Apply [the audio and collaboration upgrade](backend/prisma/upgrades/audio-and-collaboration.sql) after the recovery upgrade and before releasing the new API and frontend. PostgreSQL stores one voice memo per note and the recipient permissions. Microphone recording requires HTTPS or localhost and browser permission. Uploads, sharing, and shared editing require a connection.
+
+### Inspect audio and collaboration
+
+1. Sign in with two accounts in separate browser profiles. In the owner's profile, open a saved note, add a voice memo, close the dialog, and reopen it to play the saved audio.
+2. Share the note with the second account as **Can view**. Open **Shared with me** in the second profile and play the memo. Change the role to **Can edit** and select **Refresh** on the shared note.
+3. Start editing in the second profile. Save a title or text change in the owner's profile, then save the second profile's draft. Review the newer version, combine the edits, and save again. The owner can inspect the earlier versions in **History**.
+4. Remove the recipient in **Share note**. Refresh the recipient's page to verify access has ended. Moving a note to Trash also suspends shared access until the owner restores it.
 
 To rehearse database recovery, build the backend, set `TEST_DATABASE_URL` to a disposable PostgreSQL server with permission to create databases, and run `node scripts/test-note-recovery.cjs` from `backend`. Put matching PostgreSQL client tools on PATH. The drill creates a source and destination, exercises two concurrent writers, dumps the source, restores into the empty destination, checks the recovered rows, and removes the test databases. Configure scheduled backups and retention separately on the production database host.
 

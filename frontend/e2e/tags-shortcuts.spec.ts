@@ -167,6 +167,8 @@ test("opens help from the avatar and uses the documented workspace shortcuts", a
   await search.press("Enter");
   await page.getByRole("button", { name: "Save draft and leave" }).click();
   await expect(page).toHaveURL(/\/templates$/);
+  await expect(page.getByRole("heading", { name: "Templates", exact: true })).toBeVisible();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   await page.keyboard.press("Alt+Shift+KeyL");
   await expect(page).toHaveURL(/\/notes$/);
   await expect(page).toHaveTitle("All notes · Not-lify");
