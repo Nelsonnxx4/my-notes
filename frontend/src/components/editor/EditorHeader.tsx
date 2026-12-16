@@ -1,6 +1,6 @@
 import { secondaryButton } from "@/styles/buttons";
 import { ArrowLeft, Pin, Trash2, Loader2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Note } from "@/types";
@@ -22,7 +22,7 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
     onSuccess: () => {
       onDeleted();
       queryClient.invalidateQueries({ queryKey: ["notes"] });
-      navigate(-1);
+      navigate("/notes", { replace: true });
     },
   });
 
@@ -35,10 +35,10 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
   });
 
   return (
-    <header className="mb-3 flex items-center gap-3 border-b border-[var(--app-rule)] px-5 py-2">
+    <header className="mb-3 flex items-center gap-1 px-[var(--mobile-gutter,1.25rem)] py-1 sm:gap-3 lg:border-b lg:border-[var(--app-rule)] lg:py-2">
       <button
         aria-label="Go back"
-        className={secondaryButton + " p-3"}
+        className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--app-raised)]"
         onClick={() => navigate(-1)}
       >
         <ArrowLeft size={20} />
@@ -46,7 +46,8 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
 
       {children}
       <span className="min-w-0 flex-1 truncate text-sm text-[var(--app-muted)]">{note.title || "Untitled note"}</span>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-0.5 sm:gap-2">
+        <Link to={`/notes/${note.id}/history`} className="rounded px-2 py-3 text-sm">History</Link>
         {isSaving && (
           <span className="flex items-center gap-1 text-xs text-[var(--app-muted)]">
             <Loader2 className="motion-safe:animate-spin" size={12} />
@@ -70,7 +71,7 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
           aria-label="Delete note"
           className={secondaryButton + " p-3 hover:text-[var(--app-negative)]"}
           onClick={() => {
-            if (confirm("Delete this note? This cannot be undone.")) remove();
+            remove();
           }}
         >
           <Trash2 size={18} strokeWidth={1.5} />

@@ -6,7 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 
 import type { Note, Tag, UpdateNotePayload } from "@/types";
-import { updateNote } from "@/api/notes.api";
+import { getNote, updateNote } from "@/api/notes.api";
+import WorkspaceDialog from "@/components/WorkspaceDialog";
+import NotePreview from "@/components/NotePreview";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   acknowledgeNoteUpdate, getQueuedNoteUpdates, listenForQueuedNoteChanges, queueNoteUpdate,
@@ -44,6 +46,9 @@ export const SyncStatusProvider = ({ children }: { children: ReactNode }) => {
   const userId = user?.id;
   const [state, setState] = useState<SyncState>(() => navigator.onLine ? "saved" : "offline");
   const [pendingCount, setPendingCount] = useState(0);
+  const [conflict, setConflict] = useState<{ draft: PendingNoteUpdate; server: Note } | null>(null);
+  const [resolving, setResolving] = useState(false);
+  const [resolutionError, setResolutionError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const active = useRef<AbortController>();
   const flushing = useRef<Promise<void>>();
@@ -86,20 +91,41 @@ export const SyncStatusProvider = ({ children }: { children: ReactNode }) => {
           if (!next || !currentSession(signal)) break;
           setState("saving");
           try {
-            const result = await updateNote(next.noteId, next.payload, { token, signal });
-            await acknowledgeNoteUpdate(next);
+            // Old queued drafts have no known base. Require review before overwriting a saved note.
+            const payload = { ...next.payload, expected_updated_at: next.payload.expected_updated_at ?? new Date(0).toISOString() };
+            const result = await updateNote(next.noteId, payload, { token, signal });
+            if (currentSession(signal)) window.dispatchEvent(new CustomEvent("notlify:note-acknowledged", { detail: result }));
+            await acknowledgeNoteUpdate(next, result.updatedAt);
             if (next.payload.tag_ids && currentSession(signal)) {
               void queryClient.invalidateQueries({ queryKey: ["tags"] });
             }
             const pending = (await getQueuedNoteUpdates(userId)).find((draft) => draft.noteId === next.noteId);
             if (!currentSession(signal)) return;
             queryClient.setQueryData(["note", next.noteId], withDraft(result, pending?.payload, queryClient.getQueryData<Tag[]>(["tags"])));
+            void queryClient.invalidateQueries({ queryKey: ["versions", next.noteId] });
+            queryClient.setQueryData(["history-current", next.noteId], result);
             saved = true;
           } catch (error) {
             if (!currentSession(signal)) return;
             failed.add(next.noteId);
             const status = isAxiosError(error) ? error.response?.status : undefined;
-            blocked = !status || ![400, 403, 404, 410, 422].includes(status);
+            if (status === 409) {
+              const server = await getNote(next.noteId);
+              if (!currentSession(signal)) return;
+              const p = next.payload;
+              if ((p.title === undefined || p.title === server.title) &&
+                  (p.content === undefined || p.content === server.content) &&
+                  (!p.tag_ids || [...p.tag_ids].sort().join() === server.tags.map(t => t.id).sort().join())) {
+                window.dispatchEvent(new CustomEvent("notlify:note-acknowledged", { detail: server }));
+                await acknowledgeNoteUpdate(next, server.updatedAt);
+                queryClient.setQueryData(["note", next.noteId], server);
+                failed.delete(next.noteId);
+                saved = true;
+              } else {
+                setConflict(existing => existing ?? { draft: next, server });
+              }
+            }
+            blocked = !status || ![400, 403, 404, 409, 410, 422].includes(status);
           }
         }
         const remaining = await getQueuedNoteUpdates(userId);
@@ -166,6 +192,8 @@ export const SyncStatusProvider = ({ children }: { children: ReactNode }) => {
   }, [currentSession, flush, queryClient, refresh, userId]);
 
   useEffect(() => {
+    setConflict(null);
+    setResolutionError("");
     if (!userId) return;
     const controller = new AbortController();
     active.current = controller;
@@ -195,7 +223,60 @@ export const SyncStatusProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(() => ({ state, pendingCount, flush, saveDraft }), [
     state, pendingCount, flush, saveDraft,
   ]);
-  return <SyncStatusContext.Provider value={value}>{children}</SyncStatusContext.Provider>;
+  const resolve = async (useDevice: boolean) => {
+    if (!conflict || !userId || !token || resolving) return;
+    const signal = active.current?.signal;
+    setResolving(true);
+    setResolutionError("");
+    try {
+      const { draft, server } = conflict;
+      const latest = (await getQueuedNoteUpdates(userId)).find(item => item.noteId === draft.noteId);
+      if (!currentSession(signal)) return;
+      if (latest?.revision !== draft.revision) {
+        setConflict(null);
+        await flush();
+        return;
+      }
+      const result = useDevice
+        ? await updateNote(draft.noteId, { ...draft.payload, expected_updated_at: server.updatedAt }, { token, signal })
+        : await getNote(draft.noteId);
+      if (!currentSession(signal)) return;
+      await acknowledgeNoteUpdate(draft, useDevice ? result.updatedAt : undefined);
+      if (!currentSession(signal)) return;
+      queryClient.setQueryData(["note", draft.noteId], result);
+      window.dispatchEvent(new CustomEvent("notlify:conflict-resolved", { detail: result.id }));
+      setConflict(null);
+      void queryClient.invalidateQueries({ queryKey: ["notes"] });
+      broadcastNotesChanged();
+      await flush();
+    } catch {
+      if (currentSession(signal)) {
+        setResolutionError("Couldn’t apply your choice. Your edits are still on this device.");
+        try {
+          const server = await getNote(conflict.server.id);
+          if (currentSession(signal)) setConflict({ ...conflict, server });
+        } catch { /* Retry after reconnecting. */ }
+      }
+    } finally { setResolving(false); }
+  };
+  const review = conflict?.draft.userId === userId ? conflict : null;
+  return <SyncStatusContext.Provider value={value}>{children}
+    {review && <WorkspaceDialog title="Resolve note conflict" isOpen onClose={() => { if (!resolving) setConflict(null); }}>
+      <div className="space-y-3 p-5">
+        <h2 className="text-xl font-semibold">This note changed on another device</h2>
+        <h3 className="font-semibold">On this device</h3>
+        <NotePreview title={review.draft.payload.title ?? review.server.title} content={review.draft.payload.content ?? review.server.content} />
+        <h3 className="font-semibold">Saved to your account</h3><NotePreview {...review.server} />
+        <p className="text-sm">Using this device’s edits keeps the previous saved text in version history.</p>
+        {resolutionError && <p role="alert">{resolutionError}</p>}
+        <div className="flex flex-wrap gap-3 text-sm font-semibold">
+          <button className="min-h-11" disabled={resolving} onClick={() => void resolve(true)}>Use device edits</button>
+          <button className="min-h-11" disabled={resolving} onClick={() => void resolve(false)}>Use saved note</button>
+          <button className="min-h-11" disabled={resolving} onClick={() => setConflict(null)}>Decide later</button>
+        </div>
+      </div>
+    </WorkspaceDialog>}
+  </SyncStatusContext.Provider>;
 };
 
 export const useSyncStatus = () => {

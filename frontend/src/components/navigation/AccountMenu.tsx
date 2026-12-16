@@ -8,8 +8,10 @@ import { OPEN_SHORTCUT_HELP } from "@/lib/appEvents";
 
 const AccountMenu = ({
   compact = false,
+  rail = false,
 }: {
   compact?: boolean;
+  rail?: boolean;
 }) => {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -89,7 +91,7 @@ const AccountMenu = ({
           aria-label="Account"
           className={
             "absolute z-50 max-h-[65dvh] overflow-y-auto w-52 items-stretch rounded-xl border border-[var(--app-control)] bg-[var(--app-surface)] p-2 text-[var(--app-text)] shadow-xl " +
-            (compact ? "right-0 top-full" : "bottom-full left-0 mb-1")
+            (rail ? "bottom-0 left-full ml-2" : compact ? "right-0 top-full" : "bottom-full left-0 mb-1")
           }
         >
           <div className="mb-1 flex items-center gap-3 border-b border-[var(--app-rule)] px-3 py-3">

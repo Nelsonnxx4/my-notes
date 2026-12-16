@@ -20,7 +20,7 @@ const ArchivePage: React.FC = () => {
   const { compactMode, gridLayout } = useAppearance();
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
+    <main className="mobile-workspace-page min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
       <motion.div
         animate={{ opacity: 1, scale: 1 }}
         className="mb-8"
@@ -29,7 +29,7 @@ const ArchivePage: React.FC = () => {
       >
         <div className="flex items-center gap-2 mb-1">
           <Archive className="h-5 w-5 text-[var(--app-positive)]" strokeWidth={1.5} />
-          <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Archive</h1>
+          <h1 className="mobile-page-title text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Archive</h1>
         </div>
         <p className="text-[var(--app-muted)] text-sm">Notes you&apos;ve archived.</p>
       </motion.div>
@@ -37,8 +37,8 @@ const ArchivePage: React.FC = () => {
       {isLoading ? (
         <LoadingSkeleton label="Loading archived notes" shape="cards" />
       ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center py-24 text-center">
-          <BookStack aria-hidden="true" className="mb-4 size-24" rotate={-6} />
+        <div className="flex flex-col items-center py-[clamp(2rem,8svh,4rem)] text-center lg:py-24">
+          <BookStack aria-hidden="true" className="mb-4 size-16 min-[420px]:size-20 lg:size-24" rotate={-6} />
           <p className="text-[var(--app-muted)] text-sm">No archived notes.</p>
           <Link to="/notes" className="mt-3 text-sm font-semibold text-[var(--app-focus)] hover:underline">Choose a note to archive</Link>
         </div>

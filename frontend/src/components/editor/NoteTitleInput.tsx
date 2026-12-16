@@ -9,6 +9,7 @@ const NoteTitleInput = ({ value, onChange }: Props) => {
   const { spellCheck } = useAppearance();
   return (
     <textarea
+      data-note-title
       spellCheck={spellCheck}
       aria-label="Note title"
       maxLength={255}

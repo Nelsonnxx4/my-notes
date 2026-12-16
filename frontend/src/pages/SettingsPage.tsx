@@ -9,7 +9,7 @@ import DataSettings from "@/components/settings/DataSettings";
 import SyncSettings from "@/components/settings/SyncSettings";
 
 const sections = [
-  { id: "application", group: "Preferences", label: "Application", icon: SlidersHorizontal, terms: "appearance theme light dark system compact mode spacing note cards" },
+  { id: "application", group: "Preferences", label: "Application", icon: SlidersHorizontal, terms: "appearance theme light dark system compact mode spacing note cards mobile navigation navbar position left side bottom" },
   { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers language check spelling while typing spellcheck" },
   { id: "account", group: "Account", label: "Account", icon: UserRound, terms: "profile display name email login sign out" },
   { id: "sync", group: "Sync", label: "Sync", icon: Cloud, terms: "cloud devices refresh automatically sync now" },
@@ -37,7 +37,7 @@ const SettingsPage = () => {
       <header className="flex items-center justify-between px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-2 md:px-7 md:pt-5 md:pb-5">
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true"><SpiralNotebook size={32} /></span>
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <h1 className="text-xl font-semibold tracking-tight lg:text-2xl">Settings</h1>
         </div>
         <button type="button" aria-label="Close settings" onClick={closeSettings} className="grid size-11 place-items-center rounded-full text-[var(--app-muted)] hover:bg-[var(--app-raised)]"><X size={20} /></button>
       </header>
@@ -49,8 +49,8 @@ const SettingsPage = () => {
           </label>
           <nav aria-label="Settings categories" className="mt-2 grid grid-cols-4 gap-1 md:mt-4 md:flex md:flex-col">
             {groups.map(({ id, group, icon: Icon }) => (
-              <button type="button" key={group} aria-current={active?.group === group ? "true" : undefined} onClick={() => setSelected(id)}
-                className={navigationButton + " max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-0.5 max-md:py-1.5 max-md:text-xs" + (active?.group === group ? " bg-[var(--app-focus-soft)] text-[var(--app-focus)]" : " hover:bg-[var(--app-raised)]")}>
+              <button type="button" key={group} data-category={group} aria-current={active?.group === group ? "true" : undefined} onClick={() => setSelected(id)}
+                className={navigationButton + " settings-category max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-0.5 max-md:py-1.5 max-md:text-xs" + (active?.group === group ? " text-[var(--app-focus)] font-semibold" : "")}>
                 <Icon aria-hidden="true" size={17} /><span>{group}</span>
               </button>
             ))}
@@ -65,7 +65,7 @@ const SettingsPage = () => {
                 ))}
               </nav>
             )}
-            <section key={active.id} aria-label={active.label} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8 lg:pt-1">
+            <section key={active.id} aria-label={active.label} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-[var(--mobile-gutter,1.25rem)] pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8 lg:pt-1">
               <h2 className="mb-5 text-xl font-semibold tracking-tight">{active.id === "application" ? "Appearance" : active.label}</h2>
               {preferences && <AppearanceSettings editor={active.id === "editor"} />}
               {active.id === "account" && <AccountSettings />}

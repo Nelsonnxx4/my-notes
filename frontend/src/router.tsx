@@ -14,6 +14,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const CreateNotesPage = lazy(() => import("./pages/CreateNotePage"));
 const NotesPage = lazy(() => import("./pages/NotesPage"));
 const FavoritesPage = lazy(() => import("./pages/FavoritesPage"));
+const RecoveryPage = lazy(() => import("./pages/RecoveryPage"));
 const ArchivePage = lazy(() => import("./pages/ArchivePage"));
 const TagsPage = lazy(() => import("./pages/TagsPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
@@ -76,6 +77,8 @@ export const router = createBrowserRouter([
           { path: "/notes/:id", element: <NoteDetailsPage /> },
           { path: "/create", element: <DraftEditorRoute /> },
           { path: "/favorites", element: <FavoritesPage /> },
+          { path: "/trash", element: <RecoveryPage /> },
+          { path: "/notes/:id/history", element: <RecoveryPage /> },
           { path: "/archive", element: <ArchivePage /> },
           { path: "/tags", element: <TagsPage /> },
           { path: "/settings", element: <SettingsPage /> },

@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Check, Tag as TagIcon, X } from "lucide-react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 import { useCreateTag, useTags } from "@/hooks/useTags";
-import { primaryButton, secondaryButton } from "@/styles/buttons";
+import { editorMetadataAction, primaryButton, secondaryButton } from "@/styles/buttons";
 import type { Tag } from "@/types";
 
 interface Props {
@@ -51,10 +51,7 @@ const TagSelector = ({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={
-          secondaryButton +
-          " inline-flex min-h-11 items-center gap-2 px-3 text-sm"
-        }
+        className={editorMetadataAction}
       >
         <TagIcon size={16} />
         Add tag

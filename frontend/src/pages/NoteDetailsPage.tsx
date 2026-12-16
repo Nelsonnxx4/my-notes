@@ -55,14 +55,27 @@ const NoteEditor = ({
   const { user } = useAuth();
   const finished = useRef(false);
   const edits = useRef<UpdateNotePayload>({});
+  const base = useRef(draft.expected_updated_at ?? note.updatedAt);
+  const documentFields = useRef({ title: draft.title ?? note.title, content: draft.content ?? note.content ?? "" });
+  useEffect(() => {
+    const saved = (event: Event) => {
+      const result = (event as CustomEvent<Note>).detail;
+      if (result.id === noteId && result.userId === user?.id) base.current = result.updatedAt;
+    };
+    window.addEventListener("notlify:note-acknowledged", saved);
+    return () => window.removeEventListener("notlify:note-acknowledged", saved);
+  }, [noteId, user?.id]);
   const writes = useRef(new Set<Promise<void>>());
   const [writeFailed, setWriteFailed] = useState(false);
   useEffect(() => {
     if (syncState === "saved" && !writeFailed && !writes.current.size) edits.current = {};
   }, [syncState, writeFailed]);
   const save = (id: string, changes: UpdateNotePayload) => {
-    Object.assign(edits.current, changes);
-    const write = persist(id, changes);
+    if (changes.title !== undefined) documentFields.current.title = changes.title;
+    if (changes.content !== undefined) documentFields.current.content = changes.content;
+    const payload = { ...documentFields.current, ...changes, expected_updated_at: base.current };
+    Object.assign(edits.current, payload);
+    const write = persist(id, payload);
     writes.current.add(write);
     void write.catch(() => setWriteFailed(true)).finally(() => writes.current.delete(write));
   };
@@ -127,12 +140,12 @@ const NoteEditor = ({
             </Link>
           ))}
         </aside>
-        <section className={`flex min-w-0 flex-col rounded-xl border border-[var(--app-border)] shadow-sm ${bgColor === "#FFFFFF" ? "bg-[var(--app-surface)]" : colorOptions.find(option => option.value === bgColor)?.surface}`}>
+        <section className={`flex min-w-0 flex-col lg:rounded-xl lg:border lg:border-[var(--app-border)] lg:shadow-sm ${bgColor === "#FFFFFF" ? "bg-[var(--app-surface)]" : colorOptions.find(option => option.value === bgColor)?.surface}`}>
           <EditorHeader isSaving={isSaving} note={note} onDeleted={() => { finished.current = true; }}>
             <button type="button" aria-label="Show notebook list" aria-controls="notebook-list" aria-expanded={showList} onClick={() => setShowList(!showList)} className="hidden size-10 place-items-center rounded-md hover:bg-[var(--app-raised)] xl:grid">{showList ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</button>
           </EditorHeader>
 
-          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 pb-3">
+          <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-[var(--mobile-gutter,1.25rem)] pb-3">
             <TagSelector selected={tagIds} attached={note.tags} onChange={ids => {
               setTagIds(ids);
               void save(noteId, { tag_ids: ids });
@@ -248,7 +261,15 @@ const NoteDetails = ({ noteId }: { noteId: string }) => {
 
 const NoteDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
-  return id ? <NoteDetails key={id} noteId={id} /> : null;
+  const [generation, setGeneration] = useState(0);
+  useEffect(() => {
+    const reload = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === id) setGeneration(value => value + 1);
+    };
+    window.addEventListener("notlify:conflict-resolved", reload);
+    return () => window.removeEventListener("notlify:conflict-resolved", reload);
+  }, [id]);
+  return id ? <NoteDetails key={id + generation} noteId={id} /> : null;
 };
 
 export default NoteDetailsPage;

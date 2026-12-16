@@ -60,10 +60,10 @@ const TagsPage = () => {
     t.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-20 pb-28 md:px-8">
+    <main className="mobile-workspace-page mx-auto max-w-7xl px-4 pt-20 pb-28 md:px-8">
       <div className="mb-5 flex items-center gap-3">
         <Hashtag size={36} />
-        <h1 className="text-4xl font-medium tracking-tight">Tags</h1>
+        <h1 className="mobile-page-title text-4xl font-medium tracking-tight">Tags</h1>
       </div>
       <div className="mb-5 flex items-center gap-2">
         <label className="flex min-h-11 min-w-0 max-w-sm flex-1 items-center gap-2 rounded-lg bg-[var(--app-raised)] px-3 focus-within:bg-[var(--app-focus-soft)]">
@@ -113,7 +113,7 @@ const TagsPage = () => {
           return (
             <article
               key={t.id}
-              className="flex items-center gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2"
+              className="flex items-center gap-2 rounded-xl bg-[var(--app-surface)] p-1.5 lg:border lg:border-[var(--app-border)] lg:p-2"
             >
               <button
                 onClick={() => {

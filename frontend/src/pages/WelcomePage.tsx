@@ -30,7 +30,7 @@ export const WelcomeTour = ({ onClose }: { onClose: () => void }) => {
   if (step === 0) {
     return (
       <div className="grid overflow-hidden bg-ink text-paper sm:grid-cols-[.82fr_1.18fr]">
-        <div aria-hidden="true" className="grid h-32 grid-cols-3 gap-3 overflow-hidden bg-[#faf8ef] sm:h-auto sm:min-h-96 sm:grid-cols-2 sm:grid-rows-2 sm:gap-5">
+        <div aria-hidden="true" className="grid h-[clamp(4.5rem,23vw,8rem)] grid-cols-3 gap-3 overflow-hidden bg-[#faf8ef] sm:h-auto sm:min-h-96 sm:grid-cols-2 sm:grid-rows-2 sm:gap-5">
           <span className="rounded-br-[75%] bg-[#9fd54e]" />
           <span className="rounded-bl-[75%] bg-[#797ee9]" />
           <span className="grid place-items-center rounded-t-full bg-[#f6bece]">
@@ -38,10 +38,10 @@ export const WelcomeTour = ({ onClose }: { onClose: () => void }) => {
           </span>
           <span className="hidden rounded-tl-[75%] bg-[#f5bd40] sm:block" />
         </div>
-        <div className="relative flex min-h-64 flex-col items-center justify-center px-6 py-14 text-center sm:px-10">
+        <div className="relative flex min-h-48 flex-col items-center justify-center px-4 py-10 sm:min-h-64 sm:py-14 text-center sm:px-10">
           <button onClick={finish} className="absolute top-1 right-2 min-h-11 px-3 text-sm text-zinc-300 hover:underline">Skip</button>
           <h2 className="text-sm font-semibold tracking-wide text-zinc-300">Welcome to Not-lify</h2>
-          <p className="my-6 max-w-[13em] text-[clamp(1.8rem,4vw,2.6rem)] leading-tight font-semibold tracking-tight">A notebook for your ideas, sketches and plans.</p>
+          <p className="my-6 max-w-[13em] text-[clamp(1.375rem,5vw,2.6rem)] leading-tight font-semibold tracking-tight">A notebook for your ideas, sketches and plans.</p>
           <button className={primaryButton + " min-h-11 w-full max-w-48 px-6"} onClick={() => setStep(1)}>Continue</button>
         </div>
       </div>
@@ -167,7 +167,7 @@ export const WelcomeTour = ({ onClose }: { onClose: () => void }) => {
 const WelcomePage = () => {
   const navigate = useNavigate();
   return (
-    <main className="grid min-h-dvh place-items-center px-4 pt-20 pb-24">
+    <main className="mobile-workspace-page grid min-h-dvh place-items-center px-4 pt-20 pb-24">
       <section className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[var(--app-border)]">
         <WelcomeTour onClose={() => navigate("/home", { replace: true })} />
       </section>

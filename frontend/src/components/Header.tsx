@@ -9,32 +9,15 @@ import NotesSearch from "@/components/notes/NotesSearch";
 import BrandMark from "@/components/BrandMark";
 import { openCommandPalette } from "@/lib/appEvents";
 
-const routeLabels: Record<string, string> = {
-  "/home": "Home",
-  "/notes": "All notes",
-  "/favorites": "Favourites",
-  "/archive": "Archive",
-  "/folders": "Folders",
-  "/tags": "Tags",
-  "/create": "New note",
-  "/settings": "Settings",
-  "/tasks": "Tasks",
-  "/templates": "Templates",
-  "/sketch": "Sketch",
-  "/welcome": "Welcome",
-};
-
 const Header = () => {
   const location = useLocation();
   const desktop = useMediaQuery("(min-width: 1101px)");
-  const { gridLayout, setGridLayout } = useAppearance();
-  const pageLabel = routeLabels[location.pathname] ?? "Notes";
+  const { gridLayout, setGridLayout, mobileNavPosition } = useAppearance();
   const library = location.pathname === "/notes";
   const showGrid = ["/notes", "/favorites", "/archive", "/home"].includes(location.pathname);
   return (
     <header className="bg-[var(--app-surface)] fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] pt-[env(safe-area-inset-top)] min-[1101px]:left-60">
       <div className="hidden h-14 items-center gap-3 px-6 min-[1101px]:flex">
-        <span className="w-24 text-sm font-medium text-[var(--app-text)]">{pageLabel}</span>
         {desktop && library && <NotesSearch />}
         {showGrid && <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] p-0.5">
           <button
@@ -60,20 +43,17 @@ const Header = () => {
       </div>
 
       <div className="flex h-14 items-center gap-1.5 pl-[max(.75rem,env(safe-area-inset-left))] pr-[max(.5rem,env(safe-area-inset-right))] min-[1101px]:hidden">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-[var(--app-text)]">
-          <BrandMark className="size-6 shrink-0" />
-          <span className="truncate">{pageLabel}</span>
-        </span>
-        <SyncStatus />
+        <BrandMark className="mr-auto size-6 shrink-0" />
         <button
           aria-label="Open command palette"
-          className="grid size-11 shrink-0 place-items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] text-[var(--app-muted)]"
+          className="grid size-11 shrink-0 place-items-center rounded-[var(--app-radius-control)] text-[var(--app-muted)] hover:bg-[var(--app-raised)]"
           type="button"
           onClick={openCommandPalette}
         >
           <SearchIcon size={16} strokeWidth={1.6} />
         </button>
-        <AccountMenu compact />
+        {mobileNavPosition === "bottom" && <AccountMenu compact />}
+        <SyncStatus />
       </div>
     </header>
   );

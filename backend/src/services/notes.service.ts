@@ -52,6 +52,7 @@ export const getNotesByUser = async (userId: string, search?: string, tagId?: nu
 	const notes = await prisma.notes.findMany({
 		where: {
 			userId,
+			deletedAt: null,
 			isArchived: false,
 			...(search && {
 				OR: [
@@ -70,7 +71,7 @@ export const getNotesByUser = async (userId: string, search?: string, tagId?: nu
 
 export const getNoteById = async (noteId: string, userId: string) => {
 	const note = await prisma.notes.findUnique({
-		where: { id: noteId, userId },
+		where: { id: noteId, userId, deletedAt: null },
 		select: noteForUser(userId),
 	});
 	return note ? formatNote(note) : null;
@@ -78,7 +79,7 @@ export const getNoteById = async (noteId: string, userId: string) => {
 
 export const getArchivedNotes = async (userId: string) => {
 	const notes = await prisma.notes.findMany({
-		where: { userId, isArchived: true },
+		where: { userId, isArchived: true, deletedAt: null },
 		select: noteForUser(userId),
 		orderBy: { updatedAt: "desc" },
 	});
@@ -87,7 +88,7 @@ export const getArchivedNotes = async (userId: string) => {
 
 export const getFavoriteNotes = async (userId: string) => {
 	const notes = await prisma.notes.findMany({
-		where: { userId, isFavorite: true, isArchived: false },
+		where: { userId, isFavorite: true, isArchived: false, deletedAt: null },
 		select: noteForUser(userId),
 		orderBy: { updatedAt: "desc" },
 	});
@@ -125,13 +126,19 @@ export const updateNote = async (
 ) => {
 	const tagIds = tag_ids && [...new Set(tag_ids)];
 	const note = await prisma.$transaction(async (tx) => {
-		const where = { id: noteId, userId };
-		if (!await tx.notes.findUnique({ where, select: { id: true } })) return null;
+		const where = { id: noteId, userId, deletedAt: null };
+		await tx.$queryRaw`SELECT id FROM notes WHERE id = ${noteId} AND user_id = ${userId} FOR UPDATE`;
+		const previous = await tx.notes.findUnique({ where, select: { title: true, content: true, updatedAt: true } });
+		if (!previous) return null;
 
 		await validateRelations(tx, userId, folder_id, tagIds);
 		return tx.notes.update({
 			where: { ...where, ...(expected_updated_at && { updatedAt: new Date(expected_updated_at) }) },
 			data: {
+				updatedAt: new Date(Math.max(Date.now(), previous.updatedAt.getTime() + 1)),
+				...(((title !== undefined && title !== previous.title) || (content !== undefined && content !== previous.content)) && {
+					versions: { create: { title: previous.title, content: previous.content, createdAt: previous.updatedAt } },
+				}),
 				...(title !== undefined && { title }),
 				...(content !== undefined && { content }),
 				...(is_pinned !== undefined && { isPinned: is_pinned }),
@@ -158,6 +165,34 @@ export const updateNote = async (
 };
 
 export const deleteNote = async (noteId: string, userId: string) => {
-	const deleted = await prisma.notes.deleteMany({ where: { id: noteId, userId } });
+	const deleted = await prisma.notes.updateMany({ where: { id: noteId, userId, deletedAt: null }, data: { deletedAt: new Date() } });
 	return deleted.count === 1;
 };
+
+export const getTrash = (userId: string) => prisma.notes.findMany({
+	where: { userId, deletedAt: { not: null } },
+	select: { id: true, title: true, deletedAt: true },
+	orderBy: { deletedAt: "desc" },
+});
+
+export const restoreNote = (id: string, userId: string) => prisma.notes.updateMany({
+	where: { id, userId, deletedAt: { not: null } }, data: { deletedAt: null },
+});
+
+export const getVersions = async (noteId: string, userId: string, before?: string) => {
+	const where = { noteId, note: { userId, deletedAt: null } };
+	const cursor = before ? await prisma.noteVersion.findFirst({ where: { ...where, id: before }, select: { id: true } }) : null;
+	if (before && !cursor) throw new HttpError(400, "Invalid version cursor.");
+	return prisma.noteVersion.findMany({
+		where,
+		take: 50,
+		...(cursor && { cursor, skip: 1 }),
+		select: { id: true, title: true, createdAt: true },
+		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+	});
+};
+
+export const getVersion = (id: string, noteId: string, userId: string) => prisma.noteVersion.findFirst({
+	where: { id, noteId, note: { userId, deletedAt: null } },
+	select: { title: true, content: true, createdAt: true },
+});

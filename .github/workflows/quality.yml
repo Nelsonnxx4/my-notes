@@ -70,6 +70,7 @@ jobs:
       - run: npm test
       - run: npm run db:push
       - run: npm run test:integration
+      - run: node scripts/test-note-recovery.cjs
 
   browser:
     runs-on: ubuntu-24.04

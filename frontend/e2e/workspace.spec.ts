@@ -13,8 +13,10 @@ test("reveals mobile formatting while writing and returns to reading", async ({ 
   await expect(page.getByRole("button", { name: "Format", exact: true })).toBeVisible();
   await expect(bold).toBeHidden();
   await page.getByRole("textbox", { name: "Note content" }).click();
+  await expect(bold).toBeHidden();
+  await page.getByRole("button", { name: "Format", exact: true }).click();
   await expect(bold).toBeVisible();
-  await page.getByRole("button", { name: "Done formatting" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(bold).toBeHidden();
 });
 
@@ -75,6 +77,30 @@ test("opens the account card and follows its settings link", async ({ page, api 
   await testInfo.attach("account-card", { body: await page.screenshot(), contentType: "image/png" });
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings$/);
+});
+
+test("makes room for typing on mobile in new and saved notes", async ({ page, api }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  api.notes = [sampleNote("Existing note")];
+  await api.signIn(page);
+  for (const path of ["/create", "/notes/sample-note"]) {
+    await page.goto(path);
+    const nav = page.getByRole("navigation", { name: "Mobile navigation", includeHidden: true });
+    await expect(nav).toBeVisible();
+    await noteTitle(page).click();
+    await expect(nav).toBeHidden();
+    const body = page.getByRole("textbox", { name: "Note content" });
+    await body.fill("Keep writing");
+    await expect(nav).toBeHidden();
+    const format = page.getByRole("button", { name: "Format", exact: true });
+    await expect(format).toHaveAttribute("aria-expanded", "false");
+    await format.click();
+    await page.getByRole("button", { name: "Bold", exact: true }).click();
+    await expect(nav).toBeHidden();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(nav).toBeVisible();
+    await expect(body).toHaveText("Keep writing");
+  }
 });
 
 test("saves a font with one note and preserves offline font changes", async ({ page, api, context }, testInfo) => {

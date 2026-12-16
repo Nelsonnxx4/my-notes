@@ -75,6 +75,12 @@ const transaction = async <T>(
   }
 };
 
+function mergePayload(previous: UpdateNotePayload | undefined, next: UpdateNotePayload) {
+  const merged = { ...previous, ...next };
+  if (previous?.expected_updated_at) merged.expected_updated_at = previous.expected_updated_at;
+  return merged;
+}
+
 export const queueNoteUpdate = async (userId: string, noteId: string, payload: UpdateNotePayload) => {
   const key = keyFor(userId, noteId);
   const draft = {
@@ -90,7 +96,7 @@ export const queueNoteUpdate = async (userId: string, noteId: string, payload: U
         const previous = existing?.revision === acknowledged.get(key) ? undefined : existing;
         const merged = {
           ...draft,
-          payload: { ...previous?.payload, ...fallbackQueue.get(key)?.payload, ...payload },
+          payload: mergePayload(previous?.payload, mergePayload(fallbackQueue.get(key)?.payload, payload)),
         };
         store.put(merged);
         finish(merged);
@@ -99,7 +105,7 @@ export const queueNoteUpdate = async (userId: string, noteId: string, payload: U
     fallbackQueue.delete(key);
     acknowledged.delete(key);
   } catch {
-    result = { ...draft, durable: false, payload: { ...fallbackQueue.get(key)?.payload, ...payload } };
+    result = { ...draft, durable: false, payload: mergePayload(fallbackQueue.get(key)?.payload, payload) };
     fallbackQueue.set(key, result);
   }
   notifyQueueChanged(userId);
@@ -125,16 +131,17 @@ export const getQueuedNoteUpdates = async (userId: string): Promise<PendingNoteU
     updates.set(draft.noteId, {
       ...draft,
       baseRevision: storedDraft?.revision,
-      payload: { ...storedDraft?.payload, ...draft.payload },
+      payload: mergePayload(storedDraft?.payload, draft.payload),
     });
   }
   return [...updates.values()].sort((a, b) => a.updatedAt - b.updatedAt);
 };
 
-export const acknowledgeNoteUpdate = async (draft: PendingNoteUpdate): Promise<void> => {
+export const acknowledgeNoteUpdate = async (draft: PendingNoteUpdate, savedAt?: string): Promise<void> => {
   const { userId, noteId, revision, durable } = draft;
   const key = keyFor(userId, noteId);
   if (fallbackQueue.get(key)?.revision === revision) fallbackQueue.delete(key);
+  else if (savedAt && fallbackQueue.has(key)) fallbackQueue.get(key)!.payload.expected_updated_at = savedAt;
   const storedRevision = durable ? revision : draft.baseRevision;
   if (storedRevision) {
     try {
@@ -142,6 +149,11 @@ export const acknowledgeNoteUpdate = async (draft: PendingNoteUpdate): Promise<v
         const read = store.get([userId, noteId]);
         read.onsuccess = () => {
           if (read.result?.revision === storedRevision) store.delete([userId, noteId]);
+          else if (savedAt && read.result) {
+            const remaining = read.result as PendingNoteUpdate;
+            remaining.payload.expected_updated_at = savedAt;
+            store.put(remaining);
+          }
           finish(undefined);
         };
       });

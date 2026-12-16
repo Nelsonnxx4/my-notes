@@ -48,6 +48,10 @@ The backend exposes `/healthz` for process liveness and `/readyz` for dependency
 
 For an existing deployment, apply `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "name" TEXT;` to PostgreSQL before deploying the updated API. Deploy the API before the frontend so the personalized Google button can submit ID credentials.
 
+Apply [the note recovery upgrade](backend/prisma/upgrades/note-recovery.sql) before deploying the recovery API, then deploy the frontend. Deleted notes stay in Trash until restored. Text edits retain the previous title and body, including rich text and note fonts. History starts with the first edit after deployment.
+
+To rehearse database recovery, build the backend, set `TEST_DATABASE_URL` to a disposable PostgreSQL server with permission to create databases, and run `node scripts/test-note-recovery.cjs` from `backend`. Put matching PostgreSQL client tools on PATH. The drill creates a source and destination, exercises two concurrent writers, dumps the source, restores into the empty destination, checks the recovered rows, and removes the test databases. Configure scheduled backups and retention separately on the production database host.
+
 ## Test and verify
 
 | Suite | Command | Coverage |

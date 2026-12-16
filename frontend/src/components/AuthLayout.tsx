@@ -27,13 +27,13 @@ const AuthLayout = ({ title, children, mode = "verify" }: AuthLayoutProps) => {
         </div>
       )}
 
-      <section aria-labelledby="auth-heading" className={`relative grid min-w-0 place-items-center pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-10 [@media(max-height:430px)]:pt-[max(.25rem,env(safe-area-inset-top))] [@media(max-height:430px)]:pb-[max(.25rem,env(safe-area-inset-bottom))] ${registration ? "lg:w-1/2" : ""}`}>
-        <div className="w-full max-w-[28rem]">
+      <section aria-labelledby="auth-heading" className={`relative grid min-w-0 place-items-center pl-[max(var(--mobile-gutter,1.25rem),env(safe-area-inset-left))] pr-[max(var(--mobile-gutter,1.25rem),env(safe-area-inset-right))] pt-[max(.75rem,env(safe-area-inset-top))] pb-[max(.75rem,env(safe-area-inset-bottom))] sm:px-10 [@media(max-height:430px)]:pt-[max(.25rem,env(safe-area-inset-top))] [@media(max-height:430px)]:pb-[max(.25rem,env(safe-area-inset-bottom))] ${registration ? "lg:w-1/2" : ""}`}>
+        <div className={`w-full min-w-0 ${mode === "verify" ? "max-w-[28rem]" : "max-w-[400px]"}`}>
           <Link className="mx-auto flex w-fit items-center gap-2 rounded-xl text-sm font-bold tracking-tight max-lg:bg-[var(--app-focus-soft)] max-lg:py-1 max-lg:pr-3 max-lg:pl-1.5" to="/">
             <SpiralNotebook aria-hidden="true" className="[@media(max-height:430px)]:size-6" size={34} rotate={-6} /> Not-lify
           </Link>
           <div className="mt-2 mb-4 text-center [@media(max-height:430px)]:my-1">
-            <h1 id="auth-heading" className="text-[clamp(1.55rem,3vw,2.2rem)] leading-tight font-semibold tracking-tight">{title}</h1>
+            <h1 id="auth-heading" className="text-[clamp(1.35rem,5vw,2.2rem)] leading-tight font-semibold tracking-tight">{title}</h1>
             {mode !== "verify" && (
               <p className="mt-1 text-sm leading-5 [@media(max-height:430px)]:sr-only text-[var(--app-muted)]">
                 {registration ? "We’ll send you a code to create your notebook." : "Sign in to open your notebook."}

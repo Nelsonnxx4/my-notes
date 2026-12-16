@@ -45,12 +45,12 @@ const FolderPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
-      <h1 className="mb-6 text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Folders</h1>
+    <main className="mobile-workspace-page min-h-screen px-4 md:px-6 xl:px-10 pt-20 pb-28 md:pt-20">
+      <h1 className="mb-6 mobile-page-title text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight text-[var(--app-text)]">Folders</h1>
       {isLoading ? (
         <LoadingSkeleton label="Loading folders" shape="folders" />
       ) : (
-        <section className={folders.length ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]" : "grid min-h-[50svh] place-items-center"}>
+        <section className={folders.length ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]" : "grid min-h-[32svh] md:min-h-[45svh] place-items-center"}>
           <AnimatePresence>
             {folders.map((folder, i) => {
               const colorScheme =

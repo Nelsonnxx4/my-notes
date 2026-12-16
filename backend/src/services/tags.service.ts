@@ -7,7 +7,7 @@ export const getTagsByUser = async (userId: string) => {
 			id: true,
 			name: true,
 			userId: true,
-			_count: { select: { noteTags: true } },
+			_count: { select: { noteTags: { where: { note: { userId, deletedAt: null } } } } },
 		},
 		orderBy: { name: "asc" },
 	});

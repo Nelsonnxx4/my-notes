@@ -73,6 +73,18 @@ const AppearanceSettings = ({ editor }: { editor: boolean }) => {
           ))}
         </div>
       </fieldset>
+      <fieldset className="my-5">
+        <legend className="mb-2 text-sm font-semibold">Mobile navigation position</legend>
+        <div className="flex flex-wrap gap-2">
+          {(["bottom", "side"] as const).map(position => (
+            <label key={position} className={"flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm " + (appearance.mobileNavPosition === position ? "border-[var(--app-focus)] bg-[var(--app-focus-soft)]" : "border-[var(--app-control)]")}>
+              <input type="radio" name="mobile-navigation-position" checked={appearance.mobileNavPosition === position}
+                onChange={() => appearance.setMobileNavPosition(position)} className="size-4 accent-[var(--app-focus)]" />
+              {position === "bottom" ? "Bottom" : "Left side"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <SettingField label="Compact mode" description="Reduce the space between note cards.">
         <Toggle label="Compact mode" enabled={appearance.compactMode} onChange={appearance.setCompactMode} />
       </SettingField>

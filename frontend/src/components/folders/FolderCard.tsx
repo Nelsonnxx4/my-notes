@@ -71,7 +71,7 @@ const FolderCard: React.FC<FolderCardProps> = ({
 }) => {
   return (
     <div
-      className="group flex min-h-32 min-w-0 flex-col justify-between gap-3 rounded-[var(--app-radius-card)] border border-[var(--app-border)] bg-[var(--app-surface)] p-4 md:min-w-48"
+      className="group flex min-h-24 min-[420px]:min-h-28 lg:min-h-32 min-w-0 flex-col justify-between gap-3 rounded-[var(--app-radius-card)] bg-[var(--app-surface)] p-3 lg:border lg:border-[var(--app-border)] lg:p-4 md:min-w-48"
       data-folder-tone={colorScheme.bg}
     >
       <BookStack size={40} rotate={-5} />

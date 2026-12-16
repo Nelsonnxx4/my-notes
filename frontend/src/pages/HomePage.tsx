@@ -72,7 +72,7 @@ const HomePage: React.FC = () => {
     .trim();
 
   return (
-    <main className="min-h-svh px-4 pb-28 pt-19 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
+    <main className="mobile-workspace-page @container min-h-svh px-3 pb-28 pt-18 min-[375px]:px-4 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
       <div className="mb-5 sm:mb-8">
         <p className="mb-1 text-sm text-[var(--app-muted)]">
           {now.toLocaleDateString("en-US", {
@@ -81,32 +81,32 @@ const HomePage: React.FC = () => {
             day: "numeric",
           })}
         </p>
-        <h1 className="text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.12] font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">
+        <h1 className="text-[clamp(1.4rem,7cqi,2.5rem)] leading-[1.12] font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">
           {greeting}, {displayName}
         </h1>
       </div>
 
-      <nav aria-label="Quick capture" className="mb-5 grid grid-cols-2 gap-2 sm:hidden">
-        <Link to="/create" className="flex min-h-14 items-center gap-2 rounded-xl bg-[var(--app-focus)] px-3 text-sm font-semibold text-[var(--app-surface)]"><PenLine size={19} />Write a note</Link>
-        <Link to="/sketch" className="flex min-h-14 items-center gap-2 rounded-xl bg-[var(--app-focus-soft)] px-3 text-sm font-semibold text-[var(--app-focus)]"><Pencil size={19} />Sketch</Link>
+      <nav aria-label="Quick capture" className="mb-5 grid grid-cols-[1.2fr_1fr] gap-2 sm:hidden">
+        <Link to="/create" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--app-focus)] px-1.5 text-sm font-semibold text-[var(--app-surface)]"><PenLine className="size-4 shrink-0" />Write a note</Link>
+        <Link to="/sketch" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--app-focus-soft)] px-1.5 text-sm font-semibold text-[var(--app-focus)]"><Pencil className="size-4 shrink-0" />Sketch</Link>
       </nav>
       {user && <DraftList key={user.id} userId={user.id} />}
-      {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="relative isolate mb-6 overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10">
-        <div aria-hidden="true" className="pointer-events-none absolute top-0 right-0 -z-10 h-15 w-24 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:inset-y-0 sm:h-auto sm:w-1/3 sm:rounded-none">
+      {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="mb-6 grid grid-cols-[minmax(0,1fr)_clamp(3.25rem,17cqi,5rem)] overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10 sm:grid-cols-[2fr_1fr]">
+        <div aria-hidden="true" className="pointer-events-none relative col-start-2 row-start-1 h-14 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:row-span-2 sm:h-auto sm:rounded-none">
           <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-3/4" rotate={-8} />
           <YellowPencil className="absolute right-1 bottom-1 size-6 sm:size-14" rotate={15} />
         </div>
-        <div className="w-full p-[clamp(1.25rem,3vw,2.5rem)] sm:w-2/3">
+        <div className="col-start-1 row-start-1 min-w-0 pt-4 pr-2 pl-4 sm:px-[clamp(1.5rem,3cqi,2.5rem)] sm:pt-6">
           {latestNote && <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-200 uppercase"><PenLine size={15} />Continue writing</p>}
-          <h2 className="mb-4 line-clamp-2 text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.05] font-medium tracking-tight wrap-anywhere sm:my-4">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
-          {notePreview && <p className="mb-6 truncate text-zinc-300">{notePreview}</p>}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h2 className="line-clamp-2 text-[clamp(1.35rem,7cqi,3.6rem)] leading-[1.1] font-medium tracking-tight wrap-anywhere sm:my-2">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
+          {notePreview && <p className="mt-2 truncate text-sm text-zinc-300">{notePreview}</p>}
+        </div>
+          <div className="col-span-full row-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 p-4 sm:col-span-1 sm:px-[clamp(1.5rem,3cqi,2.5rem)] sm:pb-6">
             <button className={primaryButton + " inline-flex min-h-11 items-center gap-3 px-5 text-sm"} onClick={() => navigate(latestNote ? `/notes/${latestNote.id}` : "/create")}>
               {latestNote ? "Resume note" : "Create a note"} <ArrowRight size={16} />
             </button>
             {!latestNote && <Link to="/folders" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
           </div>
-        </div>
       </section>}
 
       <div className="mb-4 flex items-center gap-5">
@@ -145,7 +145,7 @@ const HomePage: React.FC = () => {
       <div className="mt-10">
         <SectionHeader label="Recent folders" to="/folders" />
         <section
-          className={`mb-10 grid grid-cols-2 sm:flex sm:flex-wrap ${compactMode ? "gap-1.5" : "gap-3"}`}
+          className={`mb-10 grid grid-cols-1 @[19rem]:grid-cols-2 sm:flex sm:flex-wrap ${compactMode ? "gap-1.5" : "gap-3"}`}
         >
           {loadingFolders ? <LoadingSkeleton label="Loading recent folders" shape="folders" className="col-span-full w-full" /> : recentFolders.length === 0 ? (
             <Link to="/folders" className="col-span-full flex items-center gap-4 rounded-xl border border-dashed border-[var(--app-control)] px-4 py-3 hover:bg-[var(--app-raised)]">

@@ -3,7 +3,7 @@ const SettingField: React.FC<{
   description?: string;
   children: React.ReactNode;
 }> = ({ label, description, children }) => (
-  <div className="flex items-center justify-between py-3.5 border-b border-[var(--app-rule)] last:border-0">
+  <div className="flex items-center justify-between py-2 lg:py-3.5 border-b border-[var(--app-rule)] last:border-0">
     <div className="flex flex-col">
       <span className="text-sm font-medium text-[var(--app-text)]">{label}</span>
       {description && (

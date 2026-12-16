@@ -30,9 +30,14 @@ for (const route of ["login", "signup"]) {
     expect((await emailField.boundingBox())!.y).toBeLessThan((await google.boundingBox())!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await testInfo.attach(route, { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
-    for (const viewport of [{ width: 1366, height: 600 }, { width: 320, height: 568 }, { width: 640, height: 360 }]) {
+    for (const viewport of [{ width: 1366, height: 600 }, { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 640, height: 360 }]) {
       await page.setViewportSize(viewport);
       await page.evaluate(() => document.fonts.ready);
+      const next = await page.getByRole("button", { name: "Next" }).boundingBox();
+      await expect.poll(async () => {
+        const bounds = await google.boundingBox();
+        return bounds && Math.max(Math.abs(bounds.x - next!.x), Math.abs(bounds.width - next!.width));
+      }).toBeLessThanOrEqual(1);
       expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
       expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"'))).toBe(true);
     }

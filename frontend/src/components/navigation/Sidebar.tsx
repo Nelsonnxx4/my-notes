@@ -11,6 +11,7 @@ import {
 import { NavLink } from "react-router-dom";
 
 import AccountMenu from "./AccountMenu";
+import { Trash2 } from "lucide-react";
 import { creativeRoutes } from "./creativeRoutes";
 import { openCommandPalette } from "@/lib/appEvents";
 import BrandMark from "@/components/BrandMark";
@@ -19,6 +20,7 @@ const primaryNavigation = [
   { icon: HomeIcon, label: "Home", path: "/home" },
   { icon: PenIcon, label: "All notes", path: "/notes" },
   ...creativeRoutes,
+  { path: "/trash", label: "Trash", icon: Trash2 },
   { icon: BookmarkIcon, label: "Favourites", path: "/favorites" },
   { icon: ArchiveIcon, label: "Archive", path: "/archive" },
   { icon: FolderIcon, label: "Folders", path: "/folders" },

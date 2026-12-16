@@ -4,7 +4,10 @@ import { Archive, Ellipsis, Folder, Home, PenSquare, Plus, Star, Tag, X } from "
 import { NavLink, useLocation } from "react-router-dom";
 
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { useAppearance } from "@/contexts/AppearanceContext";
+import { Trash2 } from "lucide-react";
 import { creativeRoutes } from "./creativeRoutes";
+import AccountMenu from "./AccountMenu";
 
 const links = [
   { path: "/home", icon: Home, label: "Home" },
@@ -16,16 +19,19 @@ const links = [
 const moreLinks = [
   { path: "/folders", icon: Folder, label: "Folders" },
   ...creativeRoutes,
+  { path: "/trash", label: "Trash", icon: Trash2 },
   { path: "/tags", icon: Tag, label: "Tags" },
   { path: "/archive", icon: Archive, label: "Archive" },
 ];
 
 const navItem = "grid min-w-0 flex-1 place-items-center rounded-xl";
-const navColor = (active: boolean) => active
-  ? "bg-[var(--app-focus-soft)] text-[var(--app-focus)]"
+const navColor = (active: boolean, side: boolean) => active
+  ? (side ? "rail-selected" : "bg-[var(--app-focus-soft)]") + " text-[var(--app-focus)]"
   : "text-[var(--app-muted)]";
 
-const BottomNavbar = () => {
+const MobileNavbar = () => {
+  const { mobileNavPosition } = useAppearance();
+  const side = mobileNavPosition === "side";
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
@@ -44,22 +50,25 @@ const BottomNavbar = () => {
   return (
     <>
       <nav
+        data-mobile-navigation={mobileNavPosition}
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--app-border)] bg-[var(--app-surface)] pb-[env(safe-area-inset-bottom)] pl-[max(.5rem,env(safe-area-inset-left))] pr-[max(.5rem,env(safe-area-inset-right))] min-[1101px]:hidden"
+        className={"border-[var(--app-border)] bg-[var(--app-surface)] pb-[env(safe-area-inset-bottom)] min-[1101px]:hidden " + (side
+          ? "sticky top-0 z-40 flex h-dvh shrink-0 self-start flex-col border-r pl-[env(safe-area-inset-left)] pt-[calc(3.5rem+env(safe-area-inset-top))]"
+          : "fixed inset-x-0 bottom-0 z-50 border-t pl-[max(.5rem,env(safe-area-inset-left))] pr-[max(.5rem,env(safe-area-inset-right))]")}
       >
-        <div className="mx-auto flex h-16 max-w-xl items-stretch justify-between gap-1 py-1.5">
+        <div className={side ? "flex min-h-0 w-14 flex-col gap-2 overflow-y-auto p-1.5 [&>*]:min-h-11" : "mx-auto flex h-16 max-w-xl items-stretch justify-between gap-1 py-1.5"}>
           {links.map(({ path, icon: Icon, label, accent }) => (
             <NavLink
               key={path}
               aria-label={label}
-              className={({ isActive }) => navItem + " " + navColor(isActive)}
+              className={({ isActive }) => navItem + " " + navColor(isActive, side)}
               to={path}
             >
               <span className={accent
                 ? primaryButton + " rounded-lg! grid h-7 w-9 place-items-center"
                 : "grid h-7 w-9 place-items-center"}
               >
-                <Icon aria-hidden="true" size={20} strokeWidth={1.7} />
+                <Icon aria-hidden="true" size={20} strokeWidth={side ? 1.5 : 1.7} />
               </span>
             </NavLink>
           ))}
@@ -67,15 +76,16 @@ const BottomNavbar = () => {
             aria-label="More"
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
-            className={navItem + " " + navColor(isMoreActive)}
+            className={navItem + " " + navColor(isMoreActive || moreOpen, side)}
             type="button"
             onClick={() => setMoreOpen(true)}
           >
             <span className="grid h-7 w-9 place-items-center">
-              <Ellipsis aria-hidden="true" size={19} strokeWidth={1.7} />
+              <Ellipsis aria-hidden="true" size={19} strokeWidth={side ? 1.5 : 1.7} />
             </span>
           </button>
         </div>
+        {side && <div className="mt-auto shrink-0 p-1.5"><AccountMenu compact rail /></div>}
       </nav>
       <WorkspaceDialog
         className="top-auto! bottom-[max(.75rem,env(safe-area-inset-bottom))]! max-h-[calc(100dvh-max(.75rem,env(safe-area-inset-bottom))-max(.75rem,env(safe-area-inset-top)))]! max-w-[30rem] overscroll-contain"
@@ -117,4 +127,4 @@ const BottomNavbar = () => {
   );
 };
 
-export default BottomNavbar;
+export default MobileNavbar;

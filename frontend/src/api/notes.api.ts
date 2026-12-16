@@ -45,6 +45,15 @@ export const updateNote = async (
 
 export const deleteNote = async (id: string): Promise<{ message: string }> => {
   const { data } = await api.delete(`/notes/${id}`);
-
+  window.dispatchEvent(new CustomEvent("notlify:trashed", { detail: id }));
   return data;
 };
+
+export interface TrashEntry { id: string; title: string; deletedAt: string }
+export interface VersionEntry { id: string; title: string; createdAt: string }
+export const getTrash = async () => (await api.get<TrashEntry[]>("/notes/trash")).data;
+export const restoreNote = async (id: string) => { await api.post(`/notes/${id}/restore`); };
+export const getVersions = async (id: string, before?: string) =>
+  (await api.get<VersionEntry[]>(`/notes/${id}/versions`, { params: { before } })).data;
+export const getVersion = async (id: string, version: string) =>
+  (await api.get<{ title: string; content: string | null }>(`/notes/${id}/versions/${version}`)).data;

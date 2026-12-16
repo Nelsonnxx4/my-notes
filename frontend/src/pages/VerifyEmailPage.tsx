@@ -129,7 +129,7 @@ const VerifyEmailPage = () => {
           <div className="grid grid-cols-6 gap-[clamp(.25rem,1.5vw,.625rem)]" aria-hidden="true">
             {Array.from({ length: CODE_LENGTH }, (_, index) => (
               <span
-                className="grid min-h-[clamp(3.25rem,11vw,4.5rem)] place-items-center rounded-xl border border-[var(--app-control)] bg-[var(--app-surface)] text-[clamp(1.4rem,5vw,2rem)] font-bold tabular-nums data-[filled=true]:bg-[var(--app-raised)] group-focus-within:data-[active=true]:outline-2 group-focus-within:data-[active=true]:outline-[var(--app-focus)] group-focus-within:data-[active=true]:empty:after:h-[1.25em] group-focus-within:data-[active=true]:empty:after:w-px group-focus-within:data-[active=true]:empty:after:bg-current"
+                className="grid min-h-[clamp(2.75rem,11vw,4.5rem)] place-items-center rounded-xl border border-[var(--app-control)] bg-[var(--app-surface)] text-[clamp(1.4rem,5vw,2rem)] font-bold tabular-nums data-[filled=true]:bg-[var(--app-raised)] group-focus-within:data-[active=true]:outline-2 group-focus-within:data-[active=true]:outline-[var(--app-focus)] group-focus-within:data-[active=true]:empty:after:h-[1.25em] group-focus-within:data-[active=true]:empty:after:w-px group-focus-within:data-[active=true]:empty:after:bg-current"
                 key={index}
                 data-active={index === Math.min(caret, CODE_LENGTH - 1)}
                 data-filled={Boolean(code[index])}

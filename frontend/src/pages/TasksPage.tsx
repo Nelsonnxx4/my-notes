@@ -68,12 +68,12 @@ const TasksPage = () => {
     },
   });
 
-  if (isLoading) return <main className="mx-auto max-w-7xl px-4 pt-20 md:px-7"><h1 className="mb-5 text-4xl font-medium tracking-tight">Tasks</h1><LoadingSkeleton shape="rows" label="Loading task lists" /></main>;
+  if (isLoading) return <main className="mobile-workspace-page mx-auto max-w-7xl px-4 pt-20 md:px-7"><h1 className="mb-5 mobile-page-title text-4xl font-medium tracking-tight">Tasks</h1><LoadingSkeleton shape="rows" label="Loading task lists" /></main>;
 
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-20 pb-28 md:px-7">
-      <h1 className="mb-5 text-4xl font-medium tracking-tight">Tasks</h1>
-      <div className="grid overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] lg:grid-cols-[15rem_1fr]">
+    <main className="mobile-workspace-page mx-auto max-w-7xl px-4 pt-20 pb-28 md:px-7">
+      <h1 className="mb-5 mobile-page-title text-4xl font-medium tracking-tight">Tasks</h1>
+      <div className="grid overflow-hidden rounded-xl lg:rounded-2xl lg:border lg:border-[var(--app-border)] bg-[var(--app-surface)] lg:grid-cols-[15rem_1fr]">
         <aside className="space-y-2 bg-[var(--app-raised)] p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
             <ListTodo size={17} />
@@ -104,7 +104,7 @@ const TasksPage = () => {
             </p>
           )}
         </aside>
-        <section className="min-h-96 min-w-0 p-5 sm:p-8">
+        <section className="min-w-0 p-3.5 min-[420px]:p-5 lg:min-h-96 lg:p-8">
           <div className="flex items-start justify-between gap-3">
             <SpiralNotebook size={42} />
             {active && (
@@ -116,7 +116,7 @@ const TasksPage = () => {
               </Link>
             )}
           </div>
-          <h2 className="mt-4 text-3xl font-medium tracking-tight">
+          <h2 className="mt-3 wrap-anywhere text-[clamp(1.125rem,4.8vw,1.875rem)] font-medium tracking-tight">
             {active?.note.title ?? "Things to do"}
           </h2>
           <p className="mt-1 mb-5 text-sm text-[var(--app-muted)]">

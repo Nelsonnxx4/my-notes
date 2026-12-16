@@ -70,13 +70,107 @@ select {
   background-repeat: no-repeat;
 }
 select:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
+.note-editing-done { display: none; }
+
+html:has(.settings-dialog:modal) {
+  overflow: hidden;
+}
+
+.settings-category {
+  background-color: transparent;
+  isolation: isolate;
+  position: relative;
+}
+
+.rail-selected,
+.settings-category[data-category="Preferences"] {
+  --category-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M8 21C14 7 27 2 43 5C57 8 64 1 81 2C100 3 117 12 116 25C115 37 106 36 103 45C99 57 84 60 67 55C49 49 42 59 24 55C6 52 0 38 8 21Z'/%3E%3C/svg%3E");
+}
+
+.settings-category[data-category="Account"] {
+  --category-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M4 38C3 25 19 23 25 14C32 2 42 0 55 6C68 14 76 5 91 5C108 4 119 15 116 29C113 43 96 53 78 55C63 57 55 50 41 54C21 61 6 55 4 38Z'/%3E%3C/svg%3E");
+}
+
+.settings-category[data-category="Sync"] {
+  --category-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M4 25C2 14 14 4 29 5C44 5 47 15 61 12C75 10 77 1 92 3C107 4 120 18 116 31C113 40 101 39 95 47C87 58 70 60 56 53C43 46 37 55 25 52C11 50 7 37 4 25Z'/%3E%3C/svg%3E");
+}
+
+.settings-category[data-category="Data"] {
+  --category-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' preserveAspectRatio='none'%3E%3Cpath d='M6 16C12 3 30 2 44 6C60 11 74 2 91 7C108 12 103 20 113 29C124 42 110 54 95 54C79 54 73 48 61 52C48 58 31 61 20 51C11 44 17 36 10 30C4 25 3 21 6 16Z'/%3E%3C/svg%3E");
+}
+
+.rail-selected {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.rail-selected[aria-current] > span {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.rail-selected::before,
+.settings-category::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: -1;
+  pointer-events: none;
+  mask: var(--category-shape) center / 100% 100% no-repeat;
+}
+
+.rail-selected::before,
+.settings-category[aria-current]::before {
+  background: var(--app-focus-soft);
+}
+
+@media (hover: hover) {
+  .settings-category:hover::before {
+    background: light-dark(
+      color-mix(in srgb, var(--app-focus-soft) 55%, white),
+      color-mix(in srgb, var(--app-focus-soft) 92%, white)
+    );
+  }
+  .settings-category:hover:not([aria-current])::before {
+    opacity: .55;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --mobile-gutter: clamp(.625rem, 3.25vw, 1.375rem);
+    --mobile-title-size: clamp(1.25rem, 5.4vw, 1.875rem);
+  }
+  .mobile-workspace-page {
+    padding-inline: var(--mobile-gutter);
+    padding-top: calc(3.5rem + var(--mobile-gutter));
+    padding-bottom: calc(var(--note-nav-space, 4rem) + var(--mobile-gutter));
+  }
+  .mobile-page-title {
+    font-size: var(--mobile-title-size);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  body:has([data-mobile-navigation="side"]) {
+    --note-nav-space: 0rem;
+  }
+  body:has([data-note-title]:focus, [data-note-editor]:focus, [data-note-toolbar]:focus-within) {
+    --note-nav-space: 0rem;
+    & [data-mobile-navigation] { display: none; }
+    & .note-editing-done { display: inline-block; }
+  }
+}
 .note-misspelling {
   text-decoration: underline wavy var(--app-negative);
   text-underline-offset: .18em;
 }
 .note-font-select {
-  appearance: none;
-  width: 8.5rem;
+  width: 7.25rem;
+  border: 0;
+  background-color: transparent;
   padding-block: 0;
   line-height: normal;
 }
@@ -96,6 +190,33 @@ select option { color: var(--app-text); background-color: var(--app-surface); }
   select option { min-height: 2.25rem; padding: .4rem .65rem; border-radius: .4rem; }
   select option:is(:hover, :focus-visible) { background: var(--app-raised); }
   select option:checked { background: var(--app-focus-soft); }
+  .note-font-select::picker(select) {
+    min-width: 10rem;
+    padding: .375rem;
+    box-shadow: 0 .4rem 1.25rem #0003;
+  }
+  .note-font-select option {
+    gap: .5rem;
+    padding-inline: .625rem;
+  }
+  .note-font-select option:checked { color: var(--app-focus); }
+  .note-font-select option::checkmark { order: 1; margin-left: auto; }
+}
+
+@media (max-width: 1100px) {
+  :root { --mobile-control-height: clamp(2.0625rem, 9vw, 2.75rem); }
+  :is(button, a, label, select).min-h-11:not(.size-11),
+  [data-note-toolbar] .note-font-select {
+    min-height: var(--mobile-control-height);
+  }
+  :is(button, label, div).h-11.border,
+  [data-note-toolbar] .note-font-select {
+    height: var(--mobile-control-height);
+  }
+  :is(button, a).min-h-11.border,
+  button.h-11.border {
+    padding-inline: clamp(.5rem, 2.3vw, .875rem);
+  }
 }
 
 /* Shared feedback for mouse users, including icon-only and unfilled controls. */

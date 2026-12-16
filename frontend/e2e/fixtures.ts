@@ -8,8 +8,9 @@ const code = "123456";
 export const googleScriptUrl = "https://accounts.google.com/gsi/client";
 const googleScript = `window.google = { accounts: { id: {
   initialize({ callback }) { this.callback = callback; },
-  renderButton(container) {
+  renderButton(container, options) {
     const button = document.createElement("button");
+    button.style.width = options.width + "px";
     button.textContent = "Continue with Google";
     button.onclick = () => this.callback({ credential: "browser-test-credential" });
     container.replaceChildren(button);
@@ -36,6 +37,8 @@ type ApiReply = { status: number; json: unknown };
 
 class TestApi {
   notes: Note[] = [];
+  trashed: Note[] = [];
+  versions = new Map<string, (Note & { versionId: string })[]>();
   tags: Tag[] = [];
   codeRequests: string[] = [];
   verifyRequests: { email: string; code: string }[] = [];
@@ -131,6 +134,23 @@ class TestApi {
       await route.fulfill({ json: this.notes.filter((note) => note.isArchived) });
       return;
     }
+    if (path === "/api/notes/trash") {
+      await route.fulfill({ json: this.trashed.map(n => ({ ...n, deletedAt: n.updatedAt })) });
+      return;
+    }
+    const recovery = /^\/api\/notes\/([^/]+)\/(restore|versions)(?:\/([^/]+))?$/.exec(path);
+    if (recovery) {
+      const [, id, action, version] = recovery;
+      if (action === "restore") {
+        const found = this.trashed.find(n => n.id === id);
+        if (found) { this.notes.push(found); this.trashed = this.trashed.filter(n => n !== found); }
+        await route.fulfill({ status: found ? 204 : 404 });
+      } else {
+        const entries = this.versions.get(id) ?? [];
+        await route.fulfill({ json: version ? entries.find(n => n.versionId === version) : entries.map(n => ({ ...n, id: n.versionId })) });
+      }
+      return;
+    }
     if (path === "/api/notes") {
       if (method === "GET") {
         const search = new URL(request.url()).searchParams.get("q")?.toLowerCase() ?? "";
@@ -162,6 +182,14 @@ class TestApi {
         const gate = this.patchGate;
         this.patchGate = undefined;
         await gate;
+        if (changes.expected_updated_at && changes.expected_updated_at !== note.updatedAt) {
+          await route.fulfill({ status: 409, json: { message: "Note changed" } });
+          return;
+        }
+        const versions = this.versions.get(note.id) ?? [];
+        versions.unshift({ ...note, versionId: String(versions.length + 1) });
+        this.versions.set(note.id, versions);
+        note.updatedAt = new Date(Math.max(Date.now(), Date.parse(note.updatedAt) + 1)).toISOString();
         note.title = changes.title ?? note.title;
         note.content = changes.content ?? note.content;
         if (changes.tag_ids) note.tags = this.tags.filter(tag => changes.tag_ids!.includes(tag.id));
@@ -172,6 +200,7 @@ class TestApi {
         return;
       }
       if (method === "DELETE") {
+        this.trashed.push(note);
         this.notes = this.notes.filter((candidate) => candidate.id !== note.id);
         await route.fulfill({ json: { message: "Note deleted" } });
         return;

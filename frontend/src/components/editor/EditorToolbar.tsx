@@ -1,6 +1,6 @@
 import { noteFonts, type NoteFont } from "@/lib/noteDocument";
 import type { Editor } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Bold,
@@ -69,11 +69,6 @@ const tools: Tool[] = [
 
 const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChange }) => {
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    const show = () => setExpanded(true);
-    editor?.on("focus", show);
-    return () => { editor?.off("focus", show); };
-  }, [editor]);
   if (!editor) return null;
 
   const setLink = () => {
@@ -95,18 +90,24 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
 
   return (
     <div
+      data-note-toolbar
       aria-label="Formatting controls"
-      className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 order-last flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 shadow-sm sm:top-[calc(3.5rem+env(safe-area-inset-top))] sm:bottom-auto sm:order-none sm:mb-2"
+      className="sticky bottom-[calc(var(--note-nav-space,4rem)+env(safe-area-inset-bottom))] z-30 order-last flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-1 py-px sm:top-[calc(3.5rem+env(safe-area-inset-top))] sm:bottom-auto sm:order-none sm:mb-2"
       role="toolbar"
     >
-      <button type="button" aria-expanded={expanded} className="min-h-11 flex-1 rounded-lg px-3 text-left text-sm font-semibold text-[var(--app-focus)] sm:hidden" onClick={() => {
-        if (expanded) editor.commands.blur();
+      <button type="button" aria-expanded={expanded} onMouseDown={event => event.preventDefault()} className="min-h-11 flex-1 rounded-lg px-3 text-left text-sm font-semibold text-[var(--app-focus)] sm:hidden" onClick={() => {
         setExpanded(!expanded);
-      }}>{expanded ? "Done formatting" : "Format"}</button>
+      }}>Format</button>
+      <button type="button" className="note-editing-done min-h-11 px-3 text-sm font-semibold text-[var(--app-focus)]"
+        onMouseDown={event => event.preventDefault()}
+        onClick={() => {
+          setExpanded(false);
+          document.getElementById("workspace-content")?.focus({ preventScroll: true });
+        }}>Done</button>
       <select aria-label="Note font" value={font} onChange={event => onFontChange(event.target.value as NoteFont)} className="note-font-select h-9 shrink-0 text-sm pointer-coarse:h-11 pointer-coarse:text-base">
-        {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key}>{option.label}</option>)}
+        {Object.entries(noteFonts).map(([key, option]) => <option key={key} value={key} className={option.className}>{option.label}</option>)}
       </select>
-      <div className={`sm:contents ${expanded ? "flex w-full gap-1 overflow-x-auto" : "hidden"}`}>
+      <div className={`sm:contents ${expanded ? "flex w-full flex-wrap items-center gap-1" : "hidden"}`}>
       {tools.map(({ label, icon: Icon, active, execute }) => {
         const isActive = active(editor);
 

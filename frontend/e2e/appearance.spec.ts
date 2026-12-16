@@ -1,5 +1,34 @@
 import { expect, sampleNote, test } from "./fixtures";
 
+test("moves mobile navigation to the left and remembers its position", async ({ page, api }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await api.signIn(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("radio", { name: "Bottom" })).toBeChecked();
+  await page.getByRole("radio", { name: "Left side" }).check();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await page.reload();
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(nav).toBeVisible();
+  const rail = (await nav.boundingBox())!;
+  expect(rail.x).toBe(0);
+  expect(rail.height).toBeGreaterThan(rail.width);
+  expect((await page.locator("#workspace-content").boundingBox())!.x).toBeGreaterThanOrEqual(rail.width);
+  await nav.getByRole("button", { name: "More" }).click();
+  await page.getByRole("link", { name: "Folders", exact: true }).click();
+  await expect(page).toHaveURL(/\/folders$/);
+  await page.setViewportSize({ width: 1200, height: 844 });
+  await expect(nav).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Bottom" }).check();
+  await page.getByRole("button", { name: "Close settings" }).click();
+  await expect(nav).toBeVisible();
+  const bar = (await nav.boundingBox())!;
+  expect(bar.width).toBe(390);
+  expect(bar.y + bar.height).toBeCloseTo(844);
+});
+
 test("finds settings and applies a theme in the settings window", async ({ page, api }, testInfo) => {
   await api.signIn(page);
   await page.goto("/settings");

@@ -7,7 +7,7 @@ const folderSelect = (userId: string) => ({
 	userId: true,
 	createdAt: true,
 	updatedAt: true,
-	_count: { select: { notes: { where: { userId } } } },
+	_count: { select: { notes: { where: { userId, deletedAt: null } } } },
 }) as const;
 
 const formatFolder = (folder: {
@@ -37,7 +37,7 @@ export const getFolderById = async (folderId: string, userId: string) => {
 		select: {
 			...folderSelect(userId),
 			notes: {
-				where: { userId, isArchived: false },
+				where: { userId, isArchived: false, deletedAt: null },
 				select: {
 					id: true,
 					title: true,
@@ -118,7 +118,7 @@ export const moveNoteToFolder = async (
 	folderId: string | null,
 	userId: string,
 ) => {
-	const note = await prisma.notes.findFirst({ where: { id: noteId, userId } });
+	const note = await prisma.notes.findFirst({ where: { id: noteId, userId, deletedAt: null } });
 	if (!note) return null;
 
 	if (folderId) {
@@ -129,7 +129,7 @@ export const moveNoteToFolder = async (
 	}
 
 	return prisma.notes.update({
-		where: { id: noteId, userId },
+		where: { id: noteId, userId, deletedAt: null },
 		data: { folderId },
 		select: { id: true, folderId: true, title: true, updatedAt: true },
 	});

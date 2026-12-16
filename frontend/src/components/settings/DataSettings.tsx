@@ -131,7 +131,7 @@ const DataSettings = () => {
           Danger zone
         </h3>
         <p className="text-xs text-[var(--app-muted)] mb-3">
-          These actions are permanent and cannot be undone.
+          Recover deleted notes from Trash.
         </p>
 
         {!showConfirm ? (
@@ -147,8 +147,8 @@ const DataSettings = () => {
         ) : (
           <div className="p-4 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] space-y-3">
             <p className="text-sm text-[var(--app-negative)] font-medium">
-              Are you sure? This will permanently delete all {notes.length}{" "}
-              notes.
+              Are you sure? This will move all {notes.length}{" "}
+              notes to Trash.
             </p>
             <div className="flex gap-2">
               <button

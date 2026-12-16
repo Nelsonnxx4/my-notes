@@ -1,7 +1,7 @@
 import { OpenBook, SpiralNotebook } from "trazo-stickers";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { noteFonts, writeNoteDocument, type NoteFont } from "@/lib/noteDocument";
-import { primaryButton, secondaryButton } from "@/styles/buttons";
+import { editorMetadataAction, primaryButton, secondaryButton } from "@/styles/buttons";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { TemplatePicker } from "@/components/TemplatePicker";
@@ -20,7 +20,7 @@ import LeaveDraftDialog, { useDraftNavigation, useEditorDraft } from "@/componen
 import type { NoteDraft } from "@/lib/editorDrafts";
 
 const pickerSurface = "w-56 max-w-[calc(100vw-2rem)] items-stretch border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-[var(--app-text)]";
-const pickerTrigger = secondaryButton + " flex min-h-11 max-w-full items-center gap-2 px-3 py-1.5 text-sm";
+const starterButton = secondaryButton + " inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-2 py-1 hover:bg-[var(--app-focus-soft)] @max-[24rem]:flex-col @max-[24rem]:gap-0.5 @max-[24rem]:text-xs";
 const pickerOption = "flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--app-radius-control)] px-3 text-left text-sm hover:bg-[var(--app-raised)]";
 const pickerInput = "min-h-11 min-w-0 flex-1 rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-ground)] px-2 text-sm";
 const pickerAdd = primaryButton + " rounded-lg! grid size-11 shrink-0 place-items-center";
@@ -102,7 +102,7 @@ const CreateNotesPage: React.FC = () => {
   const selectedFolder = folders.find((folder) => folder.id === selectedFolderId);
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-4xl flex-col px-4 pb-[4.25rem] pt-16 sm:px-6 min-[1101px]:pb-4" onKeyDownCapture={event => {
+    <main className="@container mx-auto flex min-h-svh max-w-4xl flex-col px-3 pb-[calc(var(--note-nav-space,4rem)+.25rem)] pt-16 min-[375px]:px-4 sm:px-6 min-[1101px]:pb-4" onKeyDownCapture={event => {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
         && !event.repeat && !event.nativeEvent.isComposing && !document.querySelector("dialog[open], [role=dialog][aria-modal=true]")) {
         event.preventDefault();
@@ -110,18 +110,18 @@ const CreateNotesPage: React.FC = () => {
         handleSubmit();
       }
     }}>
-      <header className="mb-2 flex items-center justify-between gap-3">
+      <header className="mb-2 flex items-center justify-between gap-2">
         <button
           aria-label="Go back"
-          className={secondaryButton + " grid size-11 shrink-0 place-items-center"}
+          className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[var(--app-raised)]"
           type="button"
           onClick={() => navigate(-1)}
         >
           <ArrowLeft aria-hidden="true" size={19} />
         </button>
-        <h1 className="flex-1 text-lg font-semibold text-[var(--app-text)]">New note</h1>
+        <h1 className="flex-1 text-[clamp(1rem,5cqi,1.125rem)] font-semibold text-[var(--app-text)]">New note</h1>
         <button
-          className={primaryButton + " flex min-h-11 items-center gap-2 px-5 text-sm"}
+          className={primaryButton + " relative flex h-[2.0625rem] items-center gap-2 px-3 text-sm after:absolute after:inset-x-0 after:inset-y-[-.34375rem] sm:px-5"}
           disabled={isPending || !title.trim()}
           type="button"
           onClick={handleSubmit}
@@ -146,7 +146,7 @@ const CreateNotesPage: React.FC = () => {
             onOpenChange={(open) => changePicker("folder", open)}
           >
             <PopoverTrigger>
-              <button className={pickerTrigger} type="button">
+              <button className={editorMetadataAction} type="button">
                 <FolderOpen aria-hidden="true" className="shrink-0" size={16} />
                 <span className="truncate">{selectedFolder?.name ?? "Add to folder"}</span>
               </button>
@@ -208,11 +208,11 @@ const CreateNotesPage: React.FC = () => {
         </div>
 
         {editor && editor.isEmpty && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)] max-[360px]:flex-nowrap max-[360px]:overflow-x-auto max-[360px]:p-1 max-[360px]:[&>button]:shrink-0">
-            <span className="max-sm:sr-only">Start with</span>
-            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-2 px-3 hover:bg-[var(--app-focus-soft)]"} onClick={() => setSelecting(true)}><SpiralNotebook size={20}/>Select template</button>
-            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={20} />Checklist</button>
-            <button type="button" className={secondaryButton + " inline-flex min-h-11 items-center gap-1.5 px-3 py-1 hover:bg-[var(--app-focus-soft)]"} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={20} />Journal entry</button>
+          <div className="grid grid-cols-3 gap-1.5 text-sm text-[var(--app-muted)] @[30rem]:flex @[30rem]:flex-wrap @[30rem]:items-center">
+            <span className="sr-only @[30rem]:not-sr-only">Start with</span>
+            <button type="button" className={starterButton} onClick={() => setSelecting(true)}><SpiralNotebook size={18}/><span><span className="@max-[24rem]:sr-only">Select </span>template</span></button>
+            <button type="button" className={starterButton} onClick={() => editor.chain().focus().toggleTaskList().run()}><SpiralNotebook size={18} />Checklist</button>
+            <button type="button" className={starterButton} onClick={() => editor.chain().focus().insertContent([{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: new Date().toLocaleDateString(undefined, { dateStyle: "long" }) }] }, { type: "paragraph" }]).run()}><OpenBook size={18} /><span>Journal<span className="@max-[24rem]:sr-only"> entry</span></span></button>
           </div>
         )}
         <EditorToolbar editor={editor} font={font} onFontChange={setFont} />
@@ -222,11 +222,12 @@ const CreateNotesPage: React.FC = () => {
           setSelecting(false);
         }}/>}
         <div className={"relative flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&_.tiptap]:flex-1 " + noteFonts[font].className}>
-          {editor?.isEmpty && !title && <OpenBook aria-hidden="true" className="pointer-events-none absolute right-3 bottom-0 size-14 opacity-75 sm:size-20" rotate={-8} />}
+          {editor?.isEmpty && !title && <OpenBook aria-hidden="true" className="pointer-events-none absolute right-1 bottom-0 size-9 opacity-75 sm:size-20" rotate={-8} />}
           <textarea
+            data-note-title
             spellCheck={spellCheck}
             aria-label="Note title"
-            className="field-sizing-content w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-3xl font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)] sm:text-4xl"
+            className="field-sizing-content w-full resize-none rounded-[var(--app-radius-control)] bg-transparent text-[clamp(1.4rem,7cqi,2.25rem)] font-semibold leading-tight tracking-[-0.025em] text-[var(--app-text)] caret-[var(--app-focus)] focus-visible:outline-none! placeholder:text-[var(--app-muted)]"
             maxLength={255}
             placeholder="Untitled note"
             rows={1}

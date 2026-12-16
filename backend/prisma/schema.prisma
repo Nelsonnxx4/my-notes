@@ -27,6 +27,8 @@ model Notes {
   id         String   @id @default(cuid())
   title      String
   content    String?
+  deletedAt  DateTime? @map("deleted_at")
+  versions   NoteVersion[]
   isPinned   Boolean  @default(false) @map("is_pinned")
   isArchived Boolean  @default(false) @map("is_archived")
   isFavorite Boolean  @default(false) @map("is_favorite")
@@ -41,6 +43,18 @@ model Notes {
 
   @@index([userId])
   @@map("notes")
+}
+
+model NoteVersion {
+  id        String   @id @default(cuid())
+  noteId    String   @map("note_id")
+  title     String
+  content   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  note      Notes    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, createdAt])
+  @@map("note_versions")
 }
 
 model Tags {

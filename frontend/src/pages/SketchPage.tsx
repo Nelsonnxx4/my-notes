@@ -136,7 +136,7 @@ const SketchPage = () => {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col pt-16 pb-24 min-[1101px]:pb-4">
+    <main className="flex min-h-dvh flex-col pt-16 pb-[calc(var(--note-nav-space,4rem)+.75rem)] min-[1101px]:pb-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 pb-2 sm:flex sm:flex-wrap sm:px-5">
         <h1 className="text-xl font-semibold">Sketch</h1>
         <input
@@ -165,7 +165,7 @@ const SketchPage = () => {
           {save.isPending ? "Saving…" : "Done"}
         </button>
       </div>
-      <div className="mx-2 flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-active)] sm:mx-5">
+      <div className="mx-2 flex flex-1 flex-col overflow-hidden rounded-xl bg-[var(--app-active)] lg:border lg:border-[var(--app-border)] sm:mx-5">
         <div className="flex flex-wrap items-center gap-1 border-b border-[var(--app-rule)] bg-[var(--app-surface)] px-2 py-1">
           <button
             className={iconButton}

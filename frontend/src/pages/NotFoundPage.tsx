@@ -1,53 +1,32 @@
-import { primaryButton, secondaryButton } from "@/styles/buttons";
-import { motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
-import { OpenBook } from "trazo-stickers";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { BowtieCat, OpenBook } from "trazo-stickers";
 
-const NotFoundPage = () => {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+import { primaryButton } from "@/styles/buttons";
 
+export default function NotFoundPage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--app-ground)] px-6 text-center text-[var(--app-text)]">
-      <motion.div
-        animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center"
-        initial={{ opacity: 0, scale: 0.97 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--app-ground)] px-6 py-12 text-center text-[var(--app-text)]">
+      <div aria-hidden="true" className="relative mb-6 flex items-center gap-1 text-[clamp(4rem,17vw,6rem)] font-bold leading-none tracking-tight sm:text-9xl">
+        <span>4</span>
+        <div className="relative grid size-24 place-items-end justify-center sm:size-28">
+          <BowtieCat size={76} className="absolute top-0 left-1/2 -translate-x-1/2 -rotate-6" />
+          <OpenBook size={68} className="relative" />
+        </div>
+        <span>4</span>
+      </div>
+      <h1 className="mobile-page-title text-3xl font-semibold tracking-tight">
+        <span className="sr-only">404. </span>Page not found
+      </h1>
+      <p className="mt-2 max-w-xs text-base leading-relaxed text-[var(--app-muted)]">
+        This link doesn&apos;t lead to a page in your notebook.
+      </p>
+      <Link
+        className={primaryButton + " mt-6 inline-flex min-h-11 items-center justify-center px-6"}
+        replace
+        to="/home"
       >
-        <div aria-hidden="true" className="mb-6 grid size-24 -rotate-3 place-items-center rounded-3xl bg-primary/30">
-          <OpenBook size={72} />
-        </div>
-
-        <h1 className="mb-2 text-3xl font-medium tracking-tight">
-          Page not found
-        </h1>
-        <p className="mb-8 max-w-xs text-sm leading-relaxed text-[var(--app-muted)]">
-          <code className="rounded bg-[var(--app-raised)] px-1.5 py-0.5 font-mono text-xs wrap-anywhere">
-            {pathname}
-          </code>{" "}
-          doesn&apos;t exist. It may have been moved or the link is wrong.
-        </p>
-
-        <div className="flex items-center gap-3">
-          <button
-            className={secondaryButton + " flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"}
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft size={15} strokeWidth={2} />
-            Go back
-          </button>
-          <button
-            className={primaryButton + " flex items-center gap-2 px-4 py-2.5 text-sm cursor-pointer"}
-            onClick={() => navigate("/home")}
-          >
-            Home
-          </button>
-        </div>
-      </motion.div>
+        Go to homepage
+      </Link>
     </main>
   );
-};
-
-export default NotFoundPage;
+}

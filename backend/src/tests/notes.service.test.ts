@@ -4,6 +4,7 @@ import prisma from "../config/prisma";
 jest.mock("../config/prisma", () => ({
 	__esModule: true,
 	default: {
+		$queryRaw: jest.fn(),
 		$transaction: jest.fn((run) => run(prisma)),
 		notes: {
 			create: jest.fn(),
@@ -45,12 +46,12 @@ test("createNote returns a formatted note with tags array", async () => {
 });
 
 test("rejects a task change when the note has been edited since it was read", async () => {
-	mockNotes.findUnique.mockResolvedValue({ id: baseNote.id });
+	mockNotes.findUnique.mockResolvedValue(baseNote);
 	mockNotes.update.mockRejectedValueOnce({ code: "P2025" });
 	const change = { content: "<p>Updated</p>", expected_updated_at: baseNote.updatedAt.toISOString() };
 	await expect(updateNote(baseNote.id, baseNote.userId, change)).rejects.toMatchObject({ status: 409 });
 	expect(mockNotes.update).toHaveBeenCalledWith(expect.objectContaining({
-		where: { id: baseNote.id, userId: baseNote.userId, updatedAt: baseNote.updatedAt },
+		where: { id: baseNote.id, userId: baseNote.userId, deletedAt: null, updatedAt: baseNote.updatedAt },
 	}));
 });
 

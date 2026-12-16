@@ -93,10 +93,10 @@ const NoteCard: React.FC<NoteCardProps> = ({
 
   return (
     <article
-      className="relative h-full min-w-0 rounded-2xl border border-[var(--app-control)] bg-[var(--app-surface)] shadow-[0_2px_0_var(--app-border)] transition-shadow hover:shadow-md focus-within:border-[var(--app-focus)]"
+      className="relative h-full min-w-0 rounded-xl bg-[var(--app-surface)] lg:rounded-2xl lg:border lg:border-[var(--app-control)] lg:shadow-[0_2px_0_var(--app-border)] transition-shadow hover:shadow-md focus-within:border-[var(--app-focus)]"
       data-note-tone={color}
     >
-      <div className="flex h-full flex-col rounded-2xl px-4 pb-2 pt-3 sm:min-h-52 sm:px-5 sm:pb-3 sm:pt-4">
+      <div className="flex h-full flex-col rounded-2xl px-3 pb-2 pt-3 min-[420px]:px-4 sm:min-h-40 lg:min-h-52 lg:px-5 lg:pb-3 lg:pt-4">
         <span aria-hidden="true" className={`hidden h-9 w-12 items-center justify-center rounded-t-lg rounded-br-lg sm:inline-flex ${color}`}>
           <SpiralNotebook size={32} rotate={-7} />
         </span>

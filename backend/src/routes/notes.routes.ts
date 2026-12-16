@@ -9,6 +9,7 @@ import {
 	updateNote,
 	deleteNote,
 	getArchivedNotes,
+	getTrash, restoreNote, getVersions, getVersion,
 } from "../services/notes.service";
 
 const router = Router();
@@ -29,6 +30,25 @@ router.get("/archived", async (req: Request, res: Response) => {
 	const notes = await getArchivedNotes(req.user!.id);
 
 	res.status(200).json(notes);
+});
+
+router.get("/trash", async (req, res) => {
+	res.json(await getTrash(req.user!.id));
+});
+
+router.post("/:id/restore", async (req, res) => {
+	const restored = await restoreNote(req.params.id, req.user!.id);
+	res.status(restored.count ? 204 : 404).end();
+});
+
+router.get("/:id/versions", async (req, res) => {
+	res.json(await getVersions(req.params.id, req.user!.id, typeof req.query.before === "string" ? req.query.before : undefined));
+});
+
+router.get("/:id/versions/:versionId", async (req, res) => {
+	const version = await getVersion(req.params.versionId, req.params.id, req.user!.id);
+	if (!version) { res.sendStatus(404); return; }
+	res.json(version);
 });
 
 router.get("/:id", async (req: Request, res: Response) => {

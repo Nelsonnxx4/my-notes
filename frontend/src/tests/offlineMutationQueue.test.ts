@@ -41,6 +41,16 @@ describe("offline mutation queue", () => {
     expect(await getQueuedNoteUpdates(account)).toEqual([]);
   });
 
+  it("keeps the original server revision offline and advances it after an in-flight save", async () => {
+    const original = "2026-01-01T00:00:00.000Z";
+    const saved = "2026-01-02T00:00:00.000Z";
+    const first = await queueNoteUpdate(account, noteId, { title: "First", expected_updated_at: original });
+    await queueNoteUpdate(account, noteId, { title: "Second", expected_updated_at: saved });
+    expect((await getQueuedNoteUpdates(account))[0].payload.expected_updated_at).toBe(original);
+    await acknowledgeNoteUpdate(first, saved);
+    expect((await getQueuedNoteUpdates(account))[0].payload).toEqual({ title: "Second", expected_updated_at: saved });
+  });
+
   it("isolates queued edits and notifications across accounts", async () => {
     const listener = vi.fn();
     const stopListening = listenForQueuedNoteChanges(account, listener);

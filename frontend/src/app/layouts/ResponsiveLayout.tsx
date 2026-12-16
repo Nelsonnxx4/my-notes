@@ -4,11 +4,12 @@ import { useLocation, useNavigate, useOutlet } from "react-router-dom";
 
 import CommandPalette from "@/components/CommandPalette";
 import Header from "@/components/Header";
-import BottomNavbar from "@/components/navigation/BottomNavbar";
+import MobileNavbar from "@/components/navigation/BottomNavbar";
 import Sidebar from "@/components/navigation/Sidebar";
 import { useAutoSync } from "@/hooks/useAutoSync";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 import RouteLoading from "@/components/RouteLoading";
+import TrashNotice from "@/components/TrashNotice";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 
@@ -48,19 +49,20 @@ const ResponsiveLayout = () => {
       <Header />
       <div className="flex min-h-svh">
         <Sidebar />
+        <MobileNavbar />
         <div className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" id="workspace-content" tabIndex={-1}>
           <Suspense fallback={<RouteLoading />}>
             {settingsOpen ? (lastWorkspace.current ?? <HomePage />) : outlet}
           </Suspense>
         </div>
       </div>
-      <BottomNavbar />
+      <TrashNotice />
       {!settingsOpen && <CommandPalette />}
       {settingsOpen && (
         <WorkspaceDialog
           title="Settings"
           isOpen
-          className="fixed inset-0! m-auto! h-[min(80dvh,47rem)] max-h-none! w-[min(88vw,74rem)]! max-w-none overflow-hidden backdrop:backdrop-blur-xs [&>div]:h-full max-md:h-dvh max-md:w-full! max-md:rounded-none max-md:border-0"
+          className="settings-dialog fixed inset-0! m-auto! h-[min(80dvh,47rem)] max-h-none! w-[min(88vw,74rem)]! max-w-none overflow-hidden backdrop:backdrop-blur-xs [&>div]:h-full max-md:h-dvh max-md:w-full! max-md:rounded-none max-md:border-0"
           onClose={closeSettings}
         >
           <Suspense fallback={<RouteLoading />}>{outlet}</Suspense>

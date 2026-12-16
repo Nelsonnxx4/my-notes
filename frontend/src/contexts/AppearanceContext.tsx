@@ -10,8 +10,10 @@ import {
 export type Theme = "light" | "dark" | "system";
 export type FontSize = "sm" | "md" | "lg";
 export type GridLayout = "comfortable" | "compact";
+type MobileNavPosition = "bottom" | "side";
 
 interface AppearanceState {
+  mobileNavPosition: MobileNavPosition;
   theme: Theme;
   fontSize: FontSize;
   compactMode: boolean;
@@ -22,6 +24,7 @@ interface AppearanceState {
 }
 
 interface AppearanceContextValue extends AppearanceState {
+  setMobileNavPosition: (position: MobileNavPosition) => void;
   setTheme: (t: Theme) => void;
   setFontSize: (s: FontSize) => void;
   setCompactMode: (v: boolean) => void;
@@ -58,6 +61,13 @@ const applyFontSize = (s: FontSize) => {
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
+  const [mobileNavPosition, setMobileNavPositionState] = useState<MobileNavPosition>(
+    () => localStorage.getItem("app:mobileNavPosition") === "side" ? "side" : "bottom",
+  );
+  const setMobileNavPosition = useCallback((position: MobileNavPosition) => {
+    setMobileNavPositionState(position);
+    localStorage.setItem("app:mobileNavPosition", position);
+  }, []);
   const [theme, setThemeState] = useState<Theme>(
     () => (localStorage.getItem("app:theme") as Theme) ?? "light",
   );
@@ -138,6 +148,8 @@ export const AppearanceProvider = ({ children }: { children: ReactNode }) => {
   return (
     <AppearanceContext.Provider
       value={{
+        mobileNavPosition,
+        setMobileNavPosition,
         theme,
         fontSize,
         compactMode,

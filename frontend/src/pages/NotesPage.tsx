@@ -47,11 +47,11 @@ const NotesPage = () => {
   const notes = allNotes.filter(note => (!filters.pinned || note.isPinned) && (!folderId || note.folderId === folderId));
 
   return (
-    <main className="min-h-svh px-4 pt-19 pb-28 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
+    <main className="mobile-workspace-page min-h-svh px-4 pt-19 pb-28 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
       <div className="mb-4 flex items-center justify-between gap-3 min-[1101px]:mb-6">
         <div className="min-w-0">
           {folderId && <Link to="/folders" className="text-sm text-[var(--app-focus)] underline">Folders</Link>}
-          <h1 className="text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">{folderId ? folder?.name ?? "Folder notes" : "All Notes"}</h1>
+          <h1 className="mobile-page-title text-[clamp(1.6rem,3vw,2.15rem)] leading-tight font-medium tracking-tight wrap-anywhere text-[var(--app-text)]">{folderId ? folder?.name ?? "Folder notes" : "All Notes"}</h1>
           <p className="text-sm text-[var(--app-muted)] mt-0.5">
             {!isLoading && <>{notes.length} note{notes.length !== 1 ? "s" : ""}</>}
           </p>
@@ -72,8 +72,8 @@ const NotesPage = () => {
       )}
 
       {!isLoading && notes.length === 0 && (
-        <div className="flex flex-col items-center py-24 text-center">
-          <SpiralNotebook aria-hidden="true" className="mb-5 size-24 sm:size-28" rotate={-8} />
+        <div className="flex flex-col items-center py-[clamp(2rem,8svh,4rem)] text-center lg:py-24">
+          <SpiralNotebook aria-hidden="true" className="mb-4 size-16 min-[420px]:size-20 lg:size-28" rotate={-8} />
           <p className="text-[var(--app-muted)] font-medium">
             {query
               ? `No notes match "${query}"`
