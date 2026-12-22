@@ -85,7 +85,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
     try {
       const { retryAfter } = await requestEmailCode(address);
       navigate("/auth/verify", {
-        state: { email: address, mode, retryAt: Date.now() + retryAfter * 1000 },
+        state: { email: address, mode, inviteId: state?.inviteId, retryAt: Date.now() + retryAfter * 1000 },
       });
     } catch (error) {
       setFormError(emailCodeError(error, "Could not send a passcode. Try again.").message);
@@ -101,7 +101,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
       const result = await googleAuthApi(credential);
 
       setCredentials(result);
-      navigate("/home", { replace: true, state: { welcome: result.isNewAccount } });
+      navigate(state?.inviteId ? "/invite/" + encodeURIComponent(state.inviteId) : "/home", { replace: true, state: { welcome: result.isNewAccount } });
     } catch (error) {
       const { message } = emailCodeError(error, "Try Google again or enter your email for a passcode.");
       setFormError(message === "Invalid Google credentials." || message === "Validation error"
@@ -192,6 +192,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
         <Link
           className="font-semibold text-[var(--app-text)] hover:underline"
           to={isSignUp ? "/auth/login" : "/auth/signup"}
+          state={{ inviteId: state?.inviteId, email }}
         >
           {isSignUp ? "Sign in" : "Sign up free"}
         </Link>

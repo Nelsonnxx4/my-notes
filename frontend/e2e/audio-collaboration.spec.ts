@@ -1,5 +1,46 @@
 import { test, expect, sampleNote } from "./fixtures";
 
+for (const role of ["view", "edit"] as const) {
+  test(`signed-out recipients can open a ${role} invitation after email verification`, async ({ page, api }) => {
+    const note = sampleNote("Invited note");
+    const email = "writer@example.test";
+    let accepted = false;
+    await page.route(`**/api/workspace/invitations/${note.id}/open`, async route => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().headers().authorization).toBe("Bearer browser-test-session");
+      expect(api.verifyRequests).toEqual([{ email, code: "123456" }]);
+      accepted = true;
+      await route.fulfill({ status: 204 });
+    });
+    await page.route(`**/api/workspace/shared/${note.id}`, async route => {
+      expect(accepted).toBe(true);
+      if (route.request().method() === "PATCH") {
+        expect(role).toBe("edit");
+        note.title = route.request().postDataJSON().title;
+        return route.fulfill({ json: note });
+      }
+      await route.fulfill({ json: { canEdit: role === "edit", note } });
+    });
+    await page.goto("/invite/" + note.id);
+    await page.getByRole("textbox", { name: /email address/i }).fill(email);
+    await page.getByRole("button", { name: /next/i }).click();
+    await page.getByLabel("Six-digit passcode").fill("123456");
+    await page.getByRole("button", { name: /verify email/i }).click();
+    await expect(page).toHaveURL(new RegExp("/shared/" + note.id + "$"));
+    await expect(page.getByRole("heading", { name: "Invited note" })).toBeVisible();
+    const edit = page.getByRole("button", { name: "Edit shared note" });
+    if (role === "view") {
+      await expect(edit).toHaveCount(0);
+    } else {
+      await edit.click();
+      await page.getByRole("textbox", { name: "Note title" }).fill("Recipient edit");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(page.getByRole("heading", { name: "Recipient edit" })).toBeVisible();
+      expect(note.title).toBe("Recipient edit");
+    }
+  });
+}
+
 test("owners can grant and remove access, preview an audio file and reopen the saved memo", async ({
   page,
   api,
@@ -21,7 +62,7 @@ test("owners can grant and remove access, preview an audio file and reopen the s
           canEdit: request.postDataJSON().canEdit,
         },
       ];
-      return route.fulfill({ status: 204 });
+      return route.fulfill({ json: { sent: true } });
     }
     if (path.endsWith("/members/editor")) {
       members = [];
@@ -44,6 +85,7 @@ test("owners can grant and remove access, preview an audio file and reopen the s
   await page.getByLabel("Account email").fill(email);
   await page.getByLabel("Access level").selectOption("edit");
   await page.getByRole("button", { name: "Grant access" }).click();
+  await expect(page.getByText("Invitation sent.")).toBeVisible();
   await expect(page.getByLabel("Access for " + email, { exact: true })).toHaveValue("edit");
   await page.getByRole("button", { name: "Remove access for " + email }).click();
   await expect(page.getByText("Only you have access.")).toBeVisible();

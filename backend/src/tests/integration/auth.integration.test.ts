@@ -78,6 +78,10 @@ beforeEach(() => {
 		if (url.origin === "https://api.resend.com" && url.pathname === "/emails") {
 			if (deliveryStatus >= 400) return new Response(null, { status: deliveryStatus });
 			const body = JSON.parse(String(init?.body)) as { to: [string]; text: string };
+			if (body.text.includes("Open note: ")) {
+				mail.set(body.to[0], body.text);
+				return new Response(null, { status: 202 });
+			}
 			const code = body.text.match(/\b\d{6}\b/)?.[0];
 			if (!code) throw new Error("Mail request did not contain a six-digit code.");
 			mail.set(body.to[0], code);
@@ -111,6 +115,34 @@ afterAll(async () => {
 test("health reports that the API and its backing services are ready", async () => {
 	expect((await request(app).get("/healthz")).body).toEqual({ status: "ok" });
 	expect((await request(app).get("/readyz")).body).toEqual({ status: "ready" });
+});
+
+test("an emailed invitation survives a delivery failure and opens for the verified recipient", async () => {
+	process.env.APP_PUBLIC_URL = "https://notes.example.test";
+	const owner = await seedUser(address("invite-owner"));
+	const recipient = address("invite-new");
+	const ownerAuth = "Bearer " + sessionFor(owner);
+	const note = await prisma.notes.create({ data: { userId: owner.id, title: "Private title", content: "Private body" } });
+	const endpoint = "/api/workspace/" + note.id + "/members";
+	const send = () => request(app).put(endpoint + "?notify=true").set("Authorization", ownerAuth).send({ email: recipient, canEdit: true });
+	deliveryStatus = 503;
+	expect((await send().expect(200)).body.sent).toBe(false);
+	deliveryStatus = 202;
+	expect((await send().expect(200)).body.sent).toBe(true);
+	const message = mail.get(recipient);
+	expect(message).toContain("https://notes.example.test/invite/" + note.id);
+	expect(message).not.toContain("Private");
+	const open = (auth: string) => request(app).post("/api/workspace/invitations/" + note.id + "/open").set("Authorization", auth);
+	await open(ownerAuth).expect(404);
+	const list = await request(app).get(endpoint).set("Authorization", ownerAuth);
+	expect(list.body).toMatchObject([{ pending: true, user: { email: recipient } }]);
+	const verified = await verify(recipient, await sendCode(recipient));
+	const auth = "Bearer " + verified.body.token;
+	await open(auth).expect(204);
+	await open(auth).expect(204);
+	await request(app).get("/api/workspace/shared/" + note.id).set("Authorization", auth).expect(200);
+	await request(app).delete(endpoint + "/" + verified.body.user.id).set("Authorization", ownerAuth).expect(204);
+	await open(auth).expect(404);
 });
 
 test("shared notes enforce roles, serialize edits, and revoke access to voice memos", async () => {

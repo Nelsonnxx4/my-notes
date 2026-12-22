@@ -11,7 +11,7 @@ Not-lify is a private notes workspace for collecting ideas, finding them again, 
 - Sign in with an emailed six-digit passcode or Google. New email accounts are created after verification.
 - Create, edit, search, pin, favorite, archive, and organize notes with folders and tags.
 - Attach a voice memo to a saved note. Record up to two minutes with the microphone, or choose a WebM, Ogg, MP4/M4A, MP3, or WAV file up to 5 MiB. Preview the audio and select **Save memo** to upload it.
-- Use **Share note** to give an existing account view or edit access by email. The recipient opens **Shared with me** to read the note, listen to the memo, or save edits. The owner can change or revoke access from the same dialog.
+- Use **Share note** to invite an email address with view or edit access. Recipients open the email link and sign in with the invited address. Accepted notes also appear in **Shared with me**. Owners can change or revoke access from the sharing dialog.
 - Edit an existing note offline while the app is open. The status shows when the draft is saved to the device, when it is uploading, and when the server has confirmed it.
 - Use keyboard-accessible note links, a command palette, mobile navigation, and Light, Dark, or System appearance.
 
@@ -55,6 +55,12 @@ Apply [the note recovery upgrade](backend/prisma/upgrades/note-recovery.sql) bef
 Apply [the audio and collaboration upgrade](backend/prisma/upgrades/audio-and-collaboration.sql) after the recovery upgrade and before releasing the new API and frontend. PostgreSQL stores one voice memo per note and the recipient permissions. Microphone recording requires HTTPS or localhost and browser permission. Uploads, sharing, and shared editing require a connection.
 
 ### Inspect audio and collaboration
+
+**Invitation email setup.** Apply `backend/prisma/upgrades/note-invitations.sql` after the audio and collaboration upgrade, regenerate the backend Prisma client, then deploy the API and frontend. Configure `APP_PUBLIC_URL` on the API as the recipient-facing HTTPS frontend origin. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to a sending key and an address on your verified Resend domain. Restart the API after changing these settings. Invitations include HTML and plain text and use the same sender as passcodes. The verification template setting applies only to passcodes.
+
+Set `RESEND_INVITATION_TEMPLATE_ID` on the API to use a published Resend invitation template. Set its subject in Resend and define three string variables: `sender_email`, `permission` (`view` or `edit`), and `invite_url` (the Open note button destination). Leaving the template ID empty uses the built-in invitation email.
+
+Grant access sends an invitation. Existing accounts receive access immediately. New recipients appear as pending until they open the link and verify the invited email. The owner can change the role, resend the email, or remove access. If delivery fails, the saved grant remains available for a resend.
 
 1. Sign in with two accounts in separate browser profiles. In the owner's profile, open a saved note, add a voice memo, close the dialog, and reopen it to play the saved audio.
 2. Share the note with the second account as **Can view**. Open **Shared with me** in the second profile and play the memo. Change the role to **Can edit** and select **Refresh** on the shared note.

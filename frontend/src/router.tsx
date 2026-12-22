@@ -11,6 +11,7 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const NoteDetailsPage = lazy(() => import("./pages/NoteDetailsPage"));
 const SharedNotesPage = lazy(() => import("./pages/SharedNotesPage"));
+const InvitationPage = lazy(() => import("./pages/InvitationPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const CreateNotesPage = lazy(() => import("./pages/CreateNotePage"));
 const NotesPage = lazy(() => import("./pages/NotesPage"));
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
         element: <AuthPage key="signup" mode="signup" />,
       },
       { path: "/auth/verify", element: <VerifyEmailPage /> },
+      { path: "/invite/:id", element: <InvitationPage /> },
 
       {
         element: <AppLayout />,

@@ -1,5 +1,5 @@
 import { secondaryButton } from "@/styles/buttons";
-import { ArrowLeft, Pin, Trash2, Loader2 } from "lucide-react";
+import { Pin, Trash2, Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -36,14 +36,6 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
 
   return (
     <header className="mb-3 flex items-center gap-1 px-[var(--mobile-gutter,1.25rem)] py-1 sm:gap-3 lg:border-b lg:border-[var(--app-rule)] lg:py-2">
-      <button
-        aria-label="Go back"
-        className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[var(--app-raised)]"
-        onClick={() => navigate(-1)}
-      >
-        <ArrowLeft size={20} />
-      </button>
-
       {children}
       <span className="min-w-0 flex-1 truncate text-sm text-[var(--app-muted)]">{note.title || "Untitled note"}</span>
       <div className="flex items-center gap-0.5 sm:gap-2">

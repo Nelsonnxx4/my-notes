@@ -3,26 +3,21 @@ import { colorOptions } from "@/constant/colorPickerOptions";
 interface Props {
   value: string;
   onChange: (color: string) => void;
+  ink?: boolean;
 }
 
-const ColorPicker = ({ value, onChange }: Props) => {
+const inkOptions = [{ name: "Ink", value: "#191a23" }, ...colorOptions];
+
+export default function ColorPicker({ value, onChange, ink = false }: Props) {
   return (
-    <div className="mb-8 flex gap-3">
-      {colorOptions.map((color) => (
-        <button
-          key={color.value}
-          aria-label={`Select color ${color.value}`}
-          className={`h-10 w-10 rounded-full shadow-sm transition-transform ${color.className} ${
-            value === color.value
-              ? "ring-2 ring-offset-1 ring-gray-500 scale-110"
-              : "hover:scale-105"
-          }`}
-          type="button"
-          onClick={() => onChange(color.value)}
-        />
+    <div role="group" aria-label={ink ? "Ink colour" : "Page colour"} className="swatch-palette">
+      {(ink ? inkOptions : colorOptions).map(color => (
+        <button key={color.value} type="button" aria-label={color.name} title={color.name}
+          aria-pressed={value.toLowerCase() === color.value.toLowerCase()}
+          onClick={() => onChange(color.value)}>
+          <span style={{ backgroundColor: color.value }} />
+        </button>
       ))}
     </div>
   );
-};
-
-export default ColorPicker;
+}

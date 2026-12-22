@@ -31,6 +31,7 @@ model Notes {
   deletedAt  DateTime? @map("deleted_at")
   versions   NoteVersion[]
   members    NoteMember[]
+  invitations NoteInvitation[]
   memo       VoiceMemo?
   isPinned   Boolean  @default(false) @map("is_pinned")
   isArchived Boolean  @default(false) @map("is_archived")
@@ -46,6 +47,17 @@ model Notes {
 
   @@index([userId])
   @@map("notes")
+}
+
+model NoteInvitation {
+  id String @id @default(cuid())
+  noteId String @map("note_id")
+  email String
+  canEdit Boolean @map("can_edit")
+  note Notes @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, email])
+  @@map("note_invitations")
 }
 
 model NoteMember {

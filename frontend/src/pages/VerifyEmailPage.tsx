@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const CODE_LENGTH = 6;
 
 type VerificationState = {
+  inviteId?: string;
   email: string;
   mode: "login" | "signup";
   retryAt: number;
@@ -61,7 +62,7 @@ const VerifyEmailPage = () => {
     try {
       const credentials = await verifyEmailCode(email, code);
       setCredentials(credentials);
-      navigate("/home", { replace: true, state: { welcome: credentials.isNewAccount } });
+      navigate(challenge.inviteId ? "/invite/" + encodeURIComponent(challenge.inviteId) : "/home", { replace: true, state: { welcome: credentials.isNewAccount } });
     } catch (failure) {
       setError({ ...emailCodeError(failure, "Could not verify the passcode. Try again."), invalidCode: true });
       inputRef.current?.focus();
@@ -160,7 +161,7 @@ const VerifyEmailPage = () => {
         <button disabled={Boolean(pending) || wait > 0} type="button" onClick={handleResend}>
           {pending === "resend" ? "Sending?" : wait > 0 ? "Resend in " + wait + "s" : "Resend code"}
         </button>
-        <Link state={{ email }} to={"/auth/" + mode}>
+        <Link state={{ email, inviteId: challenge.inviteId }} to={"/auth/" + mode}>
           Change email address
         </Link>
       </div>

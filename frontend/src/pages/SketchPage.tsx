@@ -1,3 +1,4 @@
+import ColorPicker from "@/components/editor/ColorPicker";
 import { YellowPencil } from "trazo-stickers";
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -214,6 +215,7 @@ const SketchPage = () => {
             Paper
           </button>
         </div>
+        <div className="flex justify-center px-2 py-1.5"><ColorPicker ink value={color} onChange={setColor} /></div>
         <div className="flex min-w-0 flex-1 flex-col sm:flex-row">
           <aside
             aria-label="Drawing tools"
@@ -236,13 +238,6 @@ const SketchPage = () => {
                 <t.icon size={19} />
               </button>
             ))}
-            <input
-              aria-label="Ink colour"
-              type="color"
-              className="m-1 size-8 cursor-pointer"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-            />
             <select
               aria-label="Stroke width"
               className="rounded-md bg-[var(--app-raised)] p-1 text-xs"

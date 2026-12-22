@@ -6,6 +6,7 @@ import { protect } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { HttpError } from "../lib/httpError";
 import { updateLockedNote } from "../services/notes.service";
+import { sendInvitation } from "../services/invitationEmail.service";
 
 const router = Router();
 router.use(protect);
@@ -92,10 +93,12 @@ router.patch("/shared/:id", validate(sharedEdit), async (req, res) => {
 router.get("/:id/members", async (req, res) => {
 	const note = await prisma.notes.findFirst({
 		where: { id: req.params.id, userId: req.user!.id, deletedAt: null },
-		select: { members: { select: memberFields, orderBy: { user: { email: "asc" } } } },
+		select: { members: { select: memberFields, orderBy: { user: { email: "asc" } } }, invitations: true },
 	});
 	if (!note) throw unavailable();
-	res.json(note.members);
+	res.json([...note.members, ...note.invitations.map(invite => ({
+		pending: true, canEdit: invite.canEdit, user: { id: invite.id, email: invite.email },
+	}))]);
 });
 
 const grant = z.object({
@@ -103,12 +106,33 @@ const grant = z.object({
 	canEdit: z.boolean(),
 });
 
+router.post("/invitations/:id/open", async (req, res) => {
+	const noteId = req.params.id;
+	const { id: userId, email } = req.user!;
+	await prisma.$transaction(async tx => {
+		await lockNote(tx, noteId);
+		const key = { noteId_userId: { noteId, userId } };
+		const invite = await tx.noteInvitation.findUnique({ where: { noteId_email: { noteId, email: email.toLowerCase() } } });
+		if (invite) {
+			await tx.noteMember.upsert({ where: key, create: { noteId, userId, canEdit: invite.canEdit }, update: { canEdit: invite.canEdit } });
+			await tx.noteInvitation.delete({ where: { id: invite.id } });
+		} else if (!await tx.noteMember.findUnique({ where: key })) throw unavailable();
+	});
+	res.sendStatus(204);
+});
+
 router.put("/:id/members", validate(grant), async (req, res) => {
 	const noteId = req.params.id as string;
 	await prisma.$transaction(async (tx) => {
 		await lockNote(tx, noteId, req.user!.id);
 		const user = await tx.user.findUnique({ where: { email: req.body.email }, select: { id: true } });
-		if (!user) throw new HttpError(404, "Ask this person to sign in to Not-lify first.");
+		const email = req.body.email as string;
+		const pendingKey = { noteId_email: { noteId, email } };
+		if (!user) {
+			await tx.noteInvitation.upsert({ where: pendingKey, create: { noteId, email, canEdit: req.body.canEdit }, update: { canEdit: req.body.canEdit } });
+			return;
+		}
+		await tx.noteInvitation.deleteMany({ where: { noteId, email } });
 		if (user.id === req.user!.id) throw new HttpError(400, "You already own this note.");
 		const canEdit = req.body.canEdit as boolean;
 		await tx.noteMember.upsert({
@@ -116,6 +140,31 @@ router.put("/:id/members", validate(grant), async (req, res) => {
 			create: { noteId, userId: user.id, canEdit },
 			update: { canEdit },
 		});
+	});
+	if (req.query.notify === "true") {
+		const sent = await sendInvitation(noteId, req.user!.email, req.body.email, req.body.canEdit);
+		res.json({ sent });
+	} else res.sendStatus(204);
+});
+
+router.post("/:id/resend", validate(grant.pick({ email: true })), async (req, res) => {
+	const noteId = req.params.id as string;
+	const email = req.body.email as string;
+	const current = await prisma.$transaction(async tx => {
+		await lockNote(tx, noteId, req.user!.id);
+		return await tx.noteInvitation.findUnique({ where: { noteId_email: { noteId, email } }, select: { canEdit: true } })
+			?? await tx.noteMember.findFirst({ where: { noteId, user: { email } }, select: { canEdit: true } });
+	});
+	if (!current) throw new HttpError(404, "Access was removed.");
+	res.json({ sent: await sendInvitation(noteId, req.user!.email, email, current.canEdit) });
+});
+
+router.delete("/:id/invitations/:inviteId", async (req, res) => {
+	const { id, inviteId } = req.params;
+	await prisma.$transaction(async tx => {
+		await lockNote(tx, id, req.user!.id);
+		const removed = await tx.noteInvitation.deleteMany({ where: { noteId: id, id: inviteId } });
+		if (!removed.count) throw new HttpError(409, "Access changed. Reopen sharing to review it.");
 	});
 	res.sendStatus(204);
 });
