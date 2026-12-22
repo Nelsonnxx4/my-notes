@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, FileText, Pencil, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { draftKey, listDrafts } from "@/lib/editorDrafts";
 import { secondaryButton } from "@/styles/buttons";
@@ -105,10 +105,11 @@ export default function DraftList({ userId }: { userId: string }) {
           type="button"
           aria-controls="home-drafts"
           aria-expanded={expanded}
-          className="min-h-11 text-sm font-medium text-[var(--app-focus)] hover:underline"
+          className="inline-flex items-center gap-1.5 min-h-11 text-sm font-medium text-[var(--app-focus)] hover:underline"
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? "Show fewer drafts" : `Show all ${drafts.length} drafts`}
+          <ChevronDown className="disclosure-chevron" size={15} aria-hidden="true" />
         </button>
       )}
       {selection && (

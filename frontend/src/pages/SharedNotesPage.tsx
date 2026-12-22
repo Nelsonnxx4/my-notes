@@ -1,3 +1,4 @@
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { useEffect, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -258,7 +259,11 @@ function SharedList({ account }: { account: string }) {
       ) : notes.isPending ? (
         <p role="status">Loading shared notes…</p>
       ) : !notes.data.length ? (
-        <p>Notes appear here when someone shares one with your account email.</p>
+        <div className="empty-collection">
+          <EmptyStateArt scene="shared" />
+          <h2>No shared notes yet</h2>
+          <p className="mt-2 max-w-sm text-sm text-[var(--app-muted)]">Notes appear here when someone shares one with your account email.</p>
+        </div>
       ) : (
         <ul>
           {notes.data.map(({ note, canEdit }) => (

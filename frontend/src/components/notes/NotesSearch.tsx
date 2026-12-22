@@ -73,7 +73,7 @@ const NotesSearch = () => {
         >
           <FilterIcon aria-hidden="true" size={15} strokeWidth={1.6} />
           Filter {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
-          <ChevronDown aria-hidden="true" size={15} className={"hidden min-[420px]:block " + (open ? "rotate-180" : "")} />
+          <ChevronDown aria-hidden="true" size={15} className="disclosure-chevron hidden min-[420px]:block" />
         </button>
         {open && <div id={filterId} role="dialog" aria-label="Filter notes" className="absolute right-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-[var(--app-control)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-xl">
           <div className="grid gap-3 p-4">

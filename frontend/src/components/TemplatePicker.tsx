@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRight, X } from "lucide-react";
+import ForwardArrow from "@/components/ForwardArrow";
+import { X } from "lucide-react";
 import WorkspaceDialog from "./WorkspaceDialog";
 import {
   categories,
@@ -109,7 +110,7 @@ export const TemplatePicker = ({
             }
             onClick={() => onChoose(selected)}
           >
-            Use template <ArrowRight size={16} />
+            Use template <ForwardArrow />
           </button>
         </div>
       </div>

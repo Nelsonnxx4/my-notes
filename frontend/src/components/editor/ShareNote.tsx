@@ -24,8 +24,8 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
     mutationFn: (recipient: { email: string; canEdit?: boolean }) => recipient.canEdit === undefined
       ? resendInvitation(id, recipient.email) : inviteByEmail(id, recipient.email, recipient.canEdit),
     onMutate: () => { setNotice(""); change.reset(); },
-    onSuccess: (delivery) => {
-      setEmail("");
+    onSuccess: (delivery, recipient) => {
+      if (delivery?.sent && recipient.canEdit !== undefined) setEmail("");
       setNotice(delivery?.sent ? "Invitation sent." : "Access saved. Email couldn’t be sent. Select Resend to retry.");
       return client.invalidateQueries({ queryKey: key });
     },
@@ -47,6 +47,7 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
+          if (change.isPending || grant.isPending) return;
           grant.mutate({ email: email.trim(), canEdit });
         }}
       >
@@ -70,6 +71,7 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
         <select
           className="min-h-11 rounded-lg bg-[var(--app-raised)] px-2"
           aria-label="Access level"
+          disabled={grant.isPending}
           value={canEdit ? "edit" : "view"}
           onChange={(e) => setCanEdit(e.target.value === "edit")}
         >
@@ -77,7 +79,7 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
           <option value="edit">Can edit</option>
         </select>
         <button className={primaryButton + " min-h-11 px-4"} disabled={change.isPending || grant.isPending}>
-          Grant access
+          {grant.isPending && grant.variables.canEdit !== undefined ? "Sending…" : "Grant access"}
         </button>
         {grantError && <p id="share-grant-error" role="alert" className="w-full break-words text-sm text-[var(--app-negative)]">
           {missingAccount
@@ -116,7 +118,9 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
               <option value="edit">Can edit</option>
             </select>
             <button className={editorMetadataAction} disabled={change.isPending || grant.isPending}
-              onClick={() => grant.mutate({ email: user.email })}>Resend</button>
+              onClick={() => grant.mutate({ email: user.email })}>
+              {grant.isPending && grant.variables.canEdit === undefined && grant.variables.email === user.email ? "Sending…" : "Resend"}
+            </button>
             <button
               className={editorMetadataAction}
               disabled={change.isPending || grant.isPending}

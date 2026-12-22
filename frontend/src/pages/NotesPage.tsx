@@ -1,5 +1,5 @@
 import LoadingSkeleton from "@/components/LoadingSkeleton";
-import { SpiralNotebook } from "trazo-stickers";
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { primaryButton } from "@/styles/buttons";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -72,19 +72,19 @@ const NotesPage = () => {
       )}
 
       {!isLoading && notes.length === 0 && (
-        <div className="flex flex-col items-center py-[clamp(2rem,8svh,4rem)] text-center lg:py-24">
-          <SpiralNotebook aria-hidden="true" className="mb-4 size-16 min-[420px]:size-20 lg:size-28" rotate={-8} />
-          <p className="text-[var(--app-muted)] font-medium">
+        <div className="empty-collection">
+          <EmptyStateArt scene="notes" />
+          <h2>
             {query
               ? `No notes match "${query}"`
               : filters.pinned
                 ? "No pinned notes"
                 : filters.tagId !== undefined ? "No notes with this tag" : "No notes yet"}
-          </p>
+          </h2>
           {(query || filters.pinned || filters.tagId !== undefined) && <button type="button" className="mt-3 min-h-11 text-sm font-semibold text-[var(--app-focus)] hover:underline" onClick={clearFilters}>Clear search and filters</button>}
           {!query && !filters.pinned && filters.tagId === undefined && (
             <button
-              className="mt-4 text-[var(--app-positive)] text-sm font-medium hover:underline"
+              className="mt-2 min-h-11 text-[var(--app-focus)] text-sm font-medium hover:underline"
               type="button"
               onClick={() => navigate(newNotePath)}
             >

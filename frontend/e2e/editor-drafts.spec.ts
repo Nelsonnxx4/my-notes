@@ -52,7 +52,7 @@ test("keeps, saves and resumes a new note across navigation and reload", async (
 }) => {
   await api.signIn(page);
   await page.goto("/home");
-  await page.getByRole("button", { name: "Create a note" }).click();
+  await page.getByRole("link", { name: "Create a note" }).click();
   const title = page.getByRole("textbox", { name: "Note title" });
   await title.fill("Studio ideas");
   await page
@@ -147,7 +147,7 @@ test("keeps offline edits with the existing note when leaving", async ({
   api.notes = [sampleNote("Sketchbook")];
   await api.signIn(page);
   await page.goto("/home");
-  await page.getByRole("button", { name: "Resume note" }).click();
+  await page.getByRole("link", { name: "Resume note" }).click();
   const body = page.getByRole("textbox", { name: "Note content" });
   await expect(body).toBeVisible();
   await context.setOffline(true);

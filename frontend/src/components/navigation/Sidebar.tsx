@@ -14,6 +14,7 @@ import AccountMenu from "./AccountMenu";
 import { Trash2 } from "lucide-react";
 import { creativeRoutes } from "./creativeRoutes";
 import { openCommandPalette } from "@/lib/appEvents";
+import { workspaceShortcuts } from "@/lib/shortcuts";
 import BrandMark from "@/components/BrandMark";
 
 const primaryNavigation = [
@@ -30,7 +31,7 @@ const primaryNavigation = [
 const navigationClass = (isActive: boolean) => {
   return `flex h-[clamp(1.65rem,5dvh,2.125rem)] items-center gap-2 rounded-[var(--app-radius-control)] px-3 text-sm transition-colors ${
     isActive
-      ? "bg-[var(--app-active)] font-bold text-[var(--app-text)]"
+      ? "bg-[var(--app-focus-soft)] font-semibold text-[var(--app-focus)]"
       : "text-[var(--app-muted)] hover:bg-[var(--app-raised)] hover:text-[var(--app-text)]"
   }`;
 };
@@ -45,9 +46,11 @@ const Sidebar: React.FC = () => {
         </span>
       </div>
 
-      <button type="button" aria-label="Search notes and commands" aria-haspopup="dialog" onClick={openCommandPalette} className="mt-1 flex w-full shrink-0 items-center gap-2 rounded-lg bg-[var(--app-active)] px-3 py-2 text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]"><Search size={18} />Search</button>
+      <button type="button" title="Search notes and commands" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={openCommandPalette} className="mt-1 flex w-full shrink-0 items-center gap-2 rounded-lg border border-[var(--app-control)] bg-[var(--app-surface)] px-3 py-2 text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]"><Search size={16} aria-hidden="true" />Search
+        <kbd className="ml-auto rounded border border-[var(--app-border)] px-1.5 py-0.5 font-sans text-xs">{workspaceShortcuts.search.keys.join(" ")}</kbd>
+      </button>
       <NavLink to="/create" className="my-2 inline-flex min-h-10 w-fit items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-ink hover:brightness-105"><PlusIcon size={17} />New note</NavLink>
-      <nav aria-label="Main navigation" className="grid gap-y-[clamp(2px,0.8dvh,7px)] [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:gap-y-1 [@media(max-height:520px)]:[&_a]:px-1">
+      <nav aria-label="Main navigation" className="min-h-0 overflow-y-auto grid gap-y-[clamp(2px,0.8dvh,7px)] [@media(max-height:520px)]:grid-cols-2 [@media(max-height:520px)]:gap-y-1 [@media(max-height:520px)]:[&_a]:px-1">
         {primaryNavigation.map(({ icon: Icon, label, path }) => (
           <NavLink
             key={path}

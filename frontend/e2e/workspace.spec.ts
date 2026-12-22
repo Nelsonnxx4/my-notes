@@ -159,13 +159,23 @@ test("resumes the featured note from the home workspace", async ({ page, api }, 
   ];
   await api.signIn(page);
   await page.goto("/home");
-  const resume = page.getByRole("button", { name: "Resume note" });
+  const resume = page.getByRole("link", { name: "Resume note" });
   await expect(resume).toBeVisible();
   await expect(resume).toHaveCSS("color", "rgb(25, 26, 35)");
+  const density = page.getByRole("group", { name: "Note grid density" });
+  if (await density.isVisible()) {
+    const compact = density.getByRole("button", { name: "Compact grid" });
+    await compact.focus();
+    await page.keyboard.press("Enter");
+    await expect(compact).toHaveAttribute("aria-pressed", "true");
+    await density.getByRole("button", { name: "Comfortable grid" }).click();
+    await expect(compact).toHaveAttribute("aria-pressed", "false");
+  }
   await expect(page.getByRole("heading", { name: /^Recent / })).toHaveText(["Recent notes", "Recent folders"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await testInfo.attach("home", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
-  await resume.click();
+  await resume.focus();
+  await page.keyboard.press("Enter");
   await expect(noteTitle(page)).toHaveValue("Sketchbook for a quieter interface");
 });
 
@@ -253,7 +263,7 @@ test("opens and dismisses the command palette with keyboard focus returned", asy
   api.notes = [sampleNote("Workshop notes")];
   await page.goto("/notes");
 
-  const trigger = page.getByRole("button", { name: /^(search notes and commands|open command palette)/i });
+  const trigger = page.getByRole("button", { name: /^search (?:ctrl|⌘) k$|^open command palette$/i });
   const palette = page.getByRole("dialog", { name: /command palette/i });
   await trigger.focus();
   await page.keyboard.press("Enter");

@@ -95,6 +95,7 @@ test.each(["", "not-lify-verification"])("sends a passcode and verifies it with 
 			expect(message.text).toBeUndefined();
 		}
 		expect(url).toBe("https://api.resend.com/emails");
+		expect(message.from).toBe(process.env.AUTH_EMAIL_FROM);
 		expect(message.to).toEqual([email]);
 		expect(code).toMatch(/^\d{6}$/);
 

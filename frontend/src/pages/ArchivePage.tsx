@@ -1,5 +1,5 @@
 import LoadingSkeleton from "@/components/LoadingSkeleton";
-import { BookStack } from "trazo-stickers";
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Archive } from "lucide-react";
@@ -37,10 +37,10 @@ const ArchivePage: React.FC = () => {
       {isLoading ? (
         <LoadingSkeleton label="Loading archived notes" shape="cards" />
       ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center py-[clamp(2rem,8svh,4rem)] text-center lg:py-24">
-          <BookStack aria-hidden="true" className="mb-4 size-16 min-[420px]:size-20 lg:size-24" rotate={-6} />
-          <p className="text-[var(--app-muted)] text-sm">No archived notes.</p>
-          <Link to="/notes" className="mt-3 text-sm font-semibold text-[var(--app-focus)] hover:underline">Choose a note to archive</Link>
+        <div className="empty-collection">
+          <EmptyStateArt scene="archive" />
+          <h2>No archived notes.</h2>
+          <Link to="/notes" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--app-focus)] hover:underline">Choose a note to archive</Link>
         </div>
       ) : (
         <section

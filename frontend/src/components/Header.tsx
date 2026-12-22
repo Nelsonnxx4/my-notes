@@ -19,11 +19,11 @@ const Header = () => {
     <header className="bg-[var(--app-surface)] fixed inset-x-0 top-0 z-50 border-b border-[var(--app-border)] pt-[env(safe-area-inset-top)] min-[1101px]:left-60">
       <div className="hidden h-14 items-center gap-3 px-6 min-[1101px]:flex">
         {desktop && library && <NotesSearch />}
-        {showGrid && <div className="flex h-8 items-center rounded-[var(--app-radius-control)] border border-[var(--app-control)] bg-[var(--app-surface)] p-0.5">
+        {showGrid && <div role="group" aria-label="Note grid density" data-density={gridLayout} className="grid-density">
           <button
             aria-label="Comfortable grid"
             aria-pressed={gridLayout === "comfortable"}
-            className={`grid h-6 w-7 place-items-center rounded-[4px] ${gridLayout === "comfortable" ? "bg-[var(--app-active)] text-[var(--app-text)]" : "text-[var(--app-muted)]"}`}
+            className="grid-density-button"
             type="button"
             onClick={() => setGridLayout("comfortable")}
           >
@@ -32,7 +32,7 @@ const Header = () => {
           <button
             aria-label="Compact grid"
             aria-pressed={gridLayout === "compact"}
-            className={`grid h-6 w-7 place-items-center rounded-[4px] ${gridLayout === "compact" ? "bg-[var(--app-active)] text-[var(--app-text)]" : "text-[var(--app-muted)]"}`}
+            className="grid-density-button"
             type="button"
             onClick={() => setGridLayout("compact")}
           >

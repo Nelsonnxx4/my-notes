@@ -1,5 +1,41 @@
 import { test, expect, sampleNote } from "./fixtures";
 
+test("sharing keeps the address on delivery failure and retries with visible progress", async ({ page, api }) => {
+  const email = "reader@example.test";
+  const note = sampleNote("Studio notes");
+  api.notes.push(note);
+  await api.signIn(page);
+  let finishDelivery!: () => void;
+  const delivery = new Promise<void>(resolve => { finishDelivery = resolve; });
+  let granted = false;
+  await page.route("**/workspace/*/members*", async route => {
+    if (route.request().method() === "PUT") {
+      await delivery;
+      granted = true;
+      return route.fulfill({ json: { sent: false } });
+    }
+    await route.fulfill({ json: granted ? [{ pending: true, canEdit: false, user: { id: "reader", email } }] : [] });
+  });
+  await page.route("**/workspace/*/resend", route => route.fulfill({ json: { sent: true } }));
+  await page.goto("/notes/" + note.id);
+  await page.getByRole("button", { name: "Share note" }).click();
+  const dialog = page.getByRole("dialog", { name: "Share note" });
+  const address = dialog.getByLabel("Account email");
+  await address.fill(email);
+  await dialog.getByRole("button", { name: "Grant access" }).click();
+  try {
+    await expect(dialog.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  } finally {
+    finishDelivery();
+  }
+  await expect(dialog.getByRole("status")).toContainText("Access saved.");
+  await expect(address).toHaveValue(email);
+  await address.fill("another@example.test");
+  await dialog.getByRole("button", { name: "Resend" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Invitation sent.");
+  await expect(address).toHaveValue("another@example.test");
+});
+
 for (const role of ["view", "edit"] as const) {
   test(`signed-out recipients can open a ${role} invitation after email verification`, async ({ page, api }) => {
     const note = sampleNote("Invited note");

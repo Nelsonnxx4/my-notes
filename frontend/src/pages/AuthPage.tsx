@@ -1,7 +1,8 @@
 import { primaryButton, secondaryButton } from "@/styles/buttons";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowRight, Loader2, X } from "lucide-react";
+import ForwardArrow from "@/components/ForwardArrow";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import { Button, Form } from "@heroui/react";
 import { GoogleOAuthProvider, GoogleLogin, useGoogleOAuth } from "@react-oauth/google";
 
@@ -154,9 +155,9 @@ const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
         <Button className={primaryButton + " flex w-full min-h-[var(--auth-control-height)] items-center justify-center gap-2.5 px-4 py-2.5 font-bold"} isDisabled={isLoading} type="submit">
           Next
           {isLoading ? (
-            <Loader2 className="animate-spin" size={17} />
+            <Loader2 className="motion-safe:animate-spin" size={17} />
           ) : (
-            <ArrowRight aria-hidden="true" size={18} />
+            <ForwardArrow size={18} />
           )}
         </Button>
       </Form>

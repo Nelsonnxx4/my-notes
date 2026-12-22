@@ -126,7 +126,7 @@ const CreateNotesPage: React.FC = () => {
           type="button"
           onClick={handleSubmit}
         >
-          {isPending ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : null}
+          {isPending ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" size={15} /> : null}
           {isPending ? "Saving…" : "Save"}
         </button>
       </header>
@@ -197,7 +197,7 @@ const CreateNotesPage: React.FC = () => {
                   disabled={!newFolderName.trim() || isCreatingFolder}
                   type="submit"
                 >
-                  {isCreatingFolder ? <Loader2 aria-hidden="true" className="animate-spin" size={15} /> : <Plus aria-hidden="true" size={17} />}
+                  {isCreatingFolder ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" size={15} /> : <Plus aria-hidden="true" size={17} />}
                 </button>
               </form>
               {pickerError && <p className="px-2 pb-2 text-sm text-[var(--app-negative)]" role="alert">{pickerError}</p>}

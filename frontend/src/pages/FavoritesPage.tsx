@@ -1,5 +1,5 @@
 import LoadingSkeleton from "@/components/LoadingSkeleton";
-import { Highlighter } from "trazo-stickers";
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
@@ -37,13 +37,13 @@ const FavoritesPage: React.FC = () => {
       {isLoading ? (
         <LoadingSkeleton label="Loading favourites" shape="cards" />
       ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center py-[clamp(2rem,8svh,4rem)] text-center lg:py-24">
-          <Highlighter aria-hidden="true" className="mb-4 size-16 min-[420px]:size-20 lg:size-24" rotate={-6} />
-          <p className="text-[var(--app-muted)] text-sm">No favourites yet.</p>
-          <p className="text-[var(--app-muted)] text-xs mt-1">
+        <div className="empty-collection">
+          <EmptyStateArt scene="favourites" />
+          <h2>No favourites yet.</h2>
+          <p className="text-[var(--app-muted)] text-sm mt-2">
             Open any note and tap the star to add it here.
           </p>
-          <Link to="/notes" className="mt-3 text-sm font-semibold text-[var(--app-focus)] hover:underline">Browse notes</Link>
+          <Link to="/notes" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--app-focus)] hover:underline">Browse notes</Link>
         </div>
       ) : (
         <section

@@ -72,6 +72,130 @@ select {
   background-repeat: no-repeat;
 }
 select:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
+.notebook-cover {
+  background: #204b40;
+  box-shadow: inset 5px 0 #163c32, inset 7px 0 #517365, 0 2px 0 var(--app-control);
+}
+.notebook-title { font-family: Lora, Georgia, serif; }
+.empty-collection {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: clamp(1.5rem, 6vh, 4.5rem) .75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.empty-collection h2 {
+  margin-top: .85rem;
+  font: 400 clamp(1.35rem, 3vw, 1.85rem)/1.2 Lora, Georgia, serif;
+  color: var(--app-text);
+}
+.sticker-scene {
+  --sheet: #e2f2de;
+  --tape: #f4cd78;
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  width: min(100%, 16rem);
+  aspect-ratio: 8 / 5;
+}
+.sticker-scene-small { width: min(100%, 9rem); }
+.sticker-scene[data-scene="favourites"], .sticker-scene[data-scene="tags"] { --sheet: #f4e1e9; --tape: #b5d5c7; }
+.sticker-scene[data-scene="shared"], .sticker-scene[data-scene="trash"] { --sheet: #dcebf5; --tape: #f4cb99; }
+.sticker-scene[data-scene="archive"], .sticker-scene[data-scene="folders"] { --sheet: #f5e8c9; --tape: #d0bedc; }
+.sticker-sheet {
+  position: absolute;
+  inset: 12% 11% 6% 10%;
+  transform: rotate(-5deg);
+  background-color: var(--sheet);
+  background-image: radial-gradient(circle, #45584742 .85px, transparent 1px);
+  background-size: 9px 9px;
+  clip-path: polygon(0 1%, 100% 0, 99% 97%, 94% 99%, 88% 96%, 81% 99%, 73% 97%, 65% 100%, 57% 98%, 48% 100%, 39% 97%, 29% 99%, 20% 96%, 10% 99%, 0 97%);
+}
+.sticker-tape {
+  position: absolute;
+  left: 18%;
+  top: 8%;
+  width: 21%;
+  height: 12%;
+  transform: rotate(-17deg);
+  background: repeating-linear-gradient(100deg, transparent 0 3px, #fff3 3px 4px), var(--tape);
+}
+.sticker-scene svg { position: absolute; height: auto; }
+.sticker-subject { left: 18%; top: 5%; width: 54%; }
+.sticker-tool { right: 6%; bottom: 2%; width: 32%; }
+.sticker-accent { right: 9%; top: 3%; width: 14%; }
+.sticker-scene[data-scene="shared"] .sticker-subject { left: 8%; top: 0; width: 66%; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .empty-collection .sticker-tool { transition: transform 160ms ease-out; }
+  .empty-collection:has(:is(a, button):is(:hover, :focus-visible)) .sticker-tool { transform: translateY(-3px) rotate(4deg); }
+}
+[aria-expanded="true"] .disclosure-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure-chevron { transition: transform 140ms ease-out; }
+  .workspace-dialog[open] { animation: open-dialog 140ms ease-out; }
+  .swatch-palette button span { transition: transform 140ms ease-out; }
+  .swatch-palette button[aria-pressed="true"] span { transform: scale(1.08); }
+}
+@keyframes open-dialog {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-note-tone] > div > span[aria-hidden], [data-folder-tone] > svg { transition: translate 140ms ease-out; }
+  [data-note-tone]:has(h3 a:is(:hover, :focus-visible)) > div > span[aria-hidden],
+  :is(a, button):is(:hover, :focus-visible) [data-folder-tone] > svg { translate: 0 -2px; }
+}
+.notebook-endpaper {
+  background-color: #dfeddd;
+  background-image: linear-gradient(90deg, transparent 12%, #c59d8380 12%, #c59d8380 calc(12% + 1px), transparent calc(12% + 1px)),
+    repeating-linear-gradient(transparent 0 17px, #718e7f40 17px 18px);
+}
+.resume-link:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.arrow-relay { display: inline-grid; overflow: hidden; }
+.arrow-relay svg { grid-area: 1 / 1; }
+.arrow-relay svg + svg { transform: translateX(-110%); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .arrow-relay svg { transition: transform 180ms ease-out; }
+  :is(a, button):is(:hover, :focus-visible) .arrow-relay svg:first-child { transform: translateX(110%); }
+  :is(a, button):is(:hover, :focus-visible) .arrow-relay svg + svg { transform: translateX(0); }
+}
+.grid-density {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  padding: 3px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-raised);
+}
+.grid-density::before {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  left: 3px;
+  width: 2.5rem;
+  border-radius: 7px;
+  background: var(--app-surface);
+  box-shadow: 0 1px 3px var(--app-control);
+  z-index: -1;
+}
+.grid-density[data-density="compact"]::before { transform: translateX(100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .grid-density::before { transition: transform 160ms ease-out; }
+}
+.grid-density-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2rem;
+  border-radius: 7px;
+  color: var(--app-muted);
+}
+.grid-density-button[aria-pressed="true"] { color: var(--app-focus); }
+@media (forced-colors: active) {
+  .grid-density-button[aria-pressed="true"] { outline: 1px solid Highlight; }
+}
 .note-editing-done { display: none; }
 
 html:has(.settings-dialog:modal) {

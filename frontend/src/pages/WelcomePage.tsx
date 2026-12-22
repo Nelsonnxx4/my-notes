@@ -7,7 +7,7 @@ import {
   SpiralNotebook,
   YellowPencil,
 } from "trazo-stickers";
-import { ArrowRight } from "lucide-react";
+import ForwardArrow from "@/components/ForwardArrow";
 import { useCreateFolder } from "@/hooks/useFolder";
 import { useAuth } from "@/contexts/AuthContext";
 import { primaryButton } from "@/styles/buttons";
@@ -111,7 +111,7 @@ export const WelcomeTour = ({ onClose }: { onClose: () => void }) => {
                 >
                   <Icon size={26} />
                   {choice}
-                  <ArrowRight className="ml-auto" size={15} />
+                  <ForwardArrow className="ml-auto" size={15} />
                 </button>
               ))}
             </div>

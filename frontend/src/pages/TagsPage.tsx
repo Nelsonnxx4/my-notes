@@ -1,3 +1,4 @@
+import EmptyStateArt from "@/components/EmptyStateArt";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -99,11 +100,11 @@ const TagsPage = () => {
         <LoadingSkeleton label="Loading tags" shape="rows" />
       ) : (
         !visible.length && (
-          <p className="flex flex-col items-center gap-4 py-12 text-center text-[var(--app-muted)]"><Hashtag aria-hidden="true" size={84} />
-            {search
+          <div className="empty-collection"><EmptyStateArt scene="tags" />
+            <h2>{search
               ? "No matching tags."
-              : "Create a tag to group notes by topic."}
-          </p>
+              : "Create a tag to group notes by topic."}</h2>
+          </div>
         )
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

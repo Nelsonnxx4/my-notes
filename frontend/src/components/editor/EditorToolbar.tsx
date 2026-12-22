@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import {
   Bold,
+  ChevronDown,
   CheckSquare,
   ImagePlus,
   Italic,
@@ -95,9 +96,9 @@ const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor, font, onFontChang
       className="sticky bottom-[calc(var(--note-nav-space,4rem)+env(safe-area-inset-bottom))] z-30 order-last flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-1 py-px sm:top-[calc(3.5rem+env(safe-area-inset-top))] sm:bottom-auto sm:order-none sm:mb-2"
       role="toolbar"
     >
-      <button type="button" aria-expanded={expanded} onMouseDown={event => event.preventDefault()} className="min-h-11 flex-1 rounded-lg px-3 text-left text-sm font-semibold text-[var(--app-focus)] sm:hidden" onClick={() => {
+      <button type="button" aria-expanded={expanded} onMouseDown={event => event.preventDefault()} className="inline-flex items-center gap-1.5 min-h-11 flex-1 rounded-lg px-3 text-left text-sm font-semibold text-[var(--app-focus)] sm:hidden" onClick={() => {
         setExpanded(!expanded);
-      }}>Format</button>
+      }}>Format <ChevronDown className="disclosure-chevron" size={15} aria-hidden="true" /></button>
       <button type="button" className="note-editing-done min-h-11 px-3 text-sm font-semibold text-[var(--app-focus)]"
         onMouseDown={event => event.preventDefault()}
         onClick={(event) => {

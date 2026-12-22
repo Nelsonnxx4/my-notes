@@ -1,8 +1,10 @@
 import LoadingSkeleton from "@/components/LoadingSkeleton";
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { BookStack, OpenBook, YellowPencil } from "trazo-stickers";
 import { primaryButton } from "@/styles/buttons";
-import { ArrowRight, PenLine, Pencil } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import ForwardArrow from "@/components/ForwardArrow";
+import { PenLine, Pencil } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { lazy, Suspense, useState } from "react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 
@@ -34,14 +36,13 @@ const SectionHeader: React.FC<{ label: string; to: string }> = ({
       className="flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--app-muted)] hover:text-[var(--app-text)]"
       to={to}
     >
-      View all <ArrowRight size={13} strokeWidth={2} />
+      View all<span className="sr-only"> {label.toLowerCase()}</span> <ForwardArrow size={13} />
     </Link>
   </div>
 );
 
 const HomePage: React.FC = () => {
   const { clearFilters } = useNoteFilters();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const location = useLocation();
   const [tour, setTour] = useState(() => Boolean(location.state?.welcome && user && !localStorage.getItem("app:welcomed:" + user.id)));
@@ -75,7 +76,7 @@ const HomePage: React.FC = () => {
     <main className="mobile-workspace-page @container min-h-svh px-3 pb-28 pt-18 min-[375px]:px-4 md:px-6 md:pt-20 min-[1101px]:pb-12 xl:px-10">
       <div className="mb-5 sm:mb-8">
         <p className="mb-1 text-sm text-[var(--app-muted)]">
-          {now.toLocaleDateString("en-US", {
+          {now.toLocaleDateString(undefined, {
             weekday: "long",
             month: "long",
             day: "numeric",
@@ -91,27 +92,27 @@ const HomePage: React.FC = () => {
         <Link to="/sketch" className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--app-focus-soft)] px-1.5 text-sm font-semibold text-[var(--app-focus)]"><Pencil className="size-4 shrink-0" />Sketch</Link>
       </nav>
       {user && <DraftList key={user.id} userId={user.id} />}
-      {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="mb-6 grid grid-cols-[minmax(0,1fr)_clamp(3.25rem,17cqi,5rem)] overflow-hidden rounded-l-md rounded-r-[20px] bg-ink text-paper shadow-[inset_6px_0_#30313a,inset_8px_0_#101118,0_3px_0_var(--app-control)] sm:mb-10 sm:grid-cols-[2fr_1fr]">
-        <div aria-hidden="true" className="pointer-events-none relative col-start-2 row-start-1 h-14 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:row-span-2 sm:h-auto sm:rounded-none">
-          <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-3/4" rotate={-8} />
-          <YellowPencil className="absolute right-1 bottom-1 size-6 sm:size-14" rotate={15} />
+      {isLoading ? <LoadingSkeleton shape="feature" label="Loading featured note" className="mb-6 sm:mb-10" /> : <section className="notebook-cover mb-6 grid grid-cols-[minmax(0,1fr)_clamp(3.25rem,17cqi,5rem)] overflow-hidden rounded-l-md rounded-r-[20px] text-white sm:mb-10 sm:grid-cols-[2fr_1fr]">
+        <div aria-hidden="true" className="notebook-endpaper pointer-events-none relative col-start-2 row-start-1 h-14 overflow-hidden rounded-bl-2xl bg-[#ddf2e6] sm:row-span-2 sm:h-auto sm:rounded-none">
+          {latestNote ? <>
+            <BookStack className="absolute top-1/2 left-1/2 h-auto w-13 -translate-1/2 sm:w-[min(72%,13rem)]" rotate={-8} />
+            <YellowPencil className="absolute right-1 bottom-1 hidden size-14 sm:block" rotate={15} />
+          </> : <div className="absolute inset-0 grid place-items-center"><EmptyStateArt scene="notes" /></div>}
         </div>
         <div className="col-start-1 row-start-1 min-w-0 pt-4 pr-2 pl-4 sm:px-[clamp(1.5rem,3cqi,2.5rem)] sm:pt-6">
-          {latestNote && <p className="flex items-center gap-2 text-xs font-semibold tracking-widest text-emerald-200 uppercase"><PenLine size={15} />Continue writing</p>}
-          <h2 className="line-clamp-2 text-[clamp(1.35rem,7cqi,3.6rem)] leading-[1.1] font-medium tracking-tight wrap-anywhere sm:my-2">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
-          {notePreview && <p className="mt-2 truncate text-sm text-zinc-300">{notePreview}</p>}
+          {latestNote && <p className="flex items-center gap-2 text-sm font-medium text-emerald-100"><PenLine size={15} />Continue writing</p>}
+          <h2 className="notebook-title line-clamp-2 text-[clamp(1.35rem,7cqi,3.6rem)] leading-[1.1] font-medium tracking-tight wrap-anywhere sm:my-2">{latestNote?.title || (latestNote ? "Untitled note" : "Start a fresh page.")}</h2>
+          {notePreview && <p className="mt-2 truncate text-sm text-emerald-50">{notePreview}</p>}
         </div>
           <div className="col-span-full row-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 p-4 sm:col-span-1 sm:px-[clamp(1.5rem,3cqi,2.5rem)] sm:pb-6">
-            <button className={primaryButton + " inline-flex min-h-11 items-center gap-3 px-5 text-sm"} onClick={() => navigate(latestNote ? `/notes/${latestNote.id}` : "/create")}>
-              {latestNote ? "Resume note" : "Create a note"} <ArrowRight size={16} />
-            </button>
+            <Link className={primaryButton + " resume-link inline-flex min-h-11 items-center gap-3 px-5 text-sm"} to={latestNote ? `/notes/${latestNote.id}` : "/create"}>
+              {latestNote ? "Resume note" : "Create a note"}
+              <ForwardArrow />
+            </Link>
             {!latestNote && <Link to="/folders" className="inline-flex min-h-11 items-center gap-2 text-sm underline underline-offset-4"><OpenBook size={20} />Create a folder</Link>}
           </div>
       </section>}
 
-      <div className="mb-4 flex items-center gap-5">
-        <Link to="/welcome" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
-      </div>
       {tour && <WorkspaceDialog title="Welcome" isOpen className="inset-y-0! my-auto h-fit max-h-[calc(100dvh-2rem)]! w-[min(56rem,calc(100%-2rem))]! backdrop:backdrop-blur-sm" onClose={() => {
         if (user) localStorage.setItem("app:welcomed:" + user.id, "true");
         setTour(false);
@@ -164,6 +165,9 @@ const HomePage: React.FC = () => {
             ))
           )}
         </section>
+      </div>
+      <div className="flex items-center border-t border-[var(--app-border)] pt-2">
+        <Link to="/welcome" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--app-focus)]"><OpenBook size={21}/>Welcome tour</Link>
       </div>
     </main>
   );

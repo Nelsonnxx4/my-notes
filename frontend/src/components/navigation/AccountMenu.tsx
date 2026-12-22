@@ -79,7 +79,7 @@ const AccountMenu = ({
             <span className="min-w-0 flex-1 break-words text-left font-medium">
               {name}
             </span>
-            <ChevronUp size={15} />
+            <ChevronUp className="disclosure-chevron" aria-hidden="true" size={15} />
           </>
         )}
       </button>

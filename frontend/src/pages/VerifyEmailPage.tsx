@@ -152,7 +152,7 @@ const VerifyEmailPage = () => {
           disabled={Boolean(pending) || code.length !== CODE_LENGTH}
           type="submit"
         >
-          {pending === "verify" && <Loader2 className="animate-spin" size={15} />}
+          {pending === "verify" && <Loader2 className="motion-safe:animate-spin" size={15} />}
           Verify email
         </button>
       </form>

@@ -36,7 +36,7 @@ const WorkspaceDialog = ({
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className={"inset-x-0 top-[min(10vh,5rem)] bottom-auto mx-auto max-h-[calc(100dvh-min(10vh,5rem)-env(safe-area-inset-bottom)-1rem)] w-[min(calc(100%-2rem),36rem)] rounded-[18px] border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-xl backdrop:bg-black/40 " + (className ?? "")}
+      className={"workspace-dialog inset-x-0 top-[min(10vh,5rem)] bottom-auto mx-auto max-h-[calc(100dvh-min(10vh,5rem)-env(safe-area-inset-bottom)-1rem)] w-[min(calc(100%-2rem),36rem)] rounded-[18px] border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] shadow-xl backdrop:bg-black/40 " + (className ?? "")}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

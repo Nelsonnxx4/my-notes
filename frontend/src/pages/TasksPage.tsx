@@ -1,3 +1,4 @@
+import EmptyStateArt from "@/components/EmptyStateArt";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -106,7 +107,7 @@ const TasksPage = () => {
         </aside>
         <section className="min-w-0 p-3.5 min-[420px]:p-5 lg:min-h-96 lg:p-8">
           <div className="flex items-start justify-between gap-3">
-            <SpiralNotebook size={42} />
+            {lists.length || isError ? <SpiralNotebook size={42} /> : <EmptyStateArt scene="tasks" compact />}
             {active && (
               <Link
                 className="inline-flex items-center gap-1 text-sm text-[var(--app-focus)]"
@@ -152,7 +153,7 @@ const TasksPage = () => {
                         : "border-[var(--app-muted)]")
                     }
                   >
-                    {t.checked && <Check size={14} />}
+                    <Check aria-hidden="true" size={14} className={"motion-safe:transition-[opacity,scale] motion-safe:duration-150 " + (t.checked ? "opacity-100" : "scale-75 opacity-0")} />
                   </span>
                   <span
                     className={

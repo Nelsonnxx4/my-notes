@@ -167,7 +167,7 @@ const DataSettings = () => {
               >
                 {deleting && (
                   <Loader2
-                    className="animate-spin"
+                    className="motion-safe:animate-spin"
                     size={14}
                     strokeWidth={1.5}
                   />

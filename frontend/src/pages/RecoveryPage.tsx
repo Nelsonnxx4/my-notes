@@ -1,3 +1,4 @@
+import EmptyStateArt from "@/components/EmptyStateArt";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ function Trash() {
     <h1 className="mb-6 mobile-page-title text-3xl font-semibold">Trash</h1>
     {list.isPending && <p>Loading deleted notes…</p>}
     {list.isError && <p role="alert">Couldn’t load deleted notes. <button onClick={() => list.refetch()}>Retry</button></p>}
-    {list.data?.length === 0 && <p>Trash is empty.</p>}
+    {list.data?.length === 0 && <div className="empty-collection"><EmptyStateArt scene="trash" /><h2>Trash is empty.</h2></div>}
     {list.data?.map(note => <article key={note.id} className="flex items-center justify-between gap-3 border-b border-[var(--app-rule)] py-3">
       <div><h2 className="break-words font-semibold">{note.title}</h2><p className="text-sm text-[var(--app-muted)]">Deleted {new Date(note.deletedAt).toLocaleString()}</p></div>
       <button className={button} disabled={restore.isPending} onClick={() => restore.mutate(note.id)}>Restore</button>

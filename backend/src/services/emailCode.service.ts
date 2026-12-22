@@ -1,3 +1,4 @@
+import { authEmailSender } from "./authEmail.service";
 import { createHmac, randomInt } from "node:crypto";
 import redisClient from "../config/redis";
 import { HttpError } from "../lib/httpError";
@@ -63,10 +64,9 @@ const evalCode = async (script: string, keys: string[], args: string[]) => {
 
 export const sendEmailCode = async (email: string) => {
 	const secret = process.env.JWT_SECRET;
-	const apiKey = process.env.RESEND_API_KEY;
-	const from = process.env.AUTH_EMAIL_FROM;
+	const send = authEmailSender();
 
-	if (!secret || !apiKey || !from || !redisClient.isReady) {
+	if (!secret || !send || !redisClient.isReady) {
 		return { status: "unavailable" } as const;
 	}
 
@@ -89,19 +89,7 @@ export const sendEmailCode = async (email: string) => {
 		};
 	let response: Response;
 	try {
-		response = await fetch("https://api.resend.com/emails", {
-			method: "POST",
-			headers: {
-				Authorization: "Bearer " + apiKey,
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
-				from,
-				to: [email],
-				...message,
-			}),
-			signal: AbortSignal.timeout(10_000),
-		});
+		response = await send(email, message);
 	} catch {
 		console.error("Passcode email delivery request failed");
 		return { status: "unavailable" } as const;

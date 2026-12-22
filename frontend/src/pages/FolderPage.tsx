@@ -1,3 +1,4 @@
+import EmptyStateArt from "@/components/EmptyStateArt";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { BookStack } from "trazo-stickers";
 import { Link } from "react-router-dom";
@@ -62,7 +63,7 @@ const FolderPage: React.FC = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.97 }}
                   initial={{ opacity: 0, scale: 0.97 }}
-                  transition={{ duration: 0.3, delay: i * 0.04 }}
+                  transition={{ duration: 0.2, delay: Math.min(i, 3) * 0.03 }}
                 >
                   <Link to={"/notes?folder=" + encodeURIComponent(folder.id)} onClick={clearFilters} className="block rounded-xl"><FolderCard
                     colorScheme={colorScheme}
@@ -77,11 +78,11 @@ const FolderPage: React.FC = () => {
           <motion.div
             animate={{ opacity: 1, scale: 1 }}
             initial={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.3, delay: folders.length * 0.04 }}
+            transition={{ duration: 0.2 }}
           >
             {isAdding || !folders.length ? (
               <div className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5">
-                <BookStack size={48} />
+                {folders.length ? <BookStack size={48} /> : <EmptyStateArt scene="folders" compact />}
                 {!folders.length && <h2 className="text-lg font-semibold">Create your first folder</h2>}
                 <div className="flex flex-col gap-2">
                   <input
@@ -104,7 +105,7 @@ const FolderPage: React.FC = () => {
                       onClick={handleCreate}
                     >
                       {isCreating ? (
-                        <Loader2 className="animate-spin" size={11} />
+                        <Loader2 className="motion-safe:animate-spin" size={11} />
                       ) : (
                         <Check size={11} />
                       )}
