@@ -24,8 +24,22 @@ dist-ssr
 *.sln
 *.sw?
 
+# environment files 
+.env*
 
 pnpm-lock.yaml
 yarn.lock
-package-lock.json
 bun.lockb
+.env
+
+# Playwright artifacts
+playwright-report/
+test-results/
+
+
+# sample
+sample-images/
+sample-images
+docs/sample-images/
+docs/sample-images
+ui-handoff.txts

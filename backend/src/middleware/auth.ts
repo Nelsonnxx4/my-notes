@@ -1,39 +1,34 @@
-import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import type { Request, Response, NextFunction } from "express";
+import { isSessionRevoked, readSession } from "../services/session.service";
 
-interface JwtPayload {
-  id: string;
-  email: string;
+interface AuthenticatedUser {
+	id: string;
+	email: string;
 }
 
 declare global {
-  namespace Express {
-    interface Request {
-      user?: JwtPayload;
-    }
-  }
+	namespace Express {
+		interface Request {
+			user?: AuthenticatedUser;
+			authSession?: { token: string; expiresAt: number };
+		}
+	}
 }
 
-export const protect = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): void => {
-  const authHeader = req.headers.authorization;
+export const protect = async (req: Request, res: Response, next: NextFunction) => {
+	const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "")?.[1];
+	if (!token) {
+		res.status(401).json({ message: "No token provided" });
+		return;
+	}
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    res.status(401).json({ message: "No token provided" });
-    return;
-  }
+	const session = readSession(token);
+	if (!session || (await isSessionRevoked(token))) {
+		res.status(401).json({ message: "Invalid, expired, or revoked session" });
+		return;
+	}
 
-  const token = authHeader.split(" ")[1];
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as JwtPayload;
-
-    req.user = decoded;
-    next();
-  } catch {
-    res.status(401).json({ message: "Invalid or expired token" });
-  }
+	req.user = { id: session.id, email: session.email };
+	req.authSession = { token, expiresAt: session.exp };
+	next();
 };

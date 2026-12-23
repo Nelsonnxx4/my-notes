@@ -2,6 +2,14 @@ import type { NavigateOptions } from "react-router-dom";
 
 import { HeroUIProvider } from "@heroui/system";
 import { useHref, useNavigate } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+
+import { useState, type ReactNode } from "react";
+import { createQueryClient } from "@/lib/queryClient";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { AppearanceProvider } from "@/contexts/AppearanceContext";
+import { NoteFiltersProvider } from "@/contexts/NoteFiltersContext";
+import { SyncStatusProvider } from "@/contexts/SyncStatusContext";
 
 declare module "@react-types/shared" {
   interface RouterConfig {
@@ -9,12 +17,34 @@ declare module "@react-types/shared" {
   }
 }
 
-export function Provider({ children }: { children: React.ReactNode }) {
+const SessionQueries = ({ children }: { children: ReactNode }) => {
+  const [client] = useState(createQueryClient);
+  return (
+    <QueryClientProvider client={client}>
+      <SyncStatusProvider>{children}</SyncStatusProvider>
+    </QueryClientProvider>
+  );
+};
+
+const SessionBoundary = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
+  return <SessionQueries key={user ? "user:" + user.id : "guest"}>{children}</SessionQueries>;
+};
+
+export const Provider = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
 
   return (
-    <HeroUIProvider navigate={navigate} useHref={useHref}>
-      {children}
-    </HeroUIProvider>
+    <AuthProvider>
+      <AppearanceProvider>
+        <SessionBoundary>
+          <NoteFiltersProvider>
+            <HeroUIProvider navigate={navigate} useHref={useHref}>
+              {children}
+            </HeroUIProvider>
+          </NoteFiltersProvider>
+        </SessionBoundary>
+      </AppearanceProvider>
+    </AuthProvider>
   );
-}
+};

@@ -1,70 +1,64 @@
+import { randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import pool from "../config/db";
-import type { RegisterDTO, LoginDTO } from "../types";
+import prisma from "../config/prisma";
+import { HttpError } from "../lib/httpError";
+import type { LoginDTO } from "../types";
+import { issueSession } from "./session.service";
 
-export const registerUser = async ({ email, password }: RegisterDTO) => {
-  // Check if email already exists
-  const existing = await pool.query("SELECT id FROM users WHERE email = $1", [
-    email,
-  ]);
-
-  if (existing.rows.length > 0) {
-    throw new Error("Email already in use");
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 12);
-
-  const { rows } = await pool.query(
-    `INSERT INTO users (email, password)
-     VALUES ($1, $2)
-     RETURNING id, email, created_at`,
-    [email, hashedPassword]
-  );
-
-  const user = rows[0];
-  const token = jwt.sign(
-    { id: user.id, email: user.email },
-    process.env.JWT_SECRET!,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "1h" }
-  );
-
-  return { user, token };
-};
+const safeUserFields = { id: true, email: true, name: true, createdAt: true } as const;
+export const accountFields = { ...safeUserFields, googleId: true } as const;
+type UserStore = Pick<Prisma.TransactionClient, "user">;
 
 export const loginUser = async ({ email, password }: LoginDTO) => {
-  const { rows } = await pool.query("SELECT * FROM users WHERE email = $1", [
-    email,
-  ]);
+	const user = await prisma.user.findUnique({ where: { email } });
 
-  if (rows.length === 0) {
-    throw new Error("Invalid email or password");
-  }
+	if (!user || !await bcrypt.compare(password, user.password)) {
+		throw new HttpError(400, "Invalid email or password");
+	}
 
-  const user = rows[0];
-  const isMatch = await bcrypt.compare(password, user.password);
-
-  if (!isMatch) {
-    throw new Error("Invalid email or password");
-  }
-
-  const token = jwt.sign(
-    { id: user.id, email: user.email },
-    process.env.JWT_SECRET!,
-    { expiresIn: process.env.JWT_EXPIRES_IN }
-  );
-
-  // Never return the password
-  const { password: _pw, ...safeUser } = user;
-
-  return { user: safeUser, token };
+	return issueSession(user);
 };
 
-export const getUserById = async (id: string) => {
-  const { rows } = await pool.query(
-    "SELECT id, email, created_at FROM users WHERE id = $1",
-    [id]
-  );
+export const findEmailAccount = async (db: UserStore, email: string) => {
+	const matches = await db.user.findMany({
+		where: { email: { equals: email, mode: "insensitive" } },
+		select: accountFields,
+		take: 2,
+	});
+	if (matches.length > 1) {
+		throw new HttpError(409, "Multiple accounts use this email address. Contact support to sign in.");
+	}
 
-  return rows[0] || null;
+	return matches[0] ?? null;
 };
+
+export const resolveEmailAccount = async (db: UserStore, email: string, googleId?: string) => {
+	const existing = await findEmailAccount(db, email);
+	if (existing) return { user: existing, isNewAccount: false };
+
+	const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
+	const [created] = await db.user.createManyAndReturn({
+		data: [{ email, password, googleId }],
+		skipDuplicates: true,
+		select: accountFields,
+	});
+	if (created) return { user: created, isNewAccount: true };
+	const user = await findEmailAccount(db, email) ?? (googleId
+		? await db.user.findUnique({ where: { googleId }, select: accountFields })
+		: null);
+	if (!user) throw new HttpError(409, "Please try signing in again.");
+	return { user, isNewAccount: false };
+};
+
+export const signInWithVerifiedEmail = async (email: string) => {
+	const { user, isNewAccount } = await resolveEmailAccount(prisma, email);
+	return { ...issueSession(user), isNewAccount };
+};
+
+export const getUserById = (id: string) => {
+	return prisma.user.findUnique({ where: { id }, select: safeUserFields });
+};
+
+export const updateDisplayName = (id: string, name: string) =>
+	prisma.user.update({ where: { id }, data: { name }, select: safeUserFields });

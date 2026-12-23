@@ -10,8 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+*.tsbuildinfo
 *.local
-.env
 
 # Editor directories and files
 .vscode/*
@@ -24,8 +24,9 @@ dist-ssr
 *.sln
 *.sw?
 
+.env
+.env*
 
 pnpm-lock.yaml
 yarn.lock
-package-lock.json
 bun.lockb

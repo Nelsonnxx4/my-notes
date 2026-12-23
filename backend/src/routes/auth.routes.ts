@@ -1,84 +1,87 @@
 import { Router, Request, Response } from "express";
-import { registerUser, loginUser, getUserById } from "../services/auth.service";
 import { protect } from "../middleware/auth";
-import { googleSignIn } from "../services/google.service";
+import { revokeSession } from "../services/session.service";
+import { validate } from "../middleware/validate";
+import { loginUser, getUserById, signInWithVerifiedEmail, updateDisplayName } from "../services/auth.service";
+import { googleSignIn, googleCredentialSignIn } from "../services/google.service";
+import { sendEmailCode, verifyEmailCode } from "../services/emailCode.service";
+import { loginSchema, googleAuthSchema, emailCodeRequestSchema, emailCodeVerifySchema, profileSchema } from "../schemas";
 
 const router = Router();
 
-// POST /api/auth/google
-router.post("/google", async (req: Request, res: Response) => {
-  try {
-    const { idToken } = req.body;
+router.post(
+	"/google",
+	validate(googleAuthSchema),
+	async (req: Request, res: Response) => {
+		const result = req.body.credential
+			? await googleCredentialSignIn(req.body.credential)
+			: await googleSignIn(req.body.accessToken);
+		res.status(200).json(result);
+	},
+);
 
-    if (!idToken) {
-      res.status(400).json({ message: "Google ID token is required" });
-      return;
-    }
-
-    const result = await googleSignIn(idToken);
-
-    res.status(200).json(result);
-  } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Google sign-in failed";
-
-    res.status(401).json({ message });
-  }
-});
-// POST /api/auth/register
-router.post("/register", async (req: Request, res: Response) => {
-  try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      res.status(400).json({ message: "Email and password are required" });
-      return;
-    }
-
-    const result = await registerUser({ email, password });
-
-    res.status(201).json(result);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Registration failed";
-
-    res.status(400).json({ message });
-  }
+router.post("/signup", (_req, res) => {
+	res.status(410).json({ message: "Create your account by verifying an email passcode." });
 });
 
-// POST /api/auth/login
-router.post("/login", async (req: Request, res: Response) => {
-  try {
-    const { email, password } = req.body;
+router.post(
+	"/login",
+	validate(loginSchema),
+	async (req: Request, res: Response) => {
+		const result = await loginUser(req.body);
+		res.status(200).json(result);
+	},
+);
 
-    if (!email || !password) {
-      res.status(400).json({ message: "Email and password are required" });
-      return;
-    }
-
-    const result = await loginUser({ email, password });
-
-    res.status(200).json(result);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Login failed";
-
-    res.status(401).json({ message });
-  }
+router.post("/email-code", validate(emailCodeRequestSchema), async (req, res) => {
+	const result = await sendEmailCode(req.body.email.trim().toLowerCase());
+	if (result.status === "unavailable") {
+		res.status(503).json({ message: "Unable to send a passcode right now. Please try again later." });
+		return;
+	}
+	if (result.status === "limited") {
+		res.set("Retry-After", String(result.retryAfter));
+		res.status(429).json({ message: "Please wait before requesting another passcode.", retryAfter: result.retryAfter });
+		return;
+	}
+	res.status(202).json({ retryAfter: result.retryAfter });
 });
 
-// GET /api/auth/me  — get current logged in user
+router.post("/email-code/verify", validate(emailCodeVerifySchema), async (req, res) => {
+	const { code } = req.body;
+	const email = req.body.email.trim().toLowerCase();
+	const verified = await verifyEmailCode(email, code);
+	if (verified === null) {
+		res.status(503).json({ message: "Passcode verification is temporarily unavailable." });
+		return;
+	}
+	if (!verified) {
+		res.status(400).json({ message: "That passcode is invalid or has expired. Check it or request a new one." });
+		return;
+	}
+	res.set("Cache-Control", "no-store");
+	res.json(await signInWithVerifiedEmail(email));
+});
+
+router.post("/logout", protect, async (req, res) => {
+	const { token, expiresAt } = req.authSession!;
+	await revokeSession(token, expiresAt);
+	res.status(204).end();
+});
+
 router.get("/me", protect, async (req: Request, res: Response) => {
-  try {
-    const user = await getUserById(req.user!.id);
+	const user = await getUserById(req.user!.id);
 
-    if (!user) {
-      res.status(404).json({ message: "User not found" });
-      return;
-    }
+	if (!user) {
+		res.status(404).json({ message: "User not found" });
+		return;
+	}
 
-    res.status(200).json(user);
-  } catch {
-    res.status(500).json({ message: "Server error" });
-  }
+	res.status(200).json(user);
+});
+
+router.patch("/me", protect, validate(profileSchema), async (req, res) => {
+	res.set("Cache-Control", "no-store").json(await updateDisplayName(req.user!.id, req.body.name));
 });
 
 export default router;

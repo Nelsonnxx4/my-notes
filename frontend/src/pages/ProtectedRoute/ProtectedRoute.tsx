@@ -1,16 +1,17 @@
 import { Navigate } from "react-router-dom";
 
+import { useAuth } from "@/contexts/AuthContext";
+
 type ProtectedRouteProps = {
   children: React.ReactNode;
 };
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  //   const { user, isLoading } = authStore;
+  const { isAuthenticated } = useAuth();
 
-  //   if (isLoading) return <LoadingScreen />;
-
-  // if (!user)
-  return <Navigate to={"/login"} />;
+  if (!isAuthenticated) {
+    return <Navigate replace to="/auth/login" />;
+  }
 
   return <>{children}</>;
 };
