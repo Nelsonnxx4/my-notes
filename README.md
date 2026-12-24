@@ -17,6 +17,8 @@ Not-lify is a private notes workspace for collecting ideas, finding them again, 
 
 ## Architecture
 
+On Render, `npm start` checks the existing PostgreSQL database before the API starts. If required tables or columns are missing, it runs the recovery, collaboration, invitation, reminder and preference upgrades in one transaction and verifies them before committing. The database role needs permission to apply these upgrades. Other hosts should follow the manual upgrade steps below. For an empty database, initialize the full Prisma schema first.
+
 ### Account preferences and signed-in devices
 
 Open **Settings → Preferences** to manage Notifications, Editor, AI & Voice, and Privacy & Sharing. On narrow screens, swipe across the section names. Browser alerts use the current browser's permission and a per-account switch on this device. The other new preferences are stored in PostgreSQL and cached per account in the browser. Enable **Email reminders** before choosing **Email me** on individual reminders. Turning the account switch off pauses delivery for all scheduled reminders. Sign-in codes are independent of invitation email settings.

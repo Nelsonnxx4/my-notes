@@ -10,6 +10,7 @@
 	},
 	"scripts": {
 		"build": "tsc --build",
+		"prestart": "node scripts/upgrade-render.cjs",
 		"start": "node ./dist/index.js",
 		"dev": "nodemon ./src/index.ts",
 		"db:generate": "prisma generate",

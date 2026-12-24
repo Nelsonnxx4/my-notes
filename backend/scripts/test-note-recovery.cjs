@@ -25,6 +25,17 @@ async function run() {
       created.push(name);
     }
     process.env.DATABASE_URL = process.env.DIRECT_URL = uri(source);
+    // Reproduce the original schema in the disposable database before restoring into it.
+    const legacy = new Client({ connectionString: uri(restored) });
+    await legacy.connect();
+    try {
+      await legacy.query("CREATE TABLE users (id TEXT PRIMARY KEY); CREATE TABLE notes (id TEXT PRIMARY KEY); INSERT INTO notes VALUES ('existing')");
+      const upgrade = require("./upgrade-render.cjs");
+      await upgrade(uri(restored));
+      await upgrade(uri(restored));
+      assert.deepEqual((await legacy.query("SELECT id, deleted_at FROM notes")).rows, [{ id: "existing", deleted_at: null }]);
+      await legacy.query("DROP TABLE preferences, reminders, note_versions, voice_memos, note_members, note_invitations, notes, users");
+    } finally { await legacy.end(); }
     const prismaDir = path.dirname(require.resolve("prisma/package.json"));
     execFileSync(process.execPath, [path.join(prismaDir, require("prisma/package.json").bin.prisma), "db", "push"], { stdio: "inherit" });
     db = require("../dist/config/prisma").default;
