@@ -207,7 +207,7 @@ function SharedReader({ id, account }: { id: string; account: string }) {
             ) : (
               <span className="text-sm text-[var(--app-muted)]">View only</span>
             )}
-            <VoiceMemo id={id} />
+            {result.data?.includeAudio!==false && <VoiceMemo id={id} />}
             <button
               className={editorMetadataAction}
               disabled={result.isFetching}

@@ -7,9 +7,10 @@ export function authEmailSender() {
 	const apiKey = process.env.RESEND_API_KEY?.trim();
 	if (!from || !apiKey) return undefined;
 
-	return (to: string, content: AuthEmailContent) => fetch("https://api.resend.com/emails", {
+	return (to: string, content: AuthEmailContent, deliveryId?: string) => fetch("https://api.resend.com/emails", {
 		method: "POST",
-		headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+		headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json",
+			...(deliveryId && { "Idempotency-Key": deliveryId }) },
 		body: JSON.stringify({ ...content, from, to: [to] }),
 		signal: AbortSignal.timeout(10_000),
 	});

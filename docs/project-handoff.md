@@ -1,6 +1,24 @@
 # Not-lify project handoff
 
+## Approved roadmap
+
+Work through these phases in order. The numbers match the original proposal.
+
+| Phase | Scope |
+| --- | --- |
+| 1. Reliability and invitations | Finish live invitation delivery and recipient verification, fix intermittent mobile voice recording, and add regression tests for both flows. |
+| 2. Reminders and notifications | Add one-time and recurring reminders for notes and tasks, snoozing, upcoming and overdue lists, and browser and email notifications. Calendar views and calendar integrations are out of scope. |
+| 5. AI assistant and voice transcription | Add writing assistance in the editor and transcribe voice memos into editable text. |
+
+**Under consideration** — A desktop app for quick capture and native reminders. Desktop development awaits a separate decision.
+
 ## Where we stopped
+
+The local implementation now includes the reminder migration, alert settings, a reminder email worker, Gemini writing assistance and OpenAI voice memo transcription. See the [setup and deployment instructions](../README.md#account-preferences-and-signed-in-devices). Apply the reminder and preference upgrades before enabling this API revision. Set `GEMINI_API_KEY` for writing and `OPENAI_API_KEY` for transcription on the server. Provider calls in tests use simulated responses. Verify both providers and delivery with approved test data before release.
+
+Recording now waits briefly for a nonempty audio chunk and distinguishes missing input from an oversized file. Test microphone permissions and short recordings on physical phones before release.
+
+### Previous release checks
 
 The invitation changes build on commit `d7c6167`, which added voice memos and shared-note editing permissions. They cover email invitations, recipient sign-in, share-dialog feedback, and editor and palette updates.
 

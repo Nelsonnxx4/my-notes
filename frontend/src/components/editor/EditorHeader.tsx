@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Note } from "@/types";
+import { usePreferences } from "@/contexts/Preferences";
 import { deleteNote, updateNote } from "@/api/notes.api";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 
 const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
   const navigate = useNavigate();
+  const {prefs}=usePreferences();
   const queryClient = useQueryClient();
 
   const { mutate: remove } = useMutation({
@@ -63,7 +65,7 @@ const EditorHeader = ({ note, isSaving, children, onDeleted }: Props) => {
           aria-label="Delete note"
           className={secondaryButton + " p-3 hover:text-[var(--app-negative)]"}
           onClick={() => {
-            remove();
+            if(!prefs.confirmDelete || window.confirm("Move this note to Trash?")) remove();
           }}
         >
           <Trash2 size={18} strokeWidth={1.5} />

@@ -23,6 +23,7 @@ import {
   useUnarchiveNote,
 } from "@/hooks/mutations/useNoteActions";
 import { useToggleFavorite } from "@/hooks/useFavorites";
+import { usePreferences } from "@/contexts/Preferences";
 import type { Tag } from "@/types";
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 
@@ -81,6 +82,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
 }) => {
   const navigate = useNavigate();
   const { mutate: deleteNote } = useDeleteNote();
+  const {prefs}=usePreferences();
   const { mutate: archiveNote } = useArchiveNote();
   const { mutate: unarchiveNote } = useUnarchiveNote();
   const { mutate: toggleFavorite } = useToggleFavorite();
@@ -158,7 +160,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   else archiveNote(noteId);
                   break;
                 case "delete":
-                  deleteNote(noteId);
+                  if(!prefs.confirmDelete || window.confirm("Move this note to Trash?")) deleteNote(noteId);
                   break;
               }
             }}

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { activeTasks } from "./reminders";
 import prisma from "../config/prisma";
 import { HttpError } from "../lib/httpError";
 import type { CreateNoteDTO, UpdateNoteDTO } from "../types";
@@ -168,6 +169,11 @@ export const updateLockedNote = async (
 		}
 		throw error;
 	});
+	if (content !== undefined && previous.content?.includes("data-task-id")) {
+		const current = new Set(activeTasks(content));
+		const removed = activeTasks(previous.content).filter(id => !current.has(id));
+		if (removed.length) await tx.reminder.deleteMany({ where: { noteId, taskId: { in: removed } } });
+	}
 	return formatNote(note);
 };
 

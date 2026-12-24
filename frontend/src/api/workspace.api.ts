@@ -8,10 +8,12 @@ export interface SharedDocument {
   updatedAt: string;
 }
 export interface SharedNote {
+  includeAudio?: boolean;
   canEdit: boolean;
   note: SharedDocument;
 }
 interface Member {
+  includeAudio?: boolean;
   pending?: boolean;
   canEdit: boolean;
   user: { id: string; email: string };
@@ -38,14 +40,14 @@ export const saveShared = async (note: SharedDocument) =>
     })
   ).data;
 export const listMembers = async (id: string) => (await api.get<Member[]>(path(id) + "/members")).data;
-export const grantAccess = (id: string, email: string, canEdit: boolean) =>
-  api.put(path(id) + "/members", { email, canEdit });
-export const inviteByEmail = async (id: string, email: string, canEdit: boolean) =>
-  (await api.put<{ sent: boolean }>(path(id) + "/members", { email, canEdit }, { params: { notify: true } })).data;
+export const grantAccess = (id: string, email: string, canEdit: boolean, includeAudio?:boolean) =>
+  api.put(path(id) + "/members", { email, canEdit, includeAudio });
+export const inviteByEmail = async (id: string, email: string, canEdit: boolean,includeAudio:boolean) =>
+  (await api.put<{ sent: boolean; muted?:boolean }>(path(id) + "/members", { email, canEdit,includeAudio }, { params: { notify: true } })).data;
 export const cancelInvitation = (id: string, inviteId: string) =>
   api.delete(path(id) + "/invitations/" + encodeURIComponent(inviteId));
 export const resendInvitation = async (id: string, email: string) =>
-  (await api.post<{ sent: boolean }>(path(id) + "/resend", { email })).data;
+  (await api.post<{ sent: boolean; muted?:boolean }>(path(id) + "/resend", { email })).data;
 export const revokeAccess = (id: string, userId: string) =>
   api.delete(path(id) + "/members/" + encodeURIComponent(userId));
 export const getMemo = async (id: string) => (await api.get<Memo | null>(path(id) + "/memo")).data;

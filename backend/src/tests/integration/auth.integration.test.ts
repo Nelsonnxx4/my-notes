@@ -6,6 +6,7 @@ import request from "supertest";
 import app from "../../index";
 import prisma from "../../config/prisma";
 import redis from "../../config/redis";
+import { deliverReminders, occurrence } from "../../services/reminders";
 
 const run = randomUUID();
 const addresses = new Set<string>();
@@ -117,6 +118,171 @@ test("health reports that the API and its backing services are ready", async () 
 	expect((await request(app).get("/readyz")).body).toEqual({ status: "ready" });
 });
 
+test("reminders are private, retry once due, and move to the next occurrence", async () => {
+ const old = process.env;
+ process.env = {...old, REMINDER_EMAIL_ENABLED:"true", APP_PUBLIC_URL:"https://notes.example.test"};
+ try {
+  const owner = await seedUser(address("reminder-owner"));
+  await prisma.preferences.create({data:{userId:owner.id,emailReminders:true,hideContent:false}});
+  const other = await seedUser(address("reminder-guest"));
+  const token = "Bearer "+sessionFor(owner);
+  const guest = "Bearer "+sessionFor(other);
+  const note = await prisma.notes.create({data:{title:"Plan",userId:owner.id}});
+  const path="/api/reminders";
+  const input={noteId:note.id,label:"Review",dueAt:new Date(Date.now()+60000).toISOString(),email:true,cadence:"daily"};
+  await request(app).post(path).set("Authorization",guest).send(input).expect(404);
+  await request(app).post(path).set("Authorization",token).send({...input,dueAt:"bad"}).expect(400);
+  const {body}=await request(app).post(path).set("Authorization",token).send(input).expect(201);
+  const url=path+"/"+body.id;
+  await request(app).delete(url).set("Authorization",guest).expect(204);
+  expect((await request(app).get(path).set("Authorization",guest)).body.items).toEqual([]);
+  const dueAt=new Date(Date.now()-60000);
+  await prisma.reminder.update({where:{id:body.id},data:{dueAt}});
+  deliveryStatus=503;
+  await deliverReminders();
+  expect(mail.size).toBe(0);
+  deliveryStatus=202;
+  const retry=new Date(Date.now()+180000);
+  await prisma.preferences.update({where:{userId:owner.id},data:{emailReminders:false}});
+  await deliverReminders(retry);
+  expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  await prisma.preferences.update({where:{userId:owner.id},data:{emailReminders:true}});
+  await Promise.all([deliverReminders(retry),deliverReminders(retry)]);
+  expect(mail.get(owner.email)).toContain("Review");
+  expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  await prisma.preferences.update({where:{userId:owner.id},data:{hideContent:true}});
+  await deliverReminders(new Date(+retry+86400000));
+  expect(mail.get(owner.email)).toContain("A reminder is due.");
+  expect(mail.get(owner.email)).not.toContain("Review");
+  await request(app).patch(url).set("Authorization",token).send({action:"done",dueAt}).expect(204);
+  const scheduled=(await request(app).get(path).set("Authorization",token)).body.items[0];
+  expect(scheduled.dueAt).toBe(new Date(+dueAt+86400000).toISOString());
+  expect(occurrence(dueAt,"weekly",new Date(+dueAt+8*86400000)).current.getTime()).toBe(+dueAt+7*86400000);
+  await prisma.reminder.update({where:{id:body.id},data:{dueAt}});
+  await request(app).patch(url).set("Authorization",token).send({action:"snooze",dueAt}).expect(204);
+  expect((await prisma.reminder.findUniqueOrThrow({where:{id:body.id}})).dueAt.getTime()).toBeGreaterThan(Date.now()+590000);
+  await request(app).delete(url).set("Authorization",token).expect(204);
+ } finally {process.env=old;}
+});
+
+test("completing a linked checklist item cancels its reminder", async()=>{
+ const owner=await seedUser(address("tasks"));
+ const token="Bearer "+sessionFor(owner);
+ const taskId=randomUUID();
+ const content='<ul data-type="taskList"><li data-type="taskItem" data-task-id="'+taskId+'" data-checked="false"><p>Read</p></li></ul>';
+ const note=await prisma.notes.create({data:{title:"Books",content,userId:owner.id}});
+ const input={noteId:note.id,taskId,label:"Read",dueAt:new Date(Date.now()+60000).toISOString(),email:false,cadence:"once"};
+ await request(app).post("/api/reminders").set("Authorization",token).send(input).expect(201);
+ await request(app).patch("/api/notes/"+note.id).set("Authorization",token).send({content:content.replace("false","true")}).expect(200);
+ expect(await prisma.reminder.count({where:{noteId:note.id}})).toBe(0);
+ await request(app).post("/api/reminders").set("Authorization",token).send(input).expect(409);
+});
+
+test("assistant validates requests and restricts transcription to the memo owner", async()=>{
+ const old=process.env;
+ process.env={...old,GEMINI_API_KEY:"",GEMINI_WRITING_MODEL:"",OPENAI_API_KEY:"test-key"};
+ try {
+  const owner=await seedUser(address("ai-owner"));
+  const other=await seedUser(address("ai-guest"));
+  const token="Bearer "+sessionFor(owner);
+  const note=await prisma.notes.create({data:{title:"Meeting",userId:owner.id}});
+  const memo=await prisma.voiceMemo.create({data:{noteId:note.id,mediaType:"audio/webm",audio:new Uint8Array([1,2])}});
+  const path="/api/assistant/write";
+  await request(app).post(path).expect(401);
+  const write=(action="summarize")=>request(app).post(path).set("Authorization",token)
+   .send({action,text:"Hello",language:"French"});
+  await write().expect(503);
+  process.env.GEMINI_API_KEY="test-gemini";
+  await request(app).post(path).set("Authorization",token).send({action:"translate",text:"Hey"}).expect(400);
+  const audio="/api/assistant/transcribe/"+memo.id;
+  await request(app).post(audio).set("Authorization","Bearer "+sessionFor(other)).expect(404);
+  await request(app).patch("/api/preferences").set("Authorization",token).send({writing:false,transcription:false}).expect(200);
+  await request(app).post(path).set("Authorization",token).send({action:"summarize",text:"Hello"}).expect(403);
+  await request(app).post(audio).set("Authorization",token).expect(403);
+  await request(app).patch("/api/preferences").set("Authorization",token).send({writing:true,transcription:true}).expect(200);
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+  const mock=jest.mocked(globalThis.fetch);
+  delete process.env.OPENAI_API_KEY;
+  await request(app).post(audio).set("Authorization",token).expect(503);
+  for(const action of ["summarize","proofread","expand","actions","translate"]){
+   mock.mockResolvedValueOnce(Response.json({candidates:[{finishReason:"STOP",content:{
+    parts:[{thought:true,text:"excluded"},{text:"Bon"},{text:"jour"}]}}]}));
+   await write(action).expect(200,{text:"Bonjour"});
+   const [url,options]=mock.mock.calls.at(-1)!;
+   expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
+   expect(options?.headers).toEqual({"x-goog-api-key":"test-gemini","Content-Type":"application/json"});
+   const body=JSON.parse(String(options?.body));
+   expect(body.systemInstruction.parts[0].text).toBeTruthy();
+   expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({text:"Hello",...(action==="translate"&&{language:"French"})});
+  }
+  mock.mockResolvedValueOnce(Response.json({promptFeedback:{blockReason:"SAFETY"}}));
+  await write().expect(422);
+  mock.mockResolvedValueOnce(Response.json({candidates:[{finishReason:"MAX_TOKENS",content:{parts:[{text:"partial"}]}}]}));
+  await write().expect(422);
+  mock.mockResolvedValueOnce(new Response("provider details",{status:429}));
+  await write().expect(429);
+  mock.mockResolvedValueOnce(Response.json({candidates:[]}));
+  await write().expect(502);
+  delete process.env.GEMINI_API_KEY;
+  process.env.OPENAI_API_KEY="test-key";
+  mock.mockResolvedValueOnce(Response.json({text:"Transcript"}));
+  await request(app).post(audio).set("Authorization",token).expect(200,{text:"Transcript"});
+  expect(mock.mock.calls.at(-1)?.[0]).toBe("https://api.openai.com/v1/audio/transcriptions");
+  expect(mock.mock.calls.at(-1)?.[1]?.body).toBeInstanceOf(FormData);
+  mock.mockResolvedValueOnce(new Response("sensitive details",{status:500}));
+  await request(app).post(audio).set("Authorization",token).expect(502);
+ } finally {process.env=old;}
+});
+
+test("preferences are private and device revocation covers registered and older sessions", async()=>{
+ const owner=await seedUser(address("devices"));
+ const guest=await seedUser(address("devices-other"));
+ const a="Bearer "+sessionFor(owner), b="Bearer "+sessionFor(owner);
+ const unseen="Bearer "+sessionFor(owner), other="Bearer "+sessionFor(guest);
+ const path="/api/preferences";
+ const get=(token:string)=>request(app).get(path).set("Authorization",token);
+ await request(app).patch(path).set("Authorization",a).send({userId:guest.id}).expect(400);
+ await request(app).patch(path).set("Authorization",a).send({font:"lora",shortcuts:false}).expect(200);
+ expect((await get(b)).body).toMatchObject({font:"lora",shortcuts:false});
+ expect((await get(other)).body).toEqual({});
+ const devices=path+"/sessions";
+ const result=await request(app).get(devices).set("Authorization",a).expect(200);
+ expect(result.body).toHaveLength(2);
+ const id=result.body.find((s:{current:boolean})=>!s.current).id;
+ await request(app).delete(devices+"/"+id).set("Authorization",other).expect(204);
+ await get(b).expect(200);
+ await request(app).delete(devices+"/"+id).set("Authorization",a).expect(204);
+ await get(b).expect(401);
+ await request(app).delete(devices).set("Authorization",a).expect(204);
+ await get(a).expect(401);
+ await get(unseen).expect(401);
+ await get(other).expect(200);
+ const fresh=await verify(owner.email,await sendCode(owner.email));
+ await get("Bearer "+fresh.body.token).expect(200);
+});
+
+test("invitation preferences mute delivery, block new grants and keep audio separate from note access",async()=>{
+ const owner=await seedUser(address("private-owner"));
+ const guest=await seedUser(address("private-guest"));
+ const auth="Bearer "+sessionFor(owner), recipient="Bearer "+sessionFor(guest);
+ const note=await prisma.notes.create({data:{title:"Private",userId:owner.id}});
+ const memo=await prisma.voiceMemo.create({data:{noteId:note.id,mediaType:"audio/webm",audio:new Uint8Array([1])}});
+ const prefix="/api/workspace/"+note.id;
+ const grant=()=>request(app).put(prefix+"/members?notify=true").set("Authorization",auth).send({email:guest.email,canEdit:false,includeAudio:false});
+ const update=(incoming:boolean)=>request(app).patch("/api/preferences").set("Authorization",recipient).send({incoming,invitationEmails:false}).expect(200);
+ await update(false);
+ await grant().expect(403);
+ await update(true);
+ await grant().expect(200,{sent:false,muted:true});
+ await request(app).post(prefix+"/resend").set("Authorization",auth).send({email:guest.email}).expect(200,{sent:false,muted:true});
+ expect(globalThis.fetch).not.toHaveBeenCalled();
+ await request(app).get("/api/workspace/shared/"+note.id).set("Authorization",recipient).expect(200);
+ await request(app).get(prefix+"/memo").set("Authorization",recipient).expect(404);
+ await request(app).get(prefix+"/memo/"+memo.id).set("Authorization",recipient).expect(404);
+ await request(app).put(prefix+"/members").set("Authorization",auth).send({email:guest.email,canEdit:false,includeAudio:true}).expect(204);
+ await request(app).get(prefix+"/memo/"+memo.id).set("Authorization",recipient).expect(200);
+});
+
 test("an emailed invitation survives a delivery failure and opens for the verified recipient", async () => {
 	process.env.APP_PUBLIC_URL = "https://notes.example.test";
 	const owner = await seedUser(address("invite-owner"));
@@ -130,6 +296,9 @@ test("an emailed invitation survives a delivery failure and opens for the verifi
 	deliveryStatus = 202;
 	expect((await send().expect(200)).body.sent).toBe(true);
 	const message = mail.get(recipient);
+	const resend = await request(app).post("/api/workspace/" + note.id + "/resend")
+		.set("Authorization", ownerAuth).send({ email: recipient }).expect(200);
+	expect(resend.body.sent).toBe(true);
 	expect(message).toContain("https://notes.example.test/invite/" + note.id);
 	expect(message).not.toContain("Private");
 	const open = (auth: string) => request(app).post("/api/workspace/invitations/" + note.id + "/open").set("Authorization", auth);
@@ -137,7 +306,15 @@ test("an emailed invitation survives a delivery failure and opens for the verifi
 	const list = await request(app).get(endpoint).set("Authorization", ownerAuth);
 	expect(list.body).toMatchObject([{ pending: true, user: { email: recipient } }]);
 	const verified = await verify(recipient, await sendCode(recipient));
+	const senders = jest.mocked(globalThis.fetch).mock.calls
+		.filter(([url]) => String(url) === "https://api.resend.com/emails")
+		.map(([, options]) => JSON.parse(String(options?.body)).from);
+	// Failed delivery, retry, explicit resend and sign-in code all use the same sender.
+	expect(senders).toEqual(Array(4).fill(process.env.AUTH_EMAIL_FROM));
 	const auth = "Bearer " + verified.body.token;
+	await request(app).patch("/api/preferences").set("Authorization",auth).send({incoming:false}).expect(200);
+	await open(auth).expect(404);
+	await request(app).patch("/api/preferences").set("Authorization",auth).send({incoming:true}).expect(200);
 	await open(auth).expect(204);
 	await open(auth).expect(204);
 	await request(app).get("/api/workspace/shared/" + note.id).set("Authorization", auth).expect(200);
@@ -153,7 +330,7 @@ test("shared notes enforce roles, serialize edits, and revoke access to voice me
 	const note = await prisma.notes.create({ data: { title: "Meeting", content: "<p>Original</p>", userId: owner.id } });
 	const prefix = "/api/workspace/" + note.id;
 	const shared = "/api/workspace/shared/" + note.id;
-	const grant = (canEdit: boolean) => request(app).put(prefix + "/members").set("Authorization", ownerAuth).send({ email: guest.email, canEdit });
+	const grant = (canEdit: boolean) => request(app).put(prefix + "/members").set("Authorization", ownerAuth).send({ email: guest.email, canEdit,includeAudio:true });
 	const edit = (title: string) => request(app).patch(shared).set("Authorization", guestAuth)
 		.send({ title, content: "<p>Updated</p>", expected_updated_at: note.updatedAt.toISOString() });
 	const read = (path: string) => request(app).get(path).set("Authorization", guestAuth);

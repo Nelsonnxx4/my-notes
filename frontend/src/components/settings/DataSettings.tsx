@@ -95,17 +95,17 @@ const DataSettings = () => {
   ];
 
   return (
-    <div className="w-full  space-y-6">
+    <div className="space-y-6">
       <div>
         <h3 className="text-base font-semibold text-[var(--app-text)] mb-3">Export</h3>
         <p className="text-xs text-[var(--app-muted)] mb-3">
           Download the {isLoading ? "" : notes.length} unarchived {notes.length === 1 ? "note" : "notes"} in your workspace.
         </p>
-        <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
           {exportOptions.map(({ fmt, desc, fn }) => (
             <button
               key={fmt}
-              className="flex items-center justify-between w-full px-4 py-3 rounded-xl border border-[var(--app-control)] hover:bg-[var(--app-raised)] transition group cursor-pointer disabled:opacity-50"
+              className="group flex w-52 max-w-full items-center justify-between gap-3 rounded-xl border border-[var(--app-control)] px-3 py-2.5 transition hover:bg-[var(--app-raised)] cursor-pointer disabled:opacity-50"
               disabled={isLoading || notes.length === 0}
               type="button"
               onClick={fn}
@@ -115,7 +115,7 @@ const DataSettings = () => {
                 <p className="text-xs text-[var(--app-muted)]">{desc}</p>
               </div>
               <Download
-                className="text-[var(--app-muted)] group-hover:text-green-400 transition"
+                className="shrink-0 text-[var(--app-muted)] group-hover:text-green-400 transition"
                 size={15}
                 strokeWidth={1.5}
               />
@@ -136,7 +136,7 @@ const DataSettings = () => {
 
         {!showConfirm ? (
           <button
-            className="flex items-center gap-2 w-full px-4 py-3 rounded-xl border border-[var(--app-negative)] text-[var(--app-negative)] text-sm font-medium hover:bg-[var(--app-danger-soft)] transition cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 px-3 py-2 rounded-xl border border-[var(--app-negative)] text-[var(--app-negative)] text-sm font-medium hover:bg-[var(--app-danger-soft)] transition cursor-pointer disabled:opacity-50"
             disabled={notes.length === 0}
             type="button"
             onClick={() => setShowConfirm(true)}
@@ -145,14 +145,14 @@ const DataSettings = () => {
             Delete all notes
           </button>
         ) : (
-          <div className="p-4 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] space-y-3">
+          <div className="w-fit max-w-full p-4 rounded-xl border border-[var(--app-negative)] bg-[var(--app-danger-soft)] space-y-3">
             <p className="text-sm text-[var(--app-negative)] font-medium">
               Are you sure? This will move all {notes.length}{" "}
               notes to Trash.
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
-                className={secondaryButton + " flex-1 py-2 text-sm cursor-pointer"}
+                className={secondaryButton + " min-h-11 px-3 py-2 text-sm cursor-pointer"}
                 disabled={deleting}
                 type="button"
                 onClick={() => setShowConfirm(false)}
@@ -160,7 +160,7 @@ const DataSettings = () => {
                 Cancel
               </button>
               <button
-                className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70"
+                className="min-h-11 px-3 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70"
                 disabled={deleting}
                 type="button"
                 onClick={handleDeleteAll}

@@ -2,12 +2,16 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Users, X } from "lucide-react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { usePreferences } from "@/contexts/Preferences";
 import { cancelInvitation, errorMessage, grantAccess, inviteByEmail, listMembers, resendInvitation, revokeAccess } from "@/api/workspace.api";
 import { editorMetadataAction, primaryButton } from "@/styles/buttons";
 
 function AccessForm({ id, close }: { id: string; close: () => void }) {
   const [email, setEmail] = useState("");
-  const [canEdit, setCanEdit] = useState(false);
+  const {prefs}=usePreferences();
+  const [canEdit, setCanEdit] = useState(prefs.defaultEdit);
+  const [audio,setAudio]=useState(false);
+  const includeAudio=prefs.shareAudio==="always" || (prefs.shareAudio==="ask" && audio);
   const [notice, setNotice] = useState("");
   const client = useQueryClient();
   const key = ["members", id];
@@ -22,10 +26,16 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
   });
   const grant = useMutation({
     mutationFn: (recipient: { email: string; canEdit?: boolean }) => recipient.canEdit === undefined
-      ? resendInvitation(id, recipient.email) : inviteByEmail(id, recipient.email, recipient.canEdit),
+      ? resendInvitation(id, recipient.email) : inviteByEmail(id, recipient.email, recipient.canEdit,includeAudio),
     onMutate: () => { setNotice(""); change.reset(); },
     onSuccess: (delivery, recipient) => {
-      if (delivery?.sent && recipient.canEdit !== undefined) setEmail("");
+      if ((delivery?.sent || delivery?.muted) && recipient.canEdit !== undefined) {
+        setEmail(""); setAudio(false); setCanEdit(prefs.defaultEdit);
+      }
+      if(delivery?.muted){
+        setNotice("Access saved. Email is disabled for this recipient.");
+        return client.invalidateQueries({queryKey:key});
+      }
       setNotice(delivery?.sent ? "Invitation sent." : "Access saved. Email couldn’t be sent. Select Resend to retry.");
       return client.invalidateQueries({ queryKey: key });
     },
@@ -41,7 +51,7 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
         </button>
       </header>
       <p className="text-sm text-[var(--app-muted)]">
-        Invite someone by email to open this note and its voice memo.
+        Invite someone by email. Voice memo access covers current and future recordings on this note.
       </p>
       <form
         className="flex flex-wrap items-end gap-2"
@@ -65,7 +75,7 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
             aria-invalid={missingAccount || undefined}
             aria-describedby={grantError ? "share-grant-error" : undefined}
             value={email}
-            onChange={(event) => { setEmail(event.target.value); grant.reset(); setNotice(""); }}
+            onChange={(event) => { setEmail(event.target.value); setAudio(false); grant.reset(); setNotice(""); }}
           />
         </label>
         <select
@@ -81,6 +91,9 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
         <button className={primaryButton + " min-h-11 px-4"} disabled={change.isPending || grant.isPending}>
           {grant.isPending && grant.variables.canEdit !== undefined ? "Sending…" : "Grant access"}
         </button>
+        {prefs.shareAudio==="ask" ? <label className="flex w-full items-center gap-2 text-sm">
+          <input type="checkbox" checked={audio} disabled={grant.isPending} onChange={e=>setAudio(e.target.checked)}/>Include voice memos
+        </label>:<p className="w-full text-sm">New shares {includeAudio?"include":"exclude"} voice memos.</p>}
         {grantError && <p id="share-grant-error" role="alert" className="w-full break-words text-sm text-[var(--app-negative)]">
           {missingAccount
             ? "Account not found. Check the email address."
@@ -101,9 +114,13 @@ function AccessForm({ id, close }: { id: string; close: () => void }) {
         {members.data?.length === 0 && (
           <p className="mt-1 text-sm text-[var(--app-muted)]">Only you have access.</p>
         )}
-        {members.data?.map(({ user, canEdit: editable, pending }) => (
+        {members.data?.map(({ user, canEdit: editable, pending, includeAudio:allowed }) => (
           <div key={user.id} className="flex flex-wrap items-center gap-2 py-1 text-sm">
             <span className="min-w-0 basis-full break-all">{user.email}{pending && " · Pending"}</span>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" aria-label={"Voice memos for "+user.email} checked={!!allowed} disabled={change.isPending || grant.isPending}
+                onChange={e=>{const checked=e.target.checked;change.mutate(()=>grantAccess(id,user.email,editable,checked))}}/>Voice memos
+            </label>
             <select
               aria-label={"Access for " + user.email}
               className="min-h-11 bg-[var(--app-surface)]"

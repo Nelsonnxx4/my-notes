@@ -11,6 +11,10 @@ import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/auth.routes";
 import notesRoutes from "./routes/notes.routes";
 import workspaceRoutes from "./routes/workspace.routes";
+import reminderRoutes from "./routes/reminders.routes";
+import assistantRoutes from "./routes/assistant.routes";
+import preferenceRoutes from "./routes/preferences.routes";
+import { startReminderWorker } from "./services/reminders";
 import tagsRoutes from "./routes/tags.routes";
 import foldersRoutes from "./routes/folders.routes";
 import favoritesRoutes from "./routes/favorites.routes";
@@ -92,6 +96,9 @@ app.get("/", (_req, res) => {
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/notes", notesRoutes);
 app.use("/api/workspace", workspaceRoutes);
+app.use("/api/reminders", reminderRoutes);
+app.use("/api/assistant", assistantRoutes);
+app.use("/api/preferences", preferenceRoutes);
 app.use("/api/tags", tagsRoutes);
 app.use("/api/folders", foldersRoutes);
 app.use("/api/favorites", favoritesRoutes);
@@ -103,6 +110,7 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 if (process.env.NODE_ENV !== "test") {
+	startReminderWorker();
 	const missingAuthSettings = ["JWT_SECRET", "REDIS_URL", "RESEND_API_KEY", "AUTH_EMAIL_FROM"]
 		.filter((key) => !process.env[key]?.trim());
 	if (missingAuthSettings.length) {

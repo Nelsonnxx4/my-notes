@@ -27,6 +27,7 @@ const redisEval = jest.mocked(redisClient.eval);
 
 beforeEach(() => {
 	jest.resetAllMocks();
+	redisEval.mockResolvedValue(1);
 });
 
 afterEach(() => {

@@ -1,4 +1,5 @@
 import EmptyStateArt from "@/components/EmptyStateArt";
+import { ReminderButton } from "@/components/Reminders";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -62,6 +63,7 @@ const TasksPage = () => {
       setChosen(note.id);
       cache.setQueryData(["note", note.id], note);
       broadcastNotesChanged();
+      void cache.invalidateQueries({queryKey:["reminders"]});
       await cache.invalidateQueries({ queryKey: ["notes"] });
     },
     onError: () => {
@@ -165,6 +167,12 @@ const TasksPage = () => {
                     {t.text}
                   </span>
                 </button>
+                {!t.checked && active && <ReminderButton noteId={active.note.id} label={t.text} task={async () => {
+                  if (t.id) return t.id;
+                  const taskId = crypto.randomUUID();
+                  await change.mutateAsync({note:active.note,edit:{index:t.index,taskId}});
+                  return taskId;
+                }} />}
                 <button
                   aria-label={"Schedule " + t.text}
                   aria-expanded={

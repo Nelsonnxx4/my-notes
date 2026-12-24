@@ -9,6 +9,7 @@ import TaskItem from "@tiptap/extension-task-item";
 
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 import { useAppearance } from "@/contexts/AppearanceContext";
+import { usePreferences } from "@/contexts/Preferences";
 import { createSpellingPlugin, spellingKey } from "@/lib/editorSpelling";
 
 const NoteTaskItem = TaskItem.extend({
@@ -16,6 +17,7 @@ const NoteTaskItem = TaskItem.extend({
     return {
       ...this.parent?.(),
       "data-task-due": { default: null, keepOnSplit: false },
+      "data-task-id": { default: null, keepOnSplit: false },
     };
   },
 });
@@ -52,6 +54,7 @@ const NoteContentEditor: React.FC<Props> = ({
   onEditorReady,
 }) => {
   const { spellCheck } = useAppearance();
+  const {prefs}=usePreferences();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -102,7 +105,7 @@ const NoteContentEditor: React.FC<Props> = ({
     }
   }, [defaultContent, editor]);
 
-  return <EditorContent editor={editor} />;
+  return <EditorContent editor={editor} className={prefs.spacing==="compact"?"[&_.tiptap]:leading-6!":prefs.spacing==="relaxed"?"[&_.tiptap]:leading-10!":""} />;
 };
 
 export default NoteContentEditor;

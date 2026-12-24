@@ -17,11 +17,35 @@ model User {
 
   notes     Notes[]
   sharedNotes NoteMember[]
+  preferences Preferences?
   tags      Tags[]
   folders   Folder[]
 
   @@index([email])
   @@map("users")
+}
+
+model Preferences {
+  userId String @id @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailReminders Boolean @default(false)
+  invitationEmails Boolean @default(true)
+  banners Boolean @default(true)
+  hideContent Boolean @default(true)
+  templates Boolean @default(true)
+  confirmDelete Boolean @default(true)
+  shortcuts Boolean @default(true)
+  writing Boolean @default(true)
+  recording Boolean @default(true)
+  transcription Boolean @default(true)
+  showAssistant Boolean @default(true)
+  incoming Boolean @default(true)
+  defaultEdit Boolean @default(false)
+  font String @default("inter")
+  background String @default("#FFFFFF")
+  spacing String @default("normal")
+  shareAudio String @default("ask")
+  @@map("preferences")
 }
 
 model Notes {
@@ -32,6 +56,7 @@ model Notes {
   versions   NoteVersion[]
   members    NoteMember[]
   invitations NoteInvitation[]
+  reminders Reminder[]
   memo       VoiceMemo?
   isPinned   Boolean  @default(false) @map("is_pinned")
   isArchived Boolean  @default(false) @map("is_archived")
@@ -49,7 +74,23 @@ model Notes {
   @@map("notes")
 }
 
+model Reminder {
+  id String @id @default(cuid())
+  noteId String @map("note_id")
+  note Notes @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  taskId String? @map("task_id")
+  label String
+  dueAt DateTime @map("due_at")
+  cadence String
+  email Boolean
+  sentAt DateTime? @map("sent_at")
+  retryAt DateTime? @map("retry_at")
+  @@index([email, dueAt])
+  @@map("reminders")
+}
+
 model NoteInvitation {
+  includeAudio Boolean @default(true) @map("include_audio")
   id String @id @default(cuid())
   noteId String @map("note_id")
   email String
@@ -61,6 +102,7 @@ model NoteInvitation {
 }
 
 model NoteMember {
+  includeAudio Boolean @default(true) @map("include_audio")
   noteId  String @map("note_id")
   userId  String @map("user_id")
   canEdit Boolean @default(false) @map("can_edit")

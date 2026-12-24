@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Mic, X } from "lucide-react";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import type { Editor } from "@tiptap/react";
+import { AssistantPanel } from "./Assistant";
+import { usePreferences } from "@/contexts/Preferences";
 import { errorMessage, fetchAudio, getMemo, removeMemo, uploadMemo } from "@/api/workspace.api";
 import { editorMetadataAction, primaryButton, secondaryButton } from "@/styles/buttons";
 
@@ -72,7 +75,7 @@ function StoredAudio({ id, memoId }: { id: string; memoId: string }) {
   return audio.data ? <AudioPlayer blob={audio.data} /> : <p role="status">Loading audio…</p>;
 }
 
-function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: () => void }) {
+function MemoDialog({ id, owner, close, editor }: { id: string; owner: boolean; close: () => void; editor?: Editor | null }) {
   const memo = useQuery({
     queryKey: ["memo", id],
     queryFn: () => getMemo(id),
@@ -80,11 +83,13 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
     gcTime: 0,
     retry: false,
   });
+  const { prefs } = usePreferences();
   const recorder = useRef<MediaRecorder | null>(null);
   const alive = useRef(true);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<Blob | null>(null);
   const [recording, setRecording] = useState(false);
+  const [hasAudio, setHasAudio] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
@@ -141,6 +146,8 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
       let size = 0;
       let failed = false;
       active.ondataavailable = (event) => {
+        if (!event.data.size || recorder.current !== active || !alive.current) return;
+        setHasAudio(true);
         size += event.data.size;
         if (size <= limit) chunks.push(event.data);
         else if (active.state === "recording") active.stop();
@@ -160,14 +167,19 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
         if (!alive.current) return;
         setRecording(false);
         if (failed) return;
-        if (!size || size > limit) {
+        if (!size) {
+          setMessage("No audio was captured. Check your microphone and try again.");
+          return;
+        }
+        if (size > limit) {
           setMessage("Try a shorter recording, up to 5 MB.");
           return;
         }
         setDraft(new Blob(chunks, { type: active.mimeType || chunks[0].type }));
         setMessage("Recording ready to preview.");
       };
-      active.start(1000);
+      setHasAudio(false);
+      active.start(250);
       setElapsed(0);
       setRecording(true);
     } catch {
@@ -237,6 +249,7 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
         ) : memo.data ? (
           <>
             <StoredAudio key={memo.data.id} id={id} memoId={memo.data.id} />
+            {owner && editor && prefs.transcription && <AssistantPanel key={"transcript-"+memo.data.id} editor={editor} memoId={memo.data.id} close={close} />}
             {owner &&
               (confirmRemove ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -293,17 +306,19 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
                 onClick={() => {
                   if (recorder.current?.state === "recording") recorder.current.stop();
                 }}
+                disabled={!hasAudio && elapsed < 4}
               >
                 Stop recording
               </button>
+              {!hasAudio && <span role="status">{elapsed < 4 ? "Starting microphone…" : "No audio received yet. You can stop and retry."}</span>}
             </div>
           ) : (
             <>
               <p className="text-sm text-[var(--app-muted)]">
-                Record up to two minutes or attach an audio file up to 5 MB.
+                {prefs.recording ? "Record up to two minutes or attach an audio file up to 5 MB." : "Attach an audio file up to 5 MB."}
               </p>
               <div className="flex flex-wrap gap-2">
-                {typeof MediaRecorder !== "undefined" &&
+                {prefs.recording && typeof MediaRecorder !== "undefined" &&
                   typeof navigator.mediaDevices?.getUserMedia === "function" && (
                     <button
                       className={primaryButton + " min-h-11 px-4"}
@@ -350,7 +365,7 @@ function MemoDialog({ id, owner, close }: { id: string; owner: boolean; close: (
   );
 }
 
-export default function VoiceMemo({ id, owner = false }: { id: string; owner?: boolean }) {
+export default function VoiceMemo({ id, owner = false, editor }: { id: string; owner?: boolean; editor?: Editor | null }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -358,7 +373,7 @@ export default function VoiceMemo({ id, owner = false }: { id: string; owner?: b
         <Mic size={16} aria-hidden="true" />
         Voice memo
       </button>
-      {open && <MemoDialog id={id} owner={owner} close={() => setOpen(false)} />}
+      {open && <MemoDialog id={id} owner={owner} editor={editor} close={() => setOpen(false)} />}
     </>
   );
 }

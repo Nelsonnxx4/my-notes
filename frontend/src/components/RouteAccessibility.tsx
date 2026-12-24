@@ -11,6 +11,7 @@ const titles: Record<string, string> = {
   "/folders": "Folders",
   "/tags": "Tags",
   "/tasks": "Tasks",
+  "/reminders": "Reminders",
   "/templates": "Templates",
   "/sketch": "Sketch",
   "/settings": "Settings",

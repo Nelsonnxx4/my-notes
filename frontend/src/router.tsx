@@ -22,6 +22,7 @@ const TagsPage = lazy(() => import("./pages/TagsPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const SketchPage = lazy(() => import("./pages/SketchPage"));
 const TasksPage = lazy(() => import("./pages/TasksPage"));
+const RemindersPage = lazy(() => import("./pages/RemindersPage"));
 const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 const WelcomePage = lazy(() => import("./pages/WelcomePage"));
 const FolderPage = lazy(() => import("./pages/FolderPage"));
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/home", element: <HomePage /> },
           { path: "/tasks", element: <TasksPage /> },
+          { path: "/reminders", element: <RemindersPage /> },
           { path: "/sketch", element: <DraftEditorRoute sketch /> },
           { path: "/templates", element: <TemplatesPage /> },
           { path: "/welcome", element: <WelcomePage /> },

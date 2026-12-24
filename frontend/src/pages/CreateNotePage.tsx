@@ -14,6 +14,9 @@ import { useCreateNote } from "@/hooks/mutations/useCreateNote";
 import { useFolders, useCreateFolder } from "@/hooks/useFolder";
 import TagSelector from "@/components/editor/TagSelector";
 import EditorToolbar from "@/components/editor/EditorToolbar";
+import { WritingAssistant } from "@/components/editor/Assistant";
+import { usePreferences } from "@/contexts/Preferences";
+import { colorOptions } from "@/constant/colorPickerOptions";
 import NoteContentEditor from "@/components/editor/NoteContentEditor";
 import { useAppearance } from "@/contexts/AppearanceContext";
 import LeaveDraftDialog, { useDraftNavigation, useEditorDraft } from "@/components/LeaveDraftDialog";
@@ -47,10 +50,12 @@ const CreateNotesPage: React.FC = () => {
   const { data: folders = [], isLoading: loadingFolders } = useFolders();
   const { mutate: createFolder, isPending: isCreatingFolder } = useCreateFolder();
   const { showWordCount, lineNumbers, spellCheck } = useAppearance();
+  const {prefs}=usePreferences();
 
-  const [initial] = useState<NoteDraft>(() => restored ?? { kind: "note", title: initialTemplate?.title ?? "", content: initialTemplate?.html ?? "", font: "inter", folderId: params.get("folder"), tagIds: [] });
+  const [initial] = useState<NoteDraft>(() => restored ?? { kind: "note", title: initialTemplate?.title ?? "", content: initialTemplate?.html ?? "", font: prefs.font, folderId: params.get("folder"), tagIds: [] });
   const [title, setTitle] = useState(initial.title);
-  const [font, setFont] = useState<NoteFont>(initial.font);
+  const [chosenFont, setFont] = useState<NoteFont>();
+  const font=chosenFont??(restored ? initial.font : prefs.font);
   const [content, setContent] = useState(initial.content);
   const [selectedFolderId, setSelectedFolderId] = useState(initial.folderId);
   const [selectedTagIds, setSelectedTagIds] = useState(initial.tagIds);
@@ -61,7 +66,7 @@ const CreateNotesPage: React.FC = () => {
   const [stats, setStats] = useState(() => parseStats(initial.content));
   const [editor, setEditor] = useState<Editor | null>(null);
   const changed = title !== initial.title || (content !== initial.content && !(editor?.isEmpty && !initial.content)) ||
-    font !== initial.font || selectedFolderId !== initial.folderId || selectedTagIds.join() !== initial.tagIds.join();
+    (chosenFont!==undefined && font !== initial.font) || selectedFolderId !== initial.folderId || selectedTagIds.join() !== initial.tagIds.join();
   const blocker = useDraftNavigation(session, changed);
 
   const handleSubmit = () => {
@@ -103,7 +108,7 @@ const CreateNotesPage: React.FC = () => {
 
   return (
     <main className="@container mx-auto flex min-h-svh max-w-4xl flex-col px-3 pb-[calc(var(--note-nav-space,4rem)+.25rem)] pt-16 min-[375px]:px-4 sm:px-6 min-[1101px]:pb-4" onKeyDownCapture={event => {
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
+      if (prefs.shortcuts && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key === "Enter"
         && !event.repeat && !event.nativeEvent.isComposing && !document.querySelector("dialog[open], [role=dialog][aria-modal=true]")) {
         event.preventDefault();
         event.stopPropagation();
@@ -131,7 +136,7 @@ const CreateNotesPage: React.FC = () => {
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-2 [@media(max-height:600px)]:gap-1">
+      <div className={"flex flex-1 flex-col gap-2 [@media(max-height:600px)]:gap-1 "+(colorOptions.find(c=>c.value===prefs.background)?.surface??"")}>
         {error && (
           <p className="rounded-[var(--app-radius-control)] bg-[var(--app-danger-soft)] px-3 py-2 text-sm text-[var(--app-negative)]" role="alert">
             {error}
@@ -207,7 +212,8 @@ const CreateNotesPage: React.FC = () => {
           <TagSelector selected={selectedTagIds} onChange={setSelectedTagIds} />
         </div>
 
-        {editor && editor.isEmpty && (
+        <WritingAssistant editor={editor} />
+        {prefs.templates && editor && editor.isEmpty && (
           <div className="grid grid-cols-3 gap-1.5 text-sm text-[var(--app-muted)] @[30rem]:flex @[30rem]:flex-wrap @[30rem]:items-center">
             <span className="sr-only @[30rem]:not-sr-only">Start with</span>
             <button type="button" className={starterButton} onClick={() => setSelecting(true)}><SpiralNotebook size={18}/><span><span className="@max-[24rem]:sr-only">Select </span>template</span></button>

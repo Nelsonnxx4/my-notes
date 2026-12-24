@@ -8,6 +8,7 @@ import {
 } from "@/lib/noteDocument";
 import { sanitizeNoteHtml } from "@/lib/sanitizeHtml";
 import { colorOptions } from "@/constant/colorPickerOptions";
+import { usePreferences } from "@/contexts/Preferences";
 import { secondaryButton } from "@/styles/buttons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -16,6 +17,8 @@ import type { Note, UpdateNotePayload } from "@/types";
 
 import EditorHeader from "@/components/editor/EditorHeader";
 import ShareNote from "@/components/editor/ShareNote";
+import { ReminderButton } from "@/components/Reminders";
+import { WritingAssistant } from "@/components/editor/Assistant";
 import VoiceMemo from "@/components/editor/VoiceMemo";
 import NoteTitleInput from "@/components/editor/NoteTitleInput";
 import TagSelector from "@/components/editor/TagSelector";
@@ -112,7 +115,9 @@ const NoteEditor = ({
     fragment.innerHTML = sanitizeNoteHtml((item.content ?? "").replace(/<\/(p|li|div)>|<br\s*\/?>/gi, "$& "));
     return { ...item, excerpt: fragment.content.textContent?.trim() };
   }) : [], [listVisible, notes]);
-  const [bgColor, setBgColor] = useState("#FFFFFF");
+  const {prefs}=usePreferences();
+  const [pageColor, setBgColor] = useState<string>();
+  const bgColor=pageColor??prefs.background;
   const [stats, setStats] = useState(() => parseStats(initial.html));
   const [editor, setEditor] = useState<Editor | null>(null);
 
@@ -159,7 +164,12 @@ const NoteEditor = ({
               setTagIds(ids);
               void save(noteId, { tag_ids: ids });
             }} />
-            <div className="flex flex-wrap items-center gap-x-4"><VoiceMemo id={noteId} owner /><ShareNote id={noteId} /></div>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <VoiceMemo id={noteId} owner editor={editor} />
+              <ShareNote id={noteId} />
+              <ReminderButton noteId={noteId} label={note.title} />
+              <WritingAssistant editor={editor} />
+            </div>
             <details className="mb-2 text-xs text-[var(--app-muted)]"><summary className="w-fit cursor-pointer rounded py-2">Page colour</summary><ColorPicker value={bgColor} onChange={setBgColor} /></details>
             <EditorToolbar
               editor={editor}

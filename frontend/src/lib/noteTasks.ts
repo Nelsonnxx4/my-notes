@@ -17,6 +17,7 @@ export const listTasks = (content: string | null) => {
   if (!content?.includes("taskList")) return [];
   return taskDocument(content).items.map((item, index) => ({
     index,
+    id: item.dataset.taskId,
     due: item.dataset.taskDue ?? "",
     text:
       item.querySelector("p")?.textContent ||
@@ -36,6 +37,7 @@ export type TaskEdit =
   | { add: string }
   | { index: number; checked: boolean }
   | { index: number; due: string }
+  | { index: number; taskId: string }
   | { remove: number };
 
 export const editTasks = (content: string | null, edit: TaskEdit) => {
@@ -53,6 +55,8 @@ export const editTasks = (content: string | null, edit: TaskEdit) => {
     item.innerHTML = '<label><input type="checkbox"></label><div><p></p></div>';
     item.querySelector("p")!.textContent = edit.add;
     list.append(item);
+  } else if ("taskId" in edit) {
+    items[edit.index].dataset.taskId = edit.taskId;
   } else if ("due" in edit) {
     if (edit.due) items[edit.index].dataset.taskDue = edit.due;
     else delete items[edit.index].dataset.taskDue;

@@ -11,6 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import WorkspaceDialog from "@/components/WorkspaceDialog";
+import { usePreferences } from "@/contexts/Preferences";
 import { creativeRoutes } from "./navigation/creativeRoutes";
 import { useNotes } from "@/hooks/queries/useNotes";
 import { useSyncStatus } from "@/contexts/SyncStatusContext";
@@ -38,6 +39,7 @@ const noteText = (html: string | null) => {
 };
 
 const CommandPalette = () => {
+  const {prefs}=usePreferences();
   const navigate = useNavigate();
   const { flush, state, pendingCount } = useSyncStatus();
   const [isOpen, setIsOpen] = useState(false);
@@ -127,6 +129,7 @@ const CommandPalette = () => {
       setHelpOpen(true);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if(!prefs.shortcuts) return;
       const command = workspaceShortcut(event);
       if (!command) return;
       const modal = document.querySelector("dialog[open], [role=dialog][aria-modal=true]");
@@ -153,7 +156,7 @@ const CommandPalette = () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener(OPEN_SHORTCUT_HELP, openHelp);
     };
-  }, [navigate]);
+  }, [navigate,prefs.shortcuts]);
 
   useEffect(() => {
     if (isOpen) activeResultRef.current?.scrollIntoView({ block: "nearest" });

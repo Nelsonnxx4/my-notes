@@ -40,7 +40,7 @@ export const sanitizeNoteHtml = (html: string): string => {
       "label",
       "div",
     ],
-    ALLOWED_ATTR: ["href", "target", "rel", "src", "alt", "type", "checked", "data-type", "data-checked", "data-task-due", "data-note-font"],
+    ALLOWED_ATTR: ["href", "target", "rel", "src", "alt", "type", "checked", "data-type", "data-checked", "data-task-due", "data-task-id", "data-note-font"],
     ALLOW_DATA_ATTR: false,
   });
 };

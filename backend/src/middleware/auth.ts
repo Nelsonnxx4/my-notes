@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { isSessionRevoked, readSession } from "../services/session.service";
+import { registerSession, readSession } from "../services/session.service";
 
 interface AuthenticatedUser {
 	id: string;
@@ -23,7 +23,7 @@ export const protect = async (req: Request, res: Response, next: NextFunction) =
 	}
 
 	const session = readSession(token);
-	if (!session || (await isSessionRevoked(token))) {
+	if (!session || !(await registerSession(token,req.get("user-agent"),session))) {
 		res.status(401).json({ message: "Invalid, expired, or revoked session" });
 		return;
 	}

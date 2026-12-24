@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { AppearanceProvider } from "@/contexts/AppearanceContext";
 import { NoteFiltersProvider } from "@/contexts/NoteFiltersContext";
 import { SyncStatusProvider } from "@/contexts/SyncStatusContext";
+import { PreferencesProvider } from "@/contexts/Preferences";
 
 declare module "@react-types/shared" {
   interface RouterConfig {
@@ -21,7 +22,7 @@ const SessionQueries = ({ children }: { children: ReactNode }) => {
   const [client] = useState(createQueryClient);
   return (
     <QueryClientProvider client={client}>
-      <SyncStatusProvider>{children}</SyncStatusProvider>
+      <PreferencesProvider><SyncStatusProvider>{children}</SyncStatusProvider></PreferencesProvider>
     </QueryClientProvider>
   );
 };

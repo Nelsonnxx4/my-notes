@@ -17,12 +17,12 @@ router.use((_req, res, next) => {
 
 const documentFields = { id: true, title: true, content: true, updatedAt: true } as const;
 const memoFields = { id: true, createdAt: true } as const;
-const memberFields = { canEdit: true, user: { select: { id: true, email: true } } } as const;
+const memberFields = { canEdit: true, includeAudio:true, user: { select: { id: true, email: true } } } as const;
 const unavailable = () => new HttpError(404, "This note is unavailable.");
 const readable = (id: string, userId: string) => ({
 	id,
 	deletedAt: null,
-	OR: [{ userId }, { members: { some: { userId } } }],
+	OR: [{ userId }, { members: { some: { userId,includeAudio:true } } }],
 });
 
 // Membership changes, edits and uploads serialize with trash and owner edits.
@@ -62,7 +62,7 @@ router.get("/shared", async (req, res) => {
 router.get("/shared/:id", async (req, res) => {
 	const member = await prisma.noteMember.findFirst({
 		where: { noteId: req.params.id, userId: req.user!.id, note: { deletedAt: null } },
-		select: { canEdit: true, note: { select: documentFields } },
+		select: { canEdit: true, includeAudio:true, note: { select: documentFields } },
 	});
 	if (!member) throw unavailable();
 	res.json(member);
@@ -97,13 +97,14 @@ router.get("/:id/members", async (req, res) => {
 	});
 	if (!note) throw unavailable();
 	res.json([...note.members, ...note.invitations.map(invite => ({
-		pending: true, canEdit: invite.canEdit, user: { id: invite.id, email: invite.email },
+		pending: true, canEdit: invite.canEdit, includeAudio:invite.includeAudio, user: { id: invite.id, email: invite.email },
 	}))]);
 });
 
 const grant = z.object({
 	email: z.string().trim().email().max(254).toLowerCase(),
 	canEdit: z.boolean(),
+	includeAudio:z.boolean().optional(),
 });
 
 router.post("/invitations/:id/open", async (req, res) => {
@@ -114,7 +115,9 @@ router.post("/invitations/:id/open", async (req, res) => {
 		const key = { noteId_userId: { noteId, userId } };
 		const invite = await tx.noteInvitation.findUnique({ where: { noteId_email: { noteId, email: email.toLowerCase() } } });
 		if (invite) {
-			await tx.noteMember.upsert({ where: key, create: { noteId, userId, canEdit: invite.canEdit }, update: { canEdit: invite.canEdit } });
+			if ((await tx.preferences.findUnique({where:{userId}}))?.incoming===false) throw unavailable();
+			const access={canEdit:invite.canEdit,includeAudio:invite.includeAudio};
+			await tx.noteMember.upsert({ where: key, create: { noteId, userId, ...access }, update: access });
 			await tx.noteInvitation.delete({ where: { id: invite.id } });
 		} else if (!await tx.noteMember.findUnique({ where: key })) throw unavailable();
 	});
@@ -123,25 +126,32 @@ router.post("/invitations/:id/open", async (req, res) => {
 
 router.put("/:id/members", validate(grant), async (req, res) => {
 	const noteId = req.params.id as string;
-	await prisma.$transaction(async (tx) => {
+	const notify = await prisma.$transaction(async (tx) => {
 		await lockNote(tx, noteId, req.user!.id);
-		const user = await tx.user.findUnique({ where: { email: req.body.email }, select: { id: true } });
+		const user = await tx.user.findFirst({ where: { email: {equals:req.body.email,mode:"insensitive"} }, select: { id: true,preferences:true } });
+		const owner=await tx.preferences.findUnique({where:{userId:req.user!.id}});
+		const includeAudio=owner?.shareAudio==="never"?false:owner?.shareAudio==="always"?true:req.body.includeAudio===true;
+		const update={canEdit:req.body.canEdit,...(req.body.includeAudio!==undefined && {includeAudio:req.body.includeAudio})};
 		const email = req.body.email as string;
 		const pendingKey = { noteId_email: { noteId, email } };
 		if (!user) {
-			await tx.noteInvitation.upsert({ where: pendingKey, create: { noteId, email, canEdit: req.body.canEdit }, update: { canEdit: req.body.canEdit } });
-			return;
+			await tx.noteInvitation.upsert({ where: pendingKey, create: { noteId, email, canEdit: req.body.canEdit,includeAudio }, update });
+			return true;
 		}
 		await tx.noteInvitation.deleteMany({ where: { noteId, email } });
 		if (user.id === req.user!.id) throw new HttpError(400, "You already own this note.");
 		const canEdit = req.body.canEdit as boolean;
+		if(user.preferences?.incoming===false && !await tx.noteMember.findUnique({where:{noteId_userId:{noteId,userId:user.id}}}))
+			throw new HttpError(403,"This account is not accepting invitations.");
 		await tx.noteMember.upsert({
 			where: { noteId_userId: { noteId, userId: user.id } },
-			create: { noteId, userId: user.id, canEdit },
-			update: { canEdit },
+			create: { noteId, userId: user.id, canEdit,includeAudio },
+			update,
 		});
+		return user.preferences?.invitationEmails!==false && user.preferences?.incoming!==false;
 	});
 	if (req.query.notify === "true") {
+		if(!notify) return res.json({sent:false,muted:true});
 		const sent = await sendInvitation(noteId, req.user!.email, req.body.email, req.body.canEdit);
 		res.json({ sent });
 	} else res.sendStatus(204);
@@ -156,6 +166,8 @@ router.post("/:id/resend", validate(grant.pick({ email: true })), async (req, re
 			?? await tx.noteMember.findFirst({ where: { noteId, user: { email } }, select: { canEdit: true } });
 	});
 	if (!current) throw new HttpError(404, "Access was removed.");
+	const prefs=await prisma.preferences.findFirst({where:{user:{email:{equals:email,mode:"insensitive"}}}});
+	if(prefs && (!prefs.invitationEmails || !prefs.incoming)) return res.json({sent:false,muted:true});
 	res.json({ sent: await sendInvitation(noteId, req.user!.email, email, current.canEdit) });
 });
 

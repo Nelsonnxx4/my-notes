@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { protect } from "../middleware/auth";
-import { revokeSession } from "../services/session.service";
+import { registerSession, revokeSession } from "../services/session.service";
 import { validate } from "../middleware/validate";
 import { loginUser, getUserById, signInWithVerifiedEmail, updateDisplayName } from "../services/auth.service";
 import { googleSignIn, googleCredentialSignIn } from "../services/google.service";
@@ -16,6 +16,7 @@ router.post(
 		const result = req.body.credential
 			? await googleCredentialSignIn(req.body.credential)
 			: await googleSignIn(req.body.accessToken);
+		await registerSession(result.token,req.get("user-agent"));
 		res.status(200).json(result);
 	},
 );
@@ -29,6 +30,7 @@ router.post(
 	validate(loginSchema),
 	async (req: Request, res: Response) => {
 		const result = await loginUser(req.body);
+		await registerSession(result.token,req.get("user-agent"));
 		res.status(200).json(result);
 	},
 );
@@ -60,7 +62,9 @@ router.post("/email-code/verify", validate(emailCodeVerifySchema), async (req, r
 		return;
 	}
 	res.set("Cache-Control", "no-store");
-	res.json(await signInWithVerifiedEmail(email));
+	const result=await signInWithVerifiedEmail(email);
+	await registerSession(result.token,req.get("user-agent"));
+	res.json(result);
 });
 
 router.post("/logout", protect, async (req, res) => {

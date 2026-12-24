@@ -17,6 +17,34 @@ Not-lify is a private notes workspace for collecting ideas, finding them again, 
 
 ## Architecture
 
+### Account preferences and signed-in devices
+
+Open **Settings → Preferences** to manage Notifications, Editor, AI & Voice, and Privacy & Sharing. On narrow screens, swipe across the section names. Browser alerts use the current browser's permission and a per-account switch on this device. The other new preferences are stored in PostgreSQL and cached per account in the browser. Enable **Email reminders** before choosing **Email me** on individual reminders. Turning the account switch off pauses delivery for all scheduled reminders. Sign-in codes are independent of invitation email settings.
+
+New shares default to view access. With **Ask each time**, select **Include voice memos** when granting access. This covers the current recording and later replacements on that note. Change an existing recipient's audio permission in **Share note**. Blocking incoming invitations leaves accepted notes accessible. Disabling recording keeps existing audio and file uploads available. Disabling the writing assistant or transcription also blocks its API endpoint.
+
+**Privacy & Sharing** lists signed-in sessions using approximate browser and operating system names. Redis tracks sessions by token digest. Pre-upgrade sessions appear on their next authenticated request. Signing out everywhere invalidates those sessions too. Revocation takes effect on the next authenticated request, including after reconnecting. Save any local drafts first.
+
+**Upgrade existing databases** — After the audio, collaboration, invitation and reminder upgrades, apply [preferences.sql](backend/prisma/upgrades/preferences.sql) before deploying the API. Existing grants retain their audio access. Regenerate Prisma, build and deploy the API, then the frontend. New databases can use the full Prisma schema.
+
+### Reminders
+
+Choose **Remind me** in a saved note, or use the bell beside an unfinished checklist item in **Tasks**. Pick a local date and time and choose once, every 24 hours, or every 7 days. Repeats use elapsed time, so the local hour can change at daylight saving transitions. **Reminders** lists upcoming and overdue items. Snooze shifts the schedule by starting a new interval ten minutes from now. Done dismisses a single occurrence. Remove stops the schedule. Completing or deleting a linked task cancels its reminders. Trash suspends delivery.
+
+Browser alerts require site permission and an open workspace. The device checks the cached schedule every ten seconds and refreshes from the API every minute. Browser suspension can delay alerts. The app also shows a due count.
+
+**Deployment** — Apply [reminders.sql](backend/prisma/upgrades/reminders.sql) to an existing database before deploying the new code. Regenerate Prisma and build the API. To enable optional email reminders, set `REMINDER_EMAIL_ENABLED=true`, `APP_PUBLIC_URL` (the HTTPS frontend origin), `RESEND_API_KEY` and `AUTH_EMAIL_FROM`. Restart the API. Keep at least one API instance running for timely delivery. The worker checks every 30 seconds, claims up to 25 due messages per pass, and retries failed sends after two minutes. Missed repeats are combined into the latest occurrence. Email contains the reminder text and a link to the note.
+
+### Writing and transcription
+
+For writing assistance, [create a Gemini API key](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY` in `backend/.env` locally or in the API service's environment for deployment. Restart the API. The default model is `gemini-3.1-flash-lite`. To switch models, set `GEMINI_WRITING_MODEL` to a Gemini model ID without the `models/` prefix. Keep credentials on the server and out of frontend builds.
+
+Open **Writing assistant** in a new or saved note. A selection pre-fills the text box, otherwise it shows the note body. Review or shorten the text before sending up to 16,000 characters. Choose summarization, proofreading, expansion, action items, or translation. **Generate** sends the displayed text, task and any requested translation language to Google Gemini. [Google's terms for unpaid services](https://ai.google.dev/gemini-api/terms) warn against submitting personal, sensitive or confidential data. Use sample notes for free-tier tests.
+
+Voice transcription uses a separate, optional `OPENAI_API_KEY`. For a saved voice memo, the note owner can choose **Transcribe memo** to send the recording to OpenAI. Review or edit either result and choose **Append to note**. Closing without appending leaves the note unchanged. Provider usage can incur charges. The API limits writing and transcription together to 20 requests per signed-in user per hour per server process.
+
+### Application components
+
 | Layer | Implementation |
 | --- | --- |
 | Browser | React, TypeScript, Vite, Tiptap, HeroUI, and TanStack Query |

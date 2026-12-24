@@ -7,10 +7,14 @@ import AccountSettings from "@/components/settings/AccountSettings";
 import AppearanceSettings from "@/components/settings/AppearanceSettings";
 import DataSettings from "@/components/settings/DataSettings";
 import SyncSettings from "@/components/settings/SyncSettings";
+import { AccountPreferences, DeviceSessions } from "@/components/settings/AccountPreferences";
 
 const sections = [
   { id: "application", group: "Preferences", label: "Application", icon: SlidersHorizontal, terms: "appearance theme light dark system compact mode spacing note cards mobile navigation navbar position left side bottom" },
-  { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers language check spelling while typing spellcheck" },
+  { id: "editor", group: "Preferences", label: "Editor", icon: SlidersHorizontal, terms: "notes writing font size small medium large word count characters line numbers language check spelling while typing spellcheck background colour color line spacing template suggestions delete confirm keyboard shortcuts" },
+  { id: "notifications", group:"Preferences", label:"Notifications", icon:SlidersHorizontal, terms:"browser email reminders banners alerts invitations hide content" },
+  { id: "ai", group:"Preferences", label:"AI & Voice", icon:SlidersHorizontal, terms:"assistant writing transcription recording memo microphone editor" },
+  { id: "privacy", group:"Preferences", label:"Privacy & Sharing", icon:SlidersHorizontal, terms:"permissions invitations access voice audio devices sessions sign out everywhere" },
   { id: "account", group: "Account", label: "Account", icon: UserRound, terms: "profile display name email login sign out" },
   { id: "sync", group: "Sync", label: "Sync", icon: Cloud, terms: "cloud devices refresh automatically sync now" },
   { id: "data", group: "Data", label: "Data", icon: Archive, terms: "storage export download markdown text json delete notes" },
@@ -59,7 +63,7 @@ const SettingsPage = () => {
         {active ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
             {preferences && (
-              <nav aria-label="Preference sections" className="flex shrink-0 gap-1 border-b border-[var(--app-rule)] px-4 py-2 lg:w-40 lg:flex-col lg:border-0 lg:px-3 lg:py-0">
+              <nav aria-label="Preference sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--app-rule)] px-4 py-2 lg:w-44 lg:flex-col lg:border-0 lg:px-3 lg:py-0">
                 {matches.filter(section => section.group === "Preferences").map(({ id, label }) => (
                   <button type="button" key={id} aria-current={active.id === id ? "page" : undefined} onClick={() => setSelected(id)} className={navigationButton + (active.id === id ? " bg-[var(--app-active)]" : " text-[var(--app-muted)] hover:bg-[var(--app-raised)]")}>{label}</button>
                 ))}
@@ -67,7 +71,9 @@ const SettingsPage = () => {
             )}
             <section key={active.id} aria-label={active.label} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-[var(--mobile-gutter,1.25rem)] pt-3 pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8 lg:pt-1">
               <h2 className="mb-5 text-xl font-semibold tracking-tight">{active.id === "application" ? "Appearance" : active.label}</h2>
-              {preferences && <AppearanceSettings editor={active.id === "editor"} />}
+              {(active.id==="application" || active.id==="editor") && <AppearanceSettings editor={active.id === "editor"} />}
+              {preferences && active.id!=="application" && <AccountPreferences section={active.id}/>}
+              {active.id==="privacy" && <DeviceSessions/>}
               {active.id === "account" && <AccountSettings />}
               {active.id === "sync" && <SyncSettings />}
               {active.id === "data" && <DataSettings />}

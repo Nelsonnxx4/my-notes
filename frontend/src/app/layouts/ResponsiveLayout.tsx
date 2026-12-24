@@ -10,6 +10,7 @@ import { useAutoSync } from "@/hooks/useAutoSync";
 import WorkspaceDialog from "@/components/WorkspaceDialog";
 import RouteLoading from "@/components/RouteLoading";
 import TrashNotice from "@/components/TrashNotice";
+import { ReminderAlerts } from "@/components/Reminders";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 
@@ -57,6 +58,7 @@ const ResponsiveLayout = () => {
         </div>
       </div>
       <TrashNotice />
+      <ReminderAlerts />
       {!settingsOpen && <CommandPalette />}
       {settingsOpen && (
         <WorkspaceDialog

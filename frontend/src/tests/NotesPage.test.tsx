@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 
 import { AppearanceProvider } from "@/contexts/AppearanceContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { PreferencesProvider } from "@/contexts/Preferences";
 import { NoteFiltersProvider } from "@/contexts/NoteFiltersContext";
 import NotesPage from "@/pages/NotesPage";
 
@@ -33,7 +35,11 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter>
       <AppearanceProvider>
-        <NoteFiltersProvider>{children}</NoteFiltersProvider>
+        <AuthProvider>
+          <PreferencesProvider>
+            <NoteFiltersProvider>{children}</NoteFiltersProvider>
+          </PreferencesProvider>
+        </AuthProvider>
       </AppearanceProvider>
     </MemoryRouter>
   </QueryClientProvider>

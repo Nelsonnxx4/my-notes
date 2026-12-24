@@ -96,6 +96,14 @@ class TestApi {
       await route.fulfill({ status: 401, json: { message: "Session expired." } });
       return;
     }
+    if (method === "GET" && path === "/api/preferences") {
+      await route.fulfill({json:{emailReminders:true,confirmDelete:false}});
+      return;
+    }
+    if (method === "GET" && path === "/api/reminders") {
+      await route.fulfill({json:{items:[],emailReady:false}});
+      return;
+    }
     if (method === "GET" && path === "/api/auth/me") {
       await route.fulfill({ json: user });
       return;
