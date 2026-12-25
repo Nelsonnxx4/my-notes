@@ -152,7 +152,7 @@ export function AccountPreferences({ section }: { section: string }) {
             {flag(
               "writing",
               "Writing assistant",
-              "Send text to Google Gemini when you choose Generate.",
+              "Get help with writing, summaries and translations. Leave out sensitive information.",
             )}
             {flag(
               "showAssistant",
@@ -167,7 +167,7 @@ export function AccountPreferences({ section }: { section: string }) {
             {flag(
               "transcription",
               "AI transcription",
-              "Allow transcription of your saved voice memos.",
+              "Turn saved voice memos into text. Only recordings you choose are sent for transcription. Avoid sensitive recordings.",
             )}
           </>
         )}

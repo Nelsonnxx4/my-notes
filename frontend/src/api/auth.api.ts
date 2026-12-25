@@ -31,9 +31,17 @@ export const emailCodeError = (error: unknown, fallback: string) => {
     ? error.response?.data
     : undefined;
 
-  const message = typeof data?.message === "string" ? data.message.trim() : "";
-  const genericError = /^(internal server error|validation error|request failed with status code \d+)\.?$/i.test(message);
-  return { message: message && !genericError ? message : fallback, retryAfter: data?.retryAfter };
+  const message = data?.message;
+  const known = [
+    "Email delivery is temporarily unavailable. Please try again in a few minutes.",
+    "Please wait before resending.",
+    "Please wait before requesting another passcode.",
+    "That code is invalid or has expired.",
+    "That passcode is invalid or has expired. Check it or request a new one.",
+    "Passcode verification is temporarily unavailable.",
+    "Unable to send a passcode right now. Please try again later.",
+  ];
+  return { message: message && known.includes(message) ? message : fallback, retryAfter: data?.retryAfter };
 };
 
 export const googleAuthApi = async (

@@ -14,7 +14,7 @@ Work through these phases in order. The numbers match the original proposal.
 
 ## Where we stopped
 
-The local implementation now includes the reminder migration, alert settings, a reminder email worker, Gemini writing assistance and OpenAI voice memo transcription. See the [setup and deployment instructions](../README.md#account-preferences-and-signed-in-devices). Apply the reminder and preference upgrades before enabling this API revision. Set `GEMINI_API_KEY` for writing and `OPENAI_API_KEY` for transcription on the server. Provider calls in tests use simulated responses. Verify both providers and delivery with approved test data before release.
+The app includes reminders, alert settings, a reminder email worker, Gemini writing assistance and voice memo transcription. See the [setup and deployment instructions](../README.md#account-preferences-and-signed-in-devices). Set `GEMINI_API_KEY` for writing and transcription on the server. Provider calls in tests use simulated responses. Verify transcription and delivery with approved test data before release.
 
 Recording now waits briefly for a nonempty audio chunk and distinguishes missing input from an oversized file. Test microphone permissions and short recordings on physical phones before release.
 

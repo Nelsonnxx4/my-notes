@@ -18,13 +18,13 @@ declare global {
 export const protect = async (req: Request, res: Response, next: NextFunction) => {
 	const token = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? "")?.[1];
 	if (!token) {
-		res.status(401).json({ message: "No token provided" });
+		res.status(401).json({ message: "Please sign in to continue." });
 		return;
 	}
 
 	const session = readSession(token);
 	if (!session || !(await registerSession(token,req.get("user-agent"),session))) {
-		res.status(401).json({ message: "Invalid, expired, or revoked session" });
+		res.status(401).json({ message: "Please sign in again to continue." });
 		return;
 	}
 

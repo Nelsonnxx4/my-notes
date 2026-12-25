@@ -180,7 +180,7 @@ test("completing a linked checklist item cancels its reminder", async()=>{
 
 test("assistant validates requests and restricts transcription to the memo owner", async()=>{
  const old=process.env;
- process.env={...old,GEMINI_API_KEY:"",GEMINI_WRITING_MODEL:"",OPENAI_API_KEY:"test-key"};
+ process.env={...old,GEMINI_API_KEY:"",GEMINI_WRITING_MODEL:"",GEMINI_TRANSCRIPTION_MODEL:""};
  try {
   const owner=await seedUser(address("ai-owner"));
   const other=await seedUser(address("ai-guest"));
@@ -202,8 +202,9 @@ test("assistant validates requests and restricts transcription to the memo owner
   await request(app).patch("/api/preferences").set("Authorization",token).send({writing:true,transcription:true}).expect(200);
   expect(globalThis.fetch).not.toHaveBeenCalled();
   const mock=jest.mocked(globalThis.fetch);
-  delete process.env.OPENAI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   await request(app).post(audio).set("Authorization",token).expect(503);
+  process.env.GEMINI_API_KEY="test-gemini";
   for(const action of ["summarize","proofread","expand","actions","translate"]){
    mock.mockResolvedValueOnce(Response.json({candidates:[{finishReason:"STOP",content:{
     parts:[{thought:true,text:"excluded"},{text:"Bon"},{text:"jour"}]}}]}));
@@ -223,14 +224,27 @@ test("assistant validates requests and restricts transcription to the memo owner
   await write().expect(429);
   mock.mockResolvedValueOnce(Response.json({candidates:[]}));
   await write().expect(502);
-  delete process.env.GEMINI_API_KEY;
-  process.env.OPENAI_API_KEY="test-key";
-  mock.mockResolvedValueOnce(Response.json({text:"Transcript"}));
+  const reply=(text:string)=>Response.json({candidates:[{finishReason:"STOP",content:{
+    parts:[{thought:true,text:"ignored"},{text:JSON.stringify({text})}]}}]});
+  mock.mockResolvedValueOnce(reply("Transcript"));
   await request(app).post(audio).set("Authorization",token).expect(200,{text:"Transcript"});
-  expect(mock.mock.calls.at(-1)?.[0]).toBe("https://api.openai.com/v1/audio/transcriptions");
-  expect(mock.mock.calls.at(-1)?.[1]?.body).toBeInstanceOf(FormData);
+  const [url,options]=mock.mock.calls.at(-1)!;
+  expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
+  expect(JSON.parse(String(options?.body)).contents[0].parts[1].inlineData)
+    .toEqual({mimeType:"audio/webm",data:"AQI="});
+  mock.mockResolvedValueOnce(reply("   "));
+  await request(app).post(audio).set("Authorization",token).expect(422);
   mock.mockResolvedValueOnce(new Response("sensitive details",{status:500}));
+  const failure=await request(app).post(audio).set("Authorization",token).expect(502);
+  expect(failure.text).not.toMatch(/sensitive details|Gemini|OpenAI|server/i);
+  mock.mockResolvedValueOnce(Response.json({candidates:[{finishReason:"MAX_TOKENS",content:{parts:[{text:"partial"}]}}]}));
+  await request(app).post(audio).set("Authorization",token).expect(422);
+  mock.mockResolvedValueOnce(Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:"broken JSON"}]}}]}));
   await request(app).post(audio).set("Authorization",token).expect(502);
+  await prisma.notes.update({where:{id:note.id},data:{deletedAt:new Date()}});
+  const calls = mock.mock.calls.length;
+  await request(app).post(audio).set("Authorization",token).expect(404);
+  expect(mock).toHaveBeenCalledTimes(calls);
  } finally {process.env=old;}
 });
 

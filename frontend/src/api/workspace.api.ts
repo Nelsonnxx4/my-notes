@@ -67,7 +67,31 @@ export const fetchAudio = async (id: string, memoId: string, signal: AbortSignal
   ).data;
 export const removeMemo = (id: string, memoId: string) =>
   api.delete(path(id) + "/memo/" + encodeURIComponent(memoId));
+// Only show reviewed, actionable messages. Unknown responses can contain diagnostics.
+const userMessages = new Set([
+  "This note is unavailable.", "You have view access to this note.",
+  "You already own this note.", "This account is not accepting invitations.",
+  "Access was removed.", "Access changed. Reopen sharing to review it.",
+  "This note changed. Refresh it and try again.",
+  "Choose a WebM, Ogg, MP4, MP3 or WAV audio file.",
+  "This note already has a voice memo. Remove it before adding another.",
+  "Choose a future time.", "Email reminders are unavailable right now.",
+  "Note unavailable.", "Task changed. Refresh and try again.",
+  "Reminder unavailable.", "Reminder changed. Refresh and try again.",
+  "Writing assistance is disabled in Settings.", "Transcription is disabled in Settings.",
+  "Voice memo unavailable.", "Review the text and try again.",
+  "Try a different recording.", "Try a shorter recording.",
+  "The result was too long. Select a shorter passage.",
+  "We couldn't hear any speech. Try a clearer recording.",
+  "Writing help is unavailable right now. Please try again later.",
+  "We couldn't transcribe this memo. Please try again later.",
+  "Hourly assistant limit reached. Try again later.",
+]);
 export function errorMessage(error: unknown, fallback: string) {
-  const message = isAxiosError(error) && error.response?.data?.message;
-  return typeof message === "string" ? message : fallback;
+  if (!isAxiosError(error)) return fallback;
+  const message = error.response?.data?.message;
+  if (typeof message === "string" && userMessages.has(message)) return message;
+  if (error.response?.status === 429) return "Please wait a few minutes and try again.";
+  if (error.response?.status === 401) return "Please sign in again to continue.";
+  return fallback;
 }

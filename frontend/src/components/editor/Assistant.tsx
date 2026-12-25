@@ -79,9 +79,11 @@ export function AssistantPanel({
       const response = await api.post<{ text: string }>(
         memoId ? "/assistant/transcribe/" + memoId : "/assistant/write",
         memoId ? {} : { text, action, language },
-        { timeout: 65000 },
+        { timeout: memoId ? 120000 : 65000 },
       );
-      return response.data.text;
+      const value = response.data?.text;
+      if (typeof value !== "string" || !value.trim()) throw new Error();
+      return value.trim();
     },
     onSuccess: (value) => {
       setResult(value);
@@ -155,15 +157,14 @@ export function AssistantPanel({
       )}
       <p className="text-[var(--app-muted)]">
         {memoId
-          ? "Transcribing sends this saved audio to OpenAI."
-          : "Generate sends the text above to Google Gemini. On the free tier, Google may review it. Leave out personal, confidential or sensitive information."}{" "}
-        Review the result before adding it to your note.
+          ? "The transcript may contain mistakes. Please review it before adding it to your note."
+          : "Leave out sensitive information. Review the suggestion before adding it to your note."}
       </p>
       <button
         type="button"
         className={secondaryButton + " min-h-11 px-4"}
         disabled={
-          generate.isPending ||
+          generate.isPending || (memoId !== undefined && !!generate.data) ||
           (!memoId &&
             (!text.trim() ||
               text.length > 16000 ||
@@ -172,16 +173,16 @@ export function AssistantPanel({
         onClick={() => generate.mutate()}
       >
         {generate.isPending
-          ? "Working…"
+          ? (memoId ? "Transcribing…" : "Working…")
           : memoId
-            ? "Transcribe memo"
+            ? (generate.data ? "Transcribed" : "Transcribe memo")
             : "Generate"}
       </button>
       {generate.isError && (
         <p role="alert">
           {errorMessage(
             generate.error,
-            "Could not reach the assistant. Try again.",
+            memoId ? "We couldn't transcribe this memo. Please try again." : "Could not reach the assistant. Try again.",
           )}
         </p>
       )}

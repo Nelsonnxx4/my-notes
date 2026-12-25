@@ -61,7 +61,7 @@ test("review writing and transcript before appending plain text", async ({
   await page.goto("/notes/sample-note");
   const body = page.getByRole("textbox", { name: "Note content" });
   await page.getByRole("button", { name: "Writing assistant" }).click();
-  await expect(page.getByText(/sends the text above to Google Gemini/)).toBeVisible();
+  await expect(page.getByText(/Review the suggestion/)).toBeVisible();
   await page.getByRole("button", { name: "Generate", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Suggestion" })).toHaveValue(
     "<strong>Summary</strong>",
@@ -70,7 +70,14 @@ test("review writing and transcript before appending plain text", async ({
   await page.getByRole("button", { name: "Append to note" }).click();
   await expect(body).toContainText("<strong>Summary</strong>");
   await page.getByRole("button", { name: "Voice memo", exact: true }).click();
+  await expect(page.getByText(/transcript may contain mistakes/)).toBeVisible();
+  await page.route("**/api/assistant/transcribe/memo", route =>
+    route.fulfill({status: 502, json: {message: "Gemini API key missing on server"}}), {times: 1});
   await page.getByRole("button", { name: "Transcribe memo" }).click();
+  await expect(page.getByText(/couldn't transcribe this memo/)).toBeVisible();
+  await expect(page.getByText(/Gemini|OpenAI|API key/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Transcribe memo" }).click();
+  await expect(page.getByRole("textbox", { name: "Transcript" })).toHaveValue("A useful transcript");
   await page
     .getByRole("textbox", { name: "Transcript" })
     .fill("Edited transcript");

@@ -54,6 +54,14 @@ function DraftEditorRoute({ sketch = false }: { sketch?: boolean }) {
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    errorElement: (
+      <main className="mx-auto max-w-md px-6 py-16" role="alert">
+        <h1 className="text-xl font-semibold">We couldn’t open this page</h1>
+        <p className="my-4">Please try again or go back to your notes.</p>
+        <button className="mr-6 underline" onClick={() => window.location.reload()}>Try again</button>
+        <a className="underline" href="/home">Go home</a>
+      </main>
+    ),
     children: [
       { path: "/", element: <Navigate replace to="/home" /> },
 

@@ -21,23 +21,22 @@ export const errorHandler = (
 	if (err instanceof PrismaClientKnownRequestError) {
 		switch (err.code) {
 			case "P2028":
-				res.status(503).json({ message: "The database couldn't complete this request. Please try again." });
+				res.status(503).json({ message: "We couldn't finish that. Please try again." });
 				return;
 			case "P2002": {
-				const field = (err.meta?.target as string[])?.join(", ") ?? "field";
 				res
 					.status(409)
-					.json({ message: `A record with this ${field} already exists` });
+					.json({ message: "This already exists." });
 				return;
 			}
 			case "P2025":
-				res.status(404).json({ message: "Record not found" });
+				res.status(404).json({ message: "This item is no longer available." });
 				return;
 			case "P2003":
-				res.status(400).json({ message: "Related record not found" });
+				res.status(400).json({ message: "Please refresh and try again." });
 				return;
 			default:
-				res.status(400).json({ message: "Database error", code: err.code });
+				res.status(500).json({ message: "Something went wrong. Please try again." });
 				return;
 		}
 	}
@@ -53,7 +52,7 @@ export const errorHandler = (
 		networkCodes.has((err as NodeJS.ErrnoException).code ?? "") ||
 		err.message === "Connection terminated unexpectedly"
 	) {
-		res.status(503).json({ message: "Database temporarily unavailable. Please try again." });
+		res.status(503).json({ message: "Please try again in a few minutes." });
 		return;
 	}
 
@@ -66,5 +65,5 @@ export const errorHandler = (
 		return;
 	}
 
-	res.status(500).json({ message: "Internal server error" });
+	res.status(500).json({ message: "Something went wrong. Please try again." });
 };

@@ -41,7 +41,7 @@ routes.post("/", validate(create), async (req, res) => {
   if (Date.parse(data.dueAt) <= Date.now())
     throw new HttpError(400, "Choose a future time.");
   if (data.email && !emailReady())
-    throw new HttpError(503, "Email reminders aren't configured.");
+    throw new HttpError(503, "Email reminders are unavailable right now.");
   const item = await prisma.$transaction(async (tx) => {
     const notes = await tx.$queryRaw<
       { content: string | null }[]

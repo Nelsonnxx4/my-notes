@@ -43,7 +43,7 @@ For writing assistance, [create a Gemini API key](https://aistudio.google.com/ap
 
 Open **Writing assistant** in a new or saved note. A selection pre-fills the text box, otherwise it shows the note body. Review or shorten the text before sending up to 16,000 characters. Choose summarization, proofreading, expansion, action items, or translation. **Generate** sends the displayed text, task and any requested translation language to Google Gemini. [Google's terms for unpaid services](https://ai.google.dev/gemini-api/terms) warn against submitting personal, sensitive or confidential data. Use sample notes for free-tier tests.
 
-Voice transcription uses a separate, optional `OPENAI_API_KEY`. For a saved voice memo, the note owner can choose **Transcribe memo** to send the recording to OpenAI. Review or edit either result and choose **Append to note**. Closing without appending leaves the note unchanged. Provider usage can incur charges. The API limits writing and transcription together to 20 requests per signed-in user per hour per server process.
+Voice transcription uses the same Gemini key and model. Set `GEMINI_TRANSCRIPTION_MODEL` to override the audio model. For a saved voice memo, the note owner can choose **Transcribe memo** to send that recording to Gemini. Avoid sensitive recordings. Review or edit the transcript and choose **Append to note**. Closing without appending leaves the note unchanged. Provider usage can incur charges. The API limits writing and transcription together to 20 requests per signed-in user per hour per server process.
 
 ### Application components
 

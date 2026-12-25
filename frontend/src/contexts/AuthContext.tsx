@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await logoutApi(token);
     } catch {
       if (!localStorage.getItem("token")) {
-        setLogoutNotice("You are signed out on this device. The server could not confirm sign-out.");
+        setLogoutNotice("You’re signed out on this device. We couldn’t confirm that your session ended everywhere.");
       }
     }
   }, [session?.token]);
